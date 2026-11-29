@@ -30,23 +30,17 @@ namespace Ohirok.Telemetry
 
                 var tracing = args.ObjectContainer.Resolve<ReqnrollTracing>();
                 var events = args.ObjectContainer.Resolve<ITestThreadExecutionEventPublisher>();
-                events.AddHandler<TestRunStartedEvent>(e => Handle(() => tracing.OnTestRunStarted(e)));
-                events.AddHandler<TestRunFinishedEvent>(e => Handle(() => tracing.OnTestRunFinished(e)));
-                events.AddHandler<FeatureStartedEvent>(e => Handle(() => tracing.OnFeatureStarted(e)));
-                events.AddHandler<FeatureFinishedEvent>(e => Handle(() => tracing.OnFeatureFinished(e)));
-                events.AddHandler<ScenarioStartedEvent>(e => Handle(() => tracing.OnScenarioStarted(e)));
-                events.AddHandler<ScenarioFinishedEvent>(e => Handle(() => tracing.OnScenarioFinished(e)));
-                events.AddHandler<StepStartedEvent>(e => Handle(() => tracing.OnStepStarted(e)));
-                events.AddHandler<StepFinishedEvent>(e => Handle(() => tracing.OnStepFinished(e)));
-                events.AddHandler<HookBindingStartedEvent>(e => Handle(() => tracing.OnHookBindingStarted(e)));
-                events.AddHandler<HookBindingFinishedEvent>(e => Handle(() => tracing.OnHookBindingFinished(e)));
+                events.AddHandler<TestRunStartedEvent>(tracing.OnTestRunStarted);
+                events.AddHandler<TestRunFinishedEvent>(tracing.OnTestRunFinished);
+                events.AddHandler<FeatureStartedEvent>(tracing.OnFeatureStarted);
+                events.AddHandler<FeatureFinishedEvent>(tracing.OnFeatureFinished);
+                events.AddHandler<ScenarioStartedEvent>(tracing.OnScenarioStarted);
+                events.AddHandler<ScenarioFinishedEvent>(tracing.OnScenarioFinished);
+                events.AddHandler<StepStartedEvent>(tracing.OnStepStarted);
+                events.AddHandler<StepFinishedEvent>(tracing.OnStepFinished);
+                events.AddHandler<HookBindingStartedEvent>(tracing.OnHookBindingStarted);
+                events.AddHandler<HookBindingFinishedEvent>(tracing.OnHookBindingFinished);
             };
-        }
-
-        private static Task Handle(Action action)
-        {
-            action();
-            return Task.CompletedTask;
         }
     }
 }

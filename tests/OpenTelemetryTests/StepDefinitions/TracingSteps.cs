@@ -41,6 +41,15 @@ public sealed class TracingSteps(ScenarioContext scenario)
         using var _ = SpanRecorder.App.StartActivity("work in a hook");
     }
 
+    private static readonly AsyncLocal<string?> FromHook = new();
+
+    /// <summary>Reqnroll carries a hook's AsyncLocal values to the steps; the tracing link must not get in the way.</summary>
+    [BeforeScenario("async_local")]
+    public void PutIntoAsyncLocal() => FromHook.Value = "set by the hook";
+
+    [Then("the step sees the value the hook put into an AsyncLocal")]
+    public void SeesAsyncLocal() => FromHook.Value.ShouldBe("set by the hook");
+
     [Given("a step that does nothing")]
     public void Nothing() { }
 
@@ -132,11 +141,44 @@ public sealed class TracingSteps(ScenarioContext scenario)
         var parent = ChildOf(ScenarioSpan(), parentName);
         parent.ShouldNotBeNull($"no span '{parentName}' under the scenario");
         SpanRecorder.All.ShouldContain(a => a.Source.Name == "Tests.App" && a.DisplayName == activity && a.ParentSpanId == parent!.SpanId,
-            $"'{activity}' is not under '{parentName}'");
+            $"'{activity}' is not under '{parentName}' [{parent!.SpanId}]. Recorded: "
+            + string.Join("; ", SpanRecorder.All.Where(a => a.TraceId == parent.TraceId || a.Source.Name == "Tests.App")
+                .Select(a => $"{a.DisplayName} [{a.SpanId} <- {a.ParentSpanId}]")));
     }
 
     [Then("the scenario span has the attribute {string} {string}")]
     public void ScenarioAttribute(string name, string value) => ScenarioSpan().GetTagItem(name)?.ToString().ShouldBe(value);
+
+    /// <summary>What the scenario wrote to its output, collected from Reqnroll's OutputAddedEvent (one subscription per
+    /// test thread).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> Subscribed = new();
+    private static readonly ConcurrentDictionary<ScenarioInfo, ConcurrentQueue<string>> Outputs = new();
+
+    [BeforeScenario(Order = -1000)]
+    public void CollectOutput()
+    {
+        var events = scenario.ScenarioContainer.Resolve<Reqnroll.Events.ITestThreadExecutionEventPublisher>();
+        lock (Subscribed)
+        {
+            if (Subscribed.TryGetValue(events, out _)) return;
+            Subscribed.Add(events, events);
+        }
+        events.AddHandler<Reqnroll.Events.OutputAddedEvent>(e =>
+        {
+            if (e.ScenarioInfo != null) Outputs.GetOrAdd(e.ScenarioInfo, _ => new()).Enqueue(e.Text);
+        });
+    }
+
+    [Then("the output has one link to this scenario's trace")]
+    public void OneTraceLink()
+    {
+        var span = ScenarioSpan();
+        var expected = $"https://traces.example/trace/{span.TraceId.ToHexString()}?span={span.SpanId.ToHexString()}";
+        var links = (Outputs.TryGetValue(scenario.ScenarioInfo, out var texts) ? texts.ToList() : [])
+            .Where(t => t.Contains("Trace of this scenario")).ToList();
+        links.Count.ShouldBe(1, "one link per scenario, written by its first step");
+        links[0].ShouldContain($"href=\"{System.Net.WebUtility.HtmlEncode(expected)}\"");
+    }
 
     [Then("the first attempt's step span failed with {string}")]
     public void FirstAttemptFailed(string message)

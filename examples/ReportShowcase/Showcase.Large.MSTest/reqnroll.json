@@ -1,5 +1,6 @@
 {
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
+  "openTelemetry": { "exporter": "none" },
   "stepAssemblies": [
     {
       "assembly": "Showcase.Steps"

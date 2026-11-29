@@ -29,6 +29,12 @@ namespace Ohirok.Telemetry
         [JsonPropertyName("sources")]
         public List<string> Sources { get; set; } = [];
 
+        /// <summary>A link to each scenario's trace, written to the scenario (the Ohirok report shows it): a URL with
+        /// <c>{traceId}</c> and <c>{spanId}</c>, for example <c>http://localhost:16686/trace/{traceId}?uiFind={spanId}</c>
+        /// for Jaeger. Unset: no link.</summary>
+        [JsonPropertyName("traceUrl")]
+        public string? TraceUrl { get; set; }
+
         /// <summary>Position of the tracing link in the binding-invoker chain; the highest order is closest to the step,
         /// so the step's span is current exactly while its method runs.</summary>
         [JsonPropertyName("bindingInvokerOrder")]

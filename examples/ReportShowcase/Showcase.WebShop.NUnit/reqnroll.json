@@ -1,5 +1,6 @@
 {
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
+  "openTelemetry": { "exporter": "console", "traceUrl": "http://localhost:16686/trace/{traceId}?uiFind={spanId}" },
   "stepAssemblies": [
     {
       "assembly": "Showcase.Steps"

@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net;
 using System.Runtime.CompilerServices;
+using Ohirok.PluginChains.Common.Reporting;
 using OpenTelemetry;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Resources;
@@ -49,7 +51,13 @@ namespace Ohirok.Telemetry
             public int FailedScenarios;
         }
 
-        public ReqnrollTracing(OpenTelemetrySection config) => _provider = BuildProvider(config);
+        private readonly string? _traceUrl;
+
+        public ReqnrollTracing(OpenTelemetrySection config)
+        {
+            _provider = BuildProvider(config);
+            _traceUrl = string.IsNullOrWhiteSpace(config.TraceUrl) ? null : config.TraceUrl;
+        }
 
         // ---------------------------------------------------------------- test run
 
@@ -138,6 +146,30 @@ namespace Ohirok.Telemetry
 
             var activity = Start("Scenario: " + info.Title, FeatureContextOf(e.FeatureContext), e.Timestamp, tags);
             if (activity != null) Set(_scenarios, e.ScenarioContext!, activity);
+        }
+
+        private readonly ConditionalWeakTable<IScenarioContext, object> _linkedScenarios = new();
+
+        /// <summary>
+        /// Writes the link to the scenario's trace once per scenario (per attempt of a retried one), from inside its first
+        /// step: Reqnroll keeps output only while a step or hook runs, so a link written from the scenario's start or end
+        /// event would be dropped. The Ohirok report shows it under that step.
+        /// </summary>
+        public void LinkTraceOnce(IContextManager contextManager)
+        {
+            if (_traceUrl == null || contextManager.ScenarioContext is not ScenarioContext scenarioContext) return;
+            if (!_scenarios.TryGetValue(scenarioContext, out var activity)) return;
+            lock (_linkedScenarios)
+            {
+                if (_linkedScenarios.TryGetValue(scenarioContext, out _)) return;
+                _linkedScenarios.Add(scenarioContext, scenarioContext);
+            }
+            var url = _traceUrl
+                .Replace("{traceId}", activity.TraceId.ToHexString())
+                .Replace("{spanId}", activity.SpanId.ToHexString());
+            scenarioContext.ScenarioContainer.Resolve<IReqnrollOutputHelper>().EmbedHtml(
+                $"<a href=\"{WebUtility.HtmlEncode(url)}\" target=\"_blank\" rel=\"noopener\">Trace of this scenario</a>",
+                expanded: true);
         }
 
         public void OnScenarioFinished(ScenarioFinishedEvent e)

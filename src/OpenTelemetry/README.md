@@ -63,6 +63,7 @@ Reqnroll test run
 | `openTelemetry.protocol` | exporter default | `grpc` or `http/protobuf`; also `OTEL_EXPORTER_OTLP_PROTOCOL`. Use `http/protobuf` on .NET Framework. |
 | `openTelemetry.serviceName` | `OTEL_SERVICE_NAME`, else `reqnroll-tests` | The spans' `service.name`. |
 | `openTelemetry.sources` | `[]` | More activity sources to export with the test spans: `System.Net.Http` (HttpClient calls, .NET 9 and later), or your application's when it runs in the test process. |
+| `openTelemetry.traceUrl` | none | A link to each scenario's trace, written to the scenario: a URL with `{traceId}` and `{spanId}` (below). |
 | `openTelemetry.bindingInvokerOrder` | `3000` | Position in the binding-invoker chain; the highest order is closest to the step (see the [SDK README](https://github.com/olesme/ohirok.reqnroll/blob/main/src/PluginChains.Sdk/README.md)). |
 
 The other standard variables work as in any OpenTelemetry .NET application (`OTEL_EXPORTER_OTLP_HEADERS`,
@@ -70,6 +71,26 @@ The other standard variables work as in any OpenTelemetry .NET application (`OTE
 
 **No collector running.** Export fails quietly and the run ends a few seconds later, after the last attempt. To switch
 tracing off for local runs, set `OTEL_SDK_DISABLED=true`, or `"exporter": "none"`.
+
+## A link from each scenario to its trace
+
+With `traceUrl` set, each scenario gets a *Trace of this scenario* link to your tracing UI. The
+[Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) shows it under the
+scenario's first step, open, so a failed scenario's trace is one click from its error:
+
+```json
+{
+  "openTelemetry": {
+    "endpoint": "http://localhost:4317",
+    "traceUrl": "http://localhost:16686/trace/{traceId}?uiFind={spanId}"
+  }
+}
+```
+
+`{traceId}` is the run's trace and `{spanId}` the scenario's span; the example is Jaeger's, which opens the run's trace
+with the scenario highlighted. A retried scenario gets a link per attempt. The link is written while the first step
+runs, since Reqnroll keeps a scenario's output only from inside its steps and hooks; a scenario whose steps never run
+(a failed `[BeforeScenario]` hook, for instance) has none.
 
 ## A tracer provider of your own
 

@@ -46,6 +46,12 @@ examples:
 | Screenshots, image URLs, HTML, callouts, links to bugs and backlog items | `Checkout/CheckoutEvidence.feature`, `Showcase.Steps/EvidenceSteps.cs` |
 | Rules, backgrounds, outlines with several example blocks, tables, doc strings | `Gherkin/EveryGherkinConstruct.feature` |
 | Custom filters, history, `pipelineRunId`, `${ENV_VAR}` in the title | `Showcase.WebShop.NUnit/reqnroll.json` |
+| OpenTelemetry: a *Trace of this scenario* link under each scenario's first step (`traceUrl`, Jaeger's URL format) | `openTelemetry` in `reqnroll.json` of the web shop, payments and single-feature projects |
+
+The projects trace with OpenTelemetry to the console (`"exporter": "console"`, its output is discarded), so the
+links exist without a collector; they open nothing until Jaeger runs on `localhost`. To see the traces, start Jaeger
+(`docker run --rm -p 16686:16686 -p 4317:4317 jaegertracing/all-in-one`) and set `"exporter": "otlp"`. The 2000-test
+project has `"exporter": "none"`.
 
 ## How the pipeline is simulated
 

@@ -1,4 +1,4 @@
 {
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
-  "openTelemetry": { "exporter": "none" }
+  "openTelemetry": { "exporter": "none", "traceUrl": "https://traces.example/trace/{traceId}?span={spanId}" }
 }
