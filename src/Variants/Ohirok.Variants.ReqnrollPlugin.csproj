@@ -16,11 +16,6 @@
     SDK package's buildTransitive targets make the generator load that SDK first.
     -->
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <GenerateDependencyFile>true</GenerateDependencyFile>
-    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_OhirokPackGeneratorOnlyPlugin</TargetsForTfmSpecificContentInPackage>
-    <!-- No lib/ assembly, so a symbols package would be empty (NU5017); the pdb ships next to the dll instead. -->
-    <IncludeSymbols>false</IncludeSymbols>
-    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,21 +27,6 @@
     <ProjectReference Include="..\PluginChains.Sdk\Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
   </ItemGroup>
 
-  <Target Name="_OhirokPackGeneratorOnlyPlugin" DependsOnTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <_OhirokGeneratorFile Include="$(TargetPath);$(ProjectDepsFilePath)" />
-      <_OhirokGeneratorFile Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
-      <!-- Same filter as GeneratorPluginPackaging.targets: everything the generator host does not provide. -->
-      <_OhirokGeneratorFile Include="@(ReferenceCopyLocalPaths)" Condition="
-          '%(Extension)' == '.dll' and
-          !$([System.String]::Copy('%(Filename)').StartsWith('Reqnroll')) and
-          !$([System.String]::Copy('%(Filename)').StartsWith('System.')) and
-          !$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.')) and
-          !$([System.String]::Copy('%(Filename)').StartsWith('Cucumber')) and
-          '%(Filename)' != 'Gherkin' and
-          '%(Filename)' != 'netstandard'" />
-      <TfmSpecificPackageFile Include="@(_OhirokGeneratorFile)" PackagePath="build/$(TargetFramework)/" />
-    </ItemGroup>
-  </Target>
+  <Import Project="$(OhirokRepoRootDir)GeneratorPluginPackaging.targets" />
 
 </Project>

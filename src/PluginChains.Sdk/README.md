@@ -4,7 +4,7 @@ An SDK for building Reqnroll plugins that cooperate instead of replacing each ot
 
 Reqnroll lets a plugin take over a runtime or generator extension point, but not share it. This SDK adds the missing composition layer: chained generator interceptors and runtime wrappers with a defined order, attribute-driven custom hooks, shared configuration, and report signals. It does not depend on any particular plugin.
 
-Part of [Ohirok Project](https://github.com/olesme/ohirok.reqnroll/blob/main/README.md): this SDK and a set of Reqnroll plugins built on it (StepHashtags, XFail, Retry, SoftAssert, Variants, AutoTags, IgnoreReasons, PersistentCleanup, Reporting). Those plugins are complete tools you can use on their own, and their source is a working reference for writing plugins of your own; the examples below point to them.
+Part of [Ohirok Project](https://github.com/olesme/ohirok.reqnroll/blob/main/README.md): this SDK and a set of Reqnroll plugins built on it (StepHashtags, XFail, Retry, SoftAssert, Variants, AutoTags, Ignore, PersistentCleanup, Reporting). Those plugins are complete tools you can use on their own, and their source is a working reference for writing plugins of your own; the examples below point to them.
 
 Use the SDK when you need to:
 
@@ -52,7 +52,7 @@ Interceptors add code to the generated test methods. There are two levels.
 
 Generated code can use the `testRunner` field of the test class. Add code with `ctx.Add("...")`.
 
-**`TransformDocument(document)`** runs before any of them: it returns the feature to generate from, the given one or a changed copy (for example a scenario turned into a Scenario Outline with extra Examples). The interceptors run it in ascending `Order`, each receiving the previous result. The test code and the Cucumber messages (Gherkin document, pickles) are both built from the result, so tests and reports always agree; the `.feature` file is not changed. [Variants](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Variants/README.md) and [AutoTags](https://github.com/olesme/ohirok.reqnroll/blob/main/src/AutoTags/README.md) (tags added to scenarios, which then reach runner categories and tag-scoped hooks too) are built on it, and so is [IgnoreReasons](https://github.com/olesme/ohirok.reqnroll/blob/main/src/IgnoreReasons/README.md), which also changes the generated ignore attribute in `AfterScenarioMethod`.
+**`TransformDocument(document)`** runs before any of them: it returns the feature to generate from, the given one or a changed copy (for example a scenario turned into a Scenario Outline with extra Examples). The interceptors run it in ascending `Order`, each receiving the previous result. The test code and the Cucumber messages (Gherkin document, pickles) are both built from the result, so tests and reports always agree; the `.feature` file is not changed. [Variants](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Variants/README.md) and [AutoTags](https://github.com/olesme/ohirok.reqnroll/blob/main/src/AutoTags/README.md) (tags added to scenarios, which then reach runner categories and tag-scoped hooks too) are built on it, and so is [Ignore](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Ignore/README.md), which also changes the generated ignore attribute in `AfterScenarioMethod`.
 
 **`FluentInterceptor`** (`Ohirok.GenerationInterceptor.Fluent`) is built on top of it and gives you the steps of a block together with their hashtags. Override `OnScenario`, `OnFeatureBackground`, `OnRuleBackground` or `OnTestClass`:
 
@@ -193,7 +193,8 @@ For reference, the defaults of the Ohirok plugins (all of them are configurable 
 | XFail | none (no generator interceptor) | 2000 |
 | SoftAssert | 100 | -1000 |
 | Retry | 50 | 0 |
-| StepHashtags (IgnoreStep) | -1000000000 | 1000 |
+| StepHashtags | -1000000000 | - |
+| Ignore | 600 | 1000 |
 
 StepHashtags is the outermost generation layer on purpose: it publishes a step's hashtags before any other plugin's injected code for that step runs, and clears them after.
 
@@ -313,7 +314,7 @@ What the hooks cover:
 | Retry | each failed attempt, the decision, the result, a timeout with its last error, `AfterScenario` failures of retried attempts | `[OnRetry]`, `[OnRetryDecision]`, `[AfterRetryLoop]` (`Status`, `LastException`, whose message names the last error after a timeout, `HookFailures`) |
 | XFail | an expected or allowed failure that happened, an allowed failure that did not | `[OnXFail]`, `[OnAFail]` (`Exception` is null when no failure happened). A violated expectation (wrong exception, unexpected pass of `#xfail`) fails the test, so the agent sees it as a failure with its message |
 | SoftAssert | each soft failure, the aggregate at the flush | `[OnSoftFailure]`, `[OnSoftFlush]` |
-| StepHashtags | a step skipped by `#ignore` | No hook needed: the step is reported through Reqnroll's `ISkippedStepHandler`, which the ReportPortal agent implements |
+| Ignore | a step skipped by `#ignore` | No hook needed: the step is reported through Reqnroll's `ISkippedStepHandler`, which the ReportPortal agent implements |
 
 The hook attributes take the same filters as the plugins' other hooks (tags, hashtags, retry type); see each plugin's README.
 
@@ -459,7 +460,8 @@ The queued writes run in an `AfterScenario` hook with order `int.MaxValue` (afte
 
 ## See also
 
-- [StepHashtags](https://github.com/olesme/ohirok.reqnroll/blob/main/src/StepHashtags/README.md): runtime access to step hashtags, `#ignore`.
+- [StepHashtags](https://github.com/olesme/ohirok.reqnroll/blob/main/src/StepHashtags/README.md): runtime access to step hashtags.
+- [Ignore](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Ignore/README.md): ignoring scenarios and steps with a reason.
 - [Retry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Retry/README.md): retry engine and its lifecycle hooks.
 - [SoftAssert](https://github.com/olesme/ohirok.reqnroll/blob/main/src/SoftAssert/README.md): soft-assertion capture and flush.
 - [XFail](https://github.com/olesme/ohirok.reqnroll/blob/main/src/XFail/README.md): expected and allowed failures, built on the chain and custom-binding layers.

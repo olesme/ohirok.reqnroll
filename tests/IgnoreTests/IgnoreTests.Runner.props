@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- Shared by every Ignore runner project (NUnit, MSTest, xUnit v3, TUnit). -->
+  <Import Project="..\Ohirok.RunnerSuite.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Ignore\Ohirok.Ignore.ReqnrollPlugin.csproj" />
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Reporting\Ohirok.Reporting.ReqnrollPlugin\Ohirok.Reporting.ReqnrollPlugin.csproj" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Ignore\bin\$(Configuration)\netstandard2.0\Ohirok.Ignore.ReqnrollPlugin.dll" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\StepHashtags\bin\$(Configuration)\netstandard2.0\Ohirok.StepHashtags.ReqnrollPlugin.dll" />
+  </ItemGroup>
+
+</Project>

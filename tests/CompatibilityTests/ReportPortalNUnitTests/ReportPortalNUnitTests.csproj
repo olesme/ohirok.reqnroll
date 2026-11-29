@@ -30,8 +30,10 @@
          through that package. -->
     <PackageReference Include="Catchy.ReqnrollPlugin" />
     <ProjectReference Include="$(OhirokRepoRootDir)src\StepHashtags\Ohirok.StepHashtags.ReqnrollPlugin.csproj" />
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Ignore\Ohirok.Ignore.ReqnrollPlugin.csproj" />
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Retry\bin\$(Configuration)\netstandard2.0\Ohirok.Retry.ReqnrollPlugin.dll" />
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\StepHashtags\bin\$(Configuration)\netstandard2.0\Ohirok.StepHashtags.ReqnrollPlugin.dll" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Ignore\bin\$(Configuration)\netstandard2.0\Ohirok.Ignore.ReqnrollPlugin.dll" />
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\XFail\bin\$(Configuration)\netstandard2.0\Ohirok.XFail.ReqnrollPlugin.dll" />
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\SoftAssert\bin\$(Configuration)\netstandard2.0\Ohirok.SoftAssert.ReqnrollPlugin.dll" />
     <None Update="reqnroll.json;ReportPortal.json" CopyToOutputDirectory="PreserveNewest" />

@@ -5,8 +5,10 @@ using Reqnroll.Events;
 using Reqnroll.Infrastructure;
 using Reqnroll.Tracing;
 
-namespace Ohirok.StepHashtags.ReqnrollPlugin
+namespace Ohirok.Ignore
 {
+    /// <summary>Runs a step definition unless <see cref="StepIgnore"/> says the step is skipped; a skipped step is traced,
+    /// written to the output with its reason and reported as a <c>StepSkipped</c> issue.</summary>
     internal sealed class IgnoreStepBindingInvoker(IAsyncBindingInvoker inner) : IAsyncBindingInvoker
     {
         public async Task<object> InvokeBindingAsync(
@@ -20,10 +22,12 @@ namespace Ohirok.StepHashtags.ReqnrollPlugin
                 return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
 
             var sc = contextManager.ScenarioContext;
-            var sec = sc.ScenarioContainer.Resolve<StepExecutionContext>();
-
-            if (sec.ShouldSkip(out var reason))
+            var ignore = sc.ScenarioContainer.Resolve<StepIgnore>();
+            try
             {
+                if (!ignore.ShouldSkip(out var reason))
+                    return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
+
                 testTracer.TraceStepSkipped(new Exception(reason));
                 var publisher = sc.ScenarioContainer.Resolve<ITestThreadExecutionEventPublisher>();
                 await publisher.PublishEventAsync(new StepSkippedEvent());
@@ -33,17 +37,19 @@ namespace Ohirok.StepHashtags.ReqnrollPlugin
                     $"-> skipped: {reason}",
                     contextManager.FeatureContext.FeatureInfo,
                     sc.ScenarioInfo));
-                if (IgnoreStepConfig.MarkSkippedInReport)
+                if (IgnoreConfig.Section.MarkSkippedInReport)
                     contextManager.StepContext.Status = ScenarioExecutionStatus.Skipped;
 
                 sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().ReportIssue(
-                    ReportIssueCategory.StepSkipped, "Ohirok.StepHashtags", reason,
-                    tags: sc.ScenarioInfo.Tags, hashtags: sec.Hashtags);
+                    ReportIssueCategory.StepSkipped, "Ohirok.Ignore", reason,
+                    tags: sc.ScenarioInfo.Tags, hashtags: ignore.Hashtags);
 
                 return null;
             }
-
-            return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
+            finally
+            {
+                ignore.StepDone();
+            }
         }
     }
 }

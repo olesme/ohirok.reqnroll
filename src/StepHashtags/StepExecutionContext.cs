@@ -27,7 +27,6 @@ namespace Ohirok.StepHashtags.ReqnrollPlugin
         public string[] Hashtags { get; internal set; } = [];
         private readonly string[] _originalTags = scenarioContext.ScenarioInfo.CombinedTags;
         private Exception? _error;
-        public string? SkipReason { get; internal set; } = null;
         public new Exception TestError
         {
             get => _error ?? scenarioContext.TestError;
@@ -57,36 +56,7 @@ namespace Ohirok.StepHashtags.ReqnrollPlugin
         {
             TagsSetter(ScenarioContext.ScenarioInfo, _originalTags);
             Hashtags = [];
-            SkipReason = null;
             base.Clear();
         }
-
-        /// <summary>
-        /// Marks the current step to be skipped. Call it from a BeforeStep hook or an event handler.
-        /// Works regardless of <c>ignoreStep.enabled</c>, which only controls the built-in #ignore hashtag.
-        /// </summary>
-        public void Skip(string? reason = null) => SkipReason = reason ?? "user logic";
-
-        /// <summary>
-        /// Whether the step is marked to be skipped, by user logic or by the #ignore hashtag
-        /// (the hashtag counts only while <c>ignoreStep.enabled</c> is true).
-        /// </summary>
-        public bool ShouldSkip(out string? reason)
-        {
-            if (SkipReason != null)
-            {
-                reason = SkipReason;
-                return true;
-            }
-            if (IgnoreStepConfig.Enabled && HasHashtag("ignore"))
-            {
-                reason = "#ignore hashtag";
-                return true;
-            }
-            reason = null;
-            return false;
-        }
-
-        public bool ShouldSkip() => ShouldSkip(out _);
     }
 }

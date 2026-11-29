@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net48</TargetFrameworks>
+    <Description>Reqnroll plugin for ignoring with a reason: your own tags such as @ignore:bug ignore scenarios with that reason shown by every test runner, and #ignore or your own step hashtags such as #ignore:bug skip single steps with their reason in the output and the report. Built on the Ohirok Reqnroll plugin SDK.</Description>
+    <PackageTags>reqnroll bdd gherkin cucumber test-automation ignore skip reason</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="build\Ohirok.Ignore.ReqnrollPlugin.props" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PluginChains.Sdk\Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
+    <!-- Step hashtags (#ignore, #ignore:bug) reach the runtime through StepHashtags' generator plugin;
+         PrivateAssets="none" keeps its build props flowing to whoever installs this package, as for XFail. -->
+    <ProjectReference Include="..\StepHashtags\Ohirok.StepHashtags.ReqnrollPlugin.csproj" PrivateAssets="none" />
+  </ItemGroup>
+
+  <Import Project="$(OhirokRepoRootDir)GeneratorPluginPackaging.targets" />
+
+</Project>

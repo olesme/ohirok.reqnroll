@@ -316,7 +316,7 @@ All settings are optional; omitted ones use the defaults below. Settings are rea
 ## See also
 
 - `src/PluginChains.Sdk/README.md` for the shared generator/runtime chaining layer used by plugin families.
-- `src/StepHashtags/README.md` for per-step metadata such as `#retry` and `#ignore`.
+- `src/StepHashtags/README.md` for per-step metadata such as `#retry`, and `src/Ignore/README.md` for `#ignore`.
 - `src/SoftAssert/README.md` for soft-assertion capture and flush.
 - `src/XFail/README.md` for step-level expected-failure behavior built on the same patterns.
 - `src/Reporting/README.md` for the report layer that surfaces retry outcomes in the generated HTML report.

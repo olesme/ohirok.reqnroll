@@ -2,19 +2,19 @@ using System.CodeDom;
 using Gherkin.Ast;
 using Reqnroll.Parser;
 
-namespace Ohirok.IgnoreReasons
+namespace Ohirok.Ignore
 {
     /// <summary>
     /// Tags that ignore scenarios with a reason. Reqnroll's own <c>@ignore</c> does the ignoring, so nothing about it
     /// changes per runner: the scenarios an alias covers get <c>@ignore</c> before generation, and the ignore attribute
     /// Reqnroll then generates for the test gets the alias's reason instead of its generic text.
     /// </summary>
-    public sealed class IgnoreReasons
+    public sealed class ScenarioIgnore
     {
         const string IgnoreTag = "@ignore";
         readonly (string Tag, string Reason)[] _aliases;
 
-        public IgnoreReasons(IDictionary<string, string>? tags)
+        public ScenarioIgnore(IDictionary<string, string>? tags)
         {
             _aliases = (tags ?? new Dictionary<string, string>())
                 .Where(kv => !string.IsNullOrWhiteSpace(kv.Key))

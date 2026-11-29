@@ -1,5 +1,5 @@
 <Project>
   <ItemGroup>
-    <ReqnrollGeneratorPlugins Include="$(MSBuildThisFileDirectory)..\lib\netstandard2.0\Ohirok.XFail.ReqnrollPlugin.dll" />
+    <ReqnrollGeneratorPlugins Include="$(MSBuildThisFileDirectory)netstandard2.0\Ohirok.XFail.ReqnrollPlugin.dll" />
   </ItemGroup>
 </Project>

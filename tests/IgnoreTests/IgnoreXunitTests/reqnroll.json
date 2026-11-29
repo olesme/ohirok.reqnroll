@@ -1,11 +1,16 @@
 {
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
-  "ignoreReasons": {
+  "ignore": {
     "tags": {
       "@ignore:bug": "Known product defect",
       "wip": "Not implemented yet",
       "@ignore:flaky": ""
-    }
+    },
+    "hashtags": {
+      "#ignore:bug": "Known product defect",
+      "#ignore:flaky": ""
+    },
+    "markSkippedInReport": true
   },
   "formatters": {
     "html": { "outputFilePath": "report/reqnroll_report.html" },

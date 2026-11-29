@@ -16,13 +16,13 @@
 
 Plugins built on it:
 
-- [StepHashtags](src/StepHashtags/README.md): per-step metadata in comments, `#ignore`
+- [StepHashtags](src/StepHashtags/README.md): per-step metadata in comments
 - [Retry](src/Retry/README.md): scenario, step, and block retry engine with hooks and state handling
 - [XFail](src/XFail/README.md): expected and allowed failure semantics for individual steps
 - [SoftAssert](src/SoftAssert/README.md): soft assertions that aggregate failures without aborting the scenario
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
-- [IgnoreReasons](src/IgnoreReasons/README.md): your own ignore tags with reasons (`@ignore:bug` → *Known product defect* in the test results)
+- [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
 - [PersistentCleanup](src/PersistentCleanup/README.md): durable cleanup registry with database and custom storage backends
 - [Reporting](src/Reporting/README.md): standalone HTML reporting, embeds, history, and report templates
 
@@ -117,7 +117,7 @@ Scenario: External call with metadata
     Then the response is valid
 ```
 
-The `#…` syntax is parsed by the SDK, so plugins such as Retry (`#retry`, `#retryblock`), XFail and SoftAssert read their hashtags without installing this package. StepHashtags is the optional runtime layer: step definitions and hooks read the current step's hashtags through `GetStepHashtags()` / `HasStepHashtag()`, and the built-in `#ignore` skips a step.
+The `#…` syntax is parsed by the SDK, so plugins such as Retry (`#retry`, `#retryblock`), XFail and SoftAssert read their hashtags without installing this package. StepHashtags is the optional runtime layer: step definitions and hooks read the current step's hashtags through `GetStepHashtags()` / `HasStepHashtag()`. Skipping a step with `#ignore` is the [Ignore](src/Ignore/README.md) plugin's.
 
 Step-level hashtags are fully compatible with Reqnroll's scoped bindings. Traditionally, if you wanted a different binding implementation for a single step, you had to tag the entire scenario, even though the tag only affected one step. With step-level hashtags, the intent is attached directly to the step itself, making it obvious what is being customized while allowing different steps in the same scenario to be handled differently.
 
@@ -181,9 +181,9 @@ Scenario: Access the dashboard
 
 Map step texts to tags in `reqnroll.json` (`"autoTags": { "tags": { "@MockServer": ["^the mock server returns"] } }`) and every scenario using such a step, directly or in its Background, gets the tag. It is added before generation, like a tag written in the file: runner categories, `[BeforeScenario("MockServer")]` hooks, `ScenarioInfo.Tags` and the Cucumber messages all have it, so nobody has to remember the tag on scenario 4,000. Step hashtags work the same way: `"hashtags": { "#retry:2": ["^the payment gateway"] }` retries every payment-gateway step, as if `#retry:2` were written above it.
 
-### IgnoreReasons
+### Ignore
 
-Name your own ignore tags with a reason (`"ignoreReasons": { "tags": { "@ignore:bug": "Known product defect" } }`). A scenario, rule or feature with such a tag is ignored exactly like `@ignore`, and every runner (NUnit, MSTest, xUnit, TUnit) shows the reason next to the skipped test.
+Name your own ignore tags with a reason (`"ignore": { "tags": { "@ignore:bug": "Known product defect" } }`). A scenario, rule or feature with such a tag is ignored exactly like `@ignore`, and every runner (NUnit, MSTest, xUnit, TUnit) shows the reason next to the skipped test. A single step is skipped with `#ignore`, a configured hashtag (`#ignore:bug`) or your own logic, and its reason goes to the step output and the report.
 
 ### Reporting
 
@@ -225,13 +225,13 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | Package | Purpose |
 | --- | --- |
 | `Ohirok.Reqnroll.PluginChains.Sdk` | The SDK: generator interceptors, runtime chains, custom hooks, configuration, report signals |
-| `Ohirok.StepHashtags.ReqnrollPlugin` | Runtime access to step hashtags, `#ignore` |
+| `Ohirok.StepHashtags.ReqnrollPlugin` | Runtime access to step hashtags |
 | `Ohirok.Retry.ReqnrollPlugin` | Scenario, step and block retries |
 | `Ohirok.XFail.ReqnrollPlugin` | Expected and allowed step failures |
 | `Ohirok.SoftAssert.ReqnrollPlugin` | Soft assertions on marked steps |
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |
-| `Ohirok.IgnoreReasons.ReqnrollPlugin` | Ignore tags with reasons shown by the test runner |
+| `Ohirok.Ignore.ReqnrollPlugin` | Ignoring scenarios and steps with a reason |
 | `Ohirok.PersistentCleanup.Core` | Cleanup engine and storage contract (arrives with an adapter) |
 | `Ohirok.PersistentCleanup.Sqlite.ReqnrollPlugin`, `Ohirok.PersistentCleanup.PostgreSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MsSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MySql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MongoDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.CosmosDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.Redis.ReqnrollPlugin` | Cleanup storage adapters |
 | `Ohirok.PersistentCleanup.CustomStorage.ReqnrollPlugin` | Cleanup with your own `ICleanupStorage` |

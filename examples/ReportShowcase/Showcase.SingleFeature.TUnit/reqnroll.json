@@ -108,7 +108,7 @@
     "runArchiveDirectory": "report/history-archive",
     "pipelineRunId": "build-${OHIROK_SHOWCASE_BUILD}"
   },
-  "ignoreStep": {
+  "ignore": {
     "markSkippedInReport": true
   }
 }

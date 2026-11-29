@@ -88,7 +88,7 @@ public void BeforeStep(ScenarioContext sc)
 [AfterStep]
 public void AfterStep(ScenarioContext sc)
 {
-    if (sc.HasStepHashtag("ignore"))
+    if (sc.HasStepHashtag("timeout"))
     {
         // clean up step-local state
     }
@@ -134,59 +134,6 @@ Reqnroll's rules for scoped bindings apply:
 
 Binding selection by tag is the thing Reqnroll itself warns about (see "Danger" in the Reqnroll documentation on scoped bindings): use it for incidental concerns, not for business behavior. Reading hashtags inside one step definition (`sc.HasStepHashtag(...)`) is usually the simpler option.
 
-## Built-in `#ignore`
-
-```gherkin
-Scenario: optional step
-    # Disabled until BUG-123 is fixed.
-    #ignore
-    When I run a non-critical verification
-```
-
-The step is not executed. It is traced as skipped, a `StepSkipped` event is published, `-> skipped: <reason>` is added to the step output, and an issue of category `StepSkipped` (with the step's hashtags) is sent to the report.
-
-By default the step status in the report is **not** changed (the step keeps the status the runner gave it). Set `markSkippedInReport` to show it as *Skipped*.
-
-`#ignore` is the step-level counterpart of Reqnroll's native `@ignore` tag on a scenario. For scenario tags that ignore with a reason (`@ignore:bug`), see [IgnoreReasons](https://github.com/olesme/ohirok.reqnroll/blob/main/src/IgnoreReasons/README.md).
-
-### Why not just comment the step out?
-
-The common alternative is to comment the step out. Comments in Gherkin exist to carry extra descriptions, not to hide code that doesn't work right now, and a commented-out step has several problems:
-
-- **It is invisible to everything that is not a human reading the file.** The report shows nothing, so a skipped check looks the same as a check that never existed. An ignored step stays in the feature and in the report, with a reason.
-- **Its step definition looks orphaned.** If the commented step was the only user of a definition, any "unused step definitions" script or review will point at that definition as dead code, and it can easily be deleted. The disabled step is then silently broken for good.
-- **It drifts.** If a step is commented out in one place and still works in another, the definition is not orphaned, so it will be refactored. When its expression or attribute text changes, tools update the live usages and leave the commented one behind. Un-commenting it months later gives an undefined step, and nobody remembers what it was supposed to say.
-- **It gets no checks.** A commented step is not matched against definitions, so typos, renamed parameters and removed bindings go unnoticed. An ignored step is still an ordinary step: it goes through binding resolution, so a definition that no longer matches shows up as an undefined step instead of rotting quietly.
-- **It has no owner and no reason.** Commented-out code collects without explanation. A hashtag sits next to an ordinary comment in the same place, so the *why* (a bug id, a date, a condition) can be written as a sentence:
-
-```gherkin
-    # Flaky on the shared sandbox, #ignore until the new environment is ready.
-    When I submit the payment
-```
-
-### Your own ignore logic
-
-Besides `#ignore`, you can use your own logic to skip a step. Here is an example with a custom hashtag:
-
-```gherkin
-Scenario: Export
-    # Needs a desktop session, so #local-only
-    When I open the debugger visualization
-```
-
-```csharp
-[BeforeStep]
-public void SkipLocalOnlySteps(ScenarioContext sc)
-{
-    if (IsCi && sc.HasStepHashtag("local-only"))
-        sc.ScenarioContainer.Resolve<StepExecutionContext>().Skip("local-only step on CI");
-}
-```
-
-The skipped step gets the same treatment as `#ignore` (trace, `StepSkipped` event, output line, report issue) with the reason you pass. `ShouldSkip()` tells whether the step is already marked. `ignoreStep.enabled` only switches the built-in `#ignore` hashtag; skipping from your own code works either way.
-
-The skip mechanism is not limited to hashtags, so any logic can be implemented in a `[BeforeStep]` hook. But remember that ignoring is for exceptional situations, so don't misuse it. Skipped steps must stay visible and traceable, both in the feature files and in logging and reporting: always pass a meaningful reason (the default `"user logic"` tells the reader nothing).
-
 ## Configuration
 
 All options are optional; defaults are shown.
@@ -197,11 +144,6 @@ All options are optional; defaults are shown.
     "enabled": true,
     "output": "StdOut",
     "generationInterceptorOrder": -1000000000
-  },
-  "ignoreStep": {
-    "enabled": true,
-    "markSkippedInReport": false,
-    "bindingInvokerOrder": 1000
   }
 }
 ```
@@ -211,9 +153,6 @@ All options are optional; defaults are shown.
 | `stepHashtags.enabled` | `true` | Enables hashtag extraction and runtime handling. |
 | `stepHashtags.output` | `StdOut` | `StdOut`: when a step starts, its hashtags are written to the step output as one line (`#retry:3 #note`). `None`: nothing is written. |
 | `stepHashtags.generationInterceptorOrder` | `-1000000000` | Order of the generator interceptor that publishes a step's hashtags before the step's generated code runs. Kept the outermost by default so that every other plugin's injected code sees them (see the [SDK README](https://github.com/olesme/ohirok.reqnroll/blob/main/src/PluginChains.Sdk/README.md)). |
-| `ignoreStep.enabled` | `true` | Enables the built-in `#ignore` hashtag. Skipping from your own code does not depend on it. |
-| `ignoreStep.markSkippedInReport` | `false` | Mark an ignored step as *Skipped* in the report. |
-| `ignoreStep.bindingInvokerOrder` | `1000` | Position of the `#ignore` invoker in the binding-invoker chain (see the [SDK README](https://github.com/olesme/ohirok.reqnroll/blob/main/src/PluginChains.Sdk/README.md)). |
 
 The Ohirok report shows every step's hashtags regardless of `output`: it reads them from the feature file itself.
 
@@ -222,7 +161,7 @@ The Ohirok report shows every step's hashtags regardless of `output`: it reads t
 - `#timeout:5000`: any metadata your own hooks and steps read (here, a step-specific timeout);
 - `#retry:3`: retry a single step (see [Retry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Retry/README.md));
 - `#xfail:TimeoutException`: expected failure of a step (see [XFail](https://github.com/olesme/ohirok.reqnroll/blob/main/src/XFail/README.md));
-- `#ignore`: skip one step without disabling the scenario;
+- `#ignore`, `#ignore:bug`: skip one step, with a reason (see [Ignore](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Ignore/README.md));
 - metadata relevant to one step only (issue links, notes for the report).
 
 ## When step-level hashtags are the lesser evil

@@ -1,12 +1,11 @@
 using System;
 using System.IO;
-using Shouldly;
 using Ohirok.PluginChains.Common.Reporting;
 
 namespace StepHashtagsNUnitTests.StepDefinitions
 {
     [Binding]
-    public class IgnoreStepSteps(IReqnrollOutputHelper output)
+    public class AttachmentSteps(IReqnrollOutputHelper output)
     {
         private const string OnePixelPngBase64 =
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -15,12 +14,6 @@ namespace StepHashtagsNUnitTests.StepDefinitions
         [Then("this step always executes")]
         public void AlwaysExecutes()
         {
-        }
-
-        [Given("this step should never execute")]
-        public void NeverExecutes()
-        {
-            throw new ShouldAssertException("This step should have been skipped via the #ignore hashtag.");
         }
 
         [Given("a real image is embedded")]

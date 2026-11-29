@@ -1,8 +1,5 @@
 {
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
-  "ignoreStep": {
-    "markSkippedInReport": true
-  },
   "formatters": {
     "html": { "outputFilePath": "report/reqnroll_report.html" },
     "message": { "outputFilePath": "messages/reqnroll_report.ndjson" },
