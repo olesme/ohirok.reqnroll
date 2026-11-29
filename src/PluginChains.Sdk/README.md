@@ -208,12 +208,25 @@ Plugins from different authors are released at different times, so a project can
 
 Reqnroll's generator needs the same, but it loads each generator plugin with the dependencies found next to it, and every SDK-based generator plugin carries its own copy of the SDK; the plugins must share one copy (the interceptor registry lives in it), so the generator uses the first one it loads. If that were an older plugin's copy, the newer plugins' features that the older SDK lacks would silently not run (for example [Variants](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Variants/README.md), which needs `TransformDocument`). So the SDK package adds its own assembly, the version NuGet picked, as the first generator plugin (a no-op one) through its `buildTransitive` targets, which apply whether the SDK is referenced directly or arrives through a plugin. The older plugin then runs on the newer SDK, which keeps what it uses.
 
-**Several projects in one solution need the same SDK version.** The generator keeps the SDK it loaded for every project
-built in the same MSBuild process, not only for one project. If one project of a solution resolves an older SDK (it has
-only plugins built on that version) and another a newer one, whichever is generated second fails with a
-`FileLoadException` for `Ohirok.Reqnroll.PluginChains.Sdk` - each project builds fine on its own. Give every project the
-same version, the highest any of them needs: reference the SDK package directly in each of them, or once in a
-`Directory.Build.props`, or pin it with central package management:
+### Known problems
+
+Plugins built on different SDK versions can run into the following. They come from sharing one SDK between plugins (which
+is how they cooperate) and from how Reqnroll loads generator plugins; none of them can be removed on the SDK's side
+without changing Reqnroll.
+
+- **An older plugin on a newer SDK can break.** In a project, every plugin runs on the one SDK NuGet picked, the newest
+  any of them needs. A plugin built on an older SDK works only while the newer one still has what it uses. Before 1.0 a
+  release may change or remove that (see [Versions before 1.0](#versions-before-10)), and the older plugin then fails at
+  generation or at run time, typically with a `MissingMethodException` or `TypeLoadException` naming an SDK member. The
+  fix is a release of that plugin built on the newer SDK; until then, stay on the SDK version it was built on.
+- **Projects of one solution on different SDK versions fail at generation.** Reqnroll's generator loads plugins into one
+  shared context per MSBuild process, for every project built in it, and keeps the first copy of the SDK it loads; a
+  second copy with the same name is refused (`FileLoadException`: "A different copy of assembly
+  'Ohirok.Reqnroll.PluginChains.Sdk' is already loaded"). So when one project of a solution resolves an older SDK (it has
+  only plugins built on that version) and another a newer one, whichever is generated second fails, although each
+  builds fine on its own. The same happens with any other plugin assembly two projects use in different versions. Give
+  every project the same version, the highest any of them needs: reference the SDK package directly in each of them, or
+  once in a `Directory.Build.props`, or pin it with central package management:
 
 ```xml
 <ItemGroup>
@@ -221,24 +234,29 @@ same version, the highest any of them needs: reference the SDK package directly 
 </ItemGroup>
 ```
 
+- **A long-lived MSBuild process keeps what it loaded.** For the same reason, after updating a plugin or the SDK, a build
+  can still generate with the copy an MSBuild node loaded earlier (in an IDE, or with node reuse). Rebuilding after
+  `dotnet build-server shutdown` (or restarting the IDE) loads the new one.
+
 For plugin authors this means:
 
 - **Depend on the SDK package**, also for a generator-only package: it is what makes NuGet choose an SDK at least as new as yours and what brings the targets above.
-- **Expect breaking changes before 1.0** (see [Versions before 1.0](#versions-before-10)). An older plugin keeps working on a newer SDK only as long as the newer SDK still has what that plugin uses; after a breaking release, the plugin has to be rebuilt on it.
+- **Build on the newest SDK you can, and follow its releases.** An older plugin keeps working on a newer SDK only as long as the newer SDK still has what that plugin uses.
 
 `tests/PackagingSmokeTests/MixedSdkNUnitSmoke` checks the current state with Catchy.ReqnrollPlugin 0.0.5, built on SDK 0.0.0, loaded before the Ohirok plugins: it shows what still works, and is not a promise that it will keep working.
 
 ## Versions before 1.0
 
-The SDK is young, and its API is not frozen. Until 1.0, a release may change or remove what turns out to be unnecessary,
-unwanted, harmful, or replaced by something better, rather than keep it for compatibility. Such changes are named in the
-release notes. If you build a plugin on it now:
+The SDK is young, and its API is not frozen yet.
 
-- depend on the SDK version you built against, and rebuild your plugin when you move to a newer one;
-- read the release notes of each SDK version before updating;
-- open an issue for what you rely on, so it is weighed before it changes.
+- **Until 0.5**, a release may change, move or remove what turns out to be unnecessary, unwanted, harmful, or replaced by
+  something better, without keeping the old form. Such changes are named in the release notes.
+- **From 0.5**, such a change is made in two steps: the old member stays, marked `[Obsolete]` with what to use instead, so
+  plugins built on it keep compiling and get a warning; it is removed in a later release.
+- **Before 1.0**, everything still marked `[Obsolete]` is removed, so 1.0 starts without it.
 
-The compatibility rules will be set with 1.0.
+If you build a plugin on the SDK now: depend on the SDK version you built against, read the release notes before
+updating, and open an issue for what you rely on, so it is weighed before it changes.
 
 ## Plugins not built on this SDK
 
