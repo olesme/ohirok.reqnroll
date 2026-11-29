@@ -186,6 +186,66 @@ A service that Reqnroll also consumes in the container that registers it has no 
 
 `RegisterChainLink` replaces a duplicate of the same link type, `RegisterChainLinkIfNotExists` keeps the first one, `AddChainLink` allows duplicates (`DuplicateBehavior`). `when:` makes a link conditional. A link class receives the inner instance in its constructor.
 
+### Which Reqnroll services a link can wrap
+
+Reqnroll does not mark which of its services are meant to be replaced or wrapped (an open question, see
+[reqnroll#523](https://github.com/reqnroll/Reqnroll/issues/523)). What follows is read from Reqnroll 3.3.4's own code:
+where `DefaultDependencyProvider` registers each service and in what order `ContainerBuilder` builds the containers.
+
+**When each container is customized.** A link takes effect for the objects resolved from its container, or from a
+container below it, after it is registered; an object resolved before, or in a container above, keeps what it got.
+
+| Container | Order of work | Plugin event |
+| --- | --- | --- |
+| Global | Defaults (76 services); configuration loaded (`IRuntimeConfigurationProvider`, `ITestAssemblyProvider`); plugins loaded, which resolves `IRuntimePluginLocator`, `IRuntimePluginLoader` and `ITraceListener`; `RegisterGlobalDependencies`; the runner's `IUnitTestRuntimeProvider` resolved and registered as an instance; `CustomizeGlobalDependencies`; then `IConfigurationLoader`, `ITraceListener`, `IFormattersConfigurationProvider` and `ICucumberMessagePublisher` are resolved | `CustomizeGlobalDependencies` |
+| Test thread, one per worker | Defaults: `ITestRunner`, `IContextManager`, `ITestExecutionEngine`, `ITestThreadExecutionEventPublisher`, `IReqnrollOutputHelper`, `IStepArgumentTypeConverter`, `IStepDefinitionMatchService`, `ITraceListener` (`AsyncTraceListener`), `ITestTracer` | `CustomizeTestThreadDependencies` |
+| Feature | `FeatureInfo` | `CustomizeFeatureDependencies` |
+| Scenario | `ScenarioInfo`; step definition classes and what they take in their constructors are created here | `CustomizeScenarioDependencies` |
+
+**Services a link wraps well.** A service registered in the global container and used by objects of the test-thread
+container: chain it in `CustomizeTestThreadDependencies`, where it wraps Reqnroll's default or another plugin's global
+replacement alike.
+
+| Service | Chain it in | Used by | Ohirok plugins that do |
+| --- | --- | --- | --- |
+| `IAsyncBindingInvoker` | test thread | `TestExecutionEngine`, `StepArgumentTypeConverter` | Retry, XFail, SoftAssert, Ignore, OpenTelemetry |
+| `IUnitTestRuntimeProvider` (the runner's, an instance in the global container) | test thread | `TestExecutionEngine` (`TestIgnore`, `TestPending`, `TestInconclusive`) | Ignore |
+
+Any other global service follows the same rule, for the objects of the test-thread container and below. An object
+created in the global container gets its dependencies there and keeps them unwrapped: Reqnroll's `BindingInvoker`, the
+base of every binding-invoker chain, is such an object, so a test-thread link on `IErrorProvider` or
+`IBindingDelegateInvoker` does not reach it, while one on `IErrorProvider` does reach `TestExecutionEngine`.
+
+**Services a link wraps with care.** The nine test-thread services above are registered in the container where the
+engine uses them, so there is no level below for the engine:
+
+- A link in the **scenario** container wraps the service only for what is created per scenario: step definition classes
+  and their constructor dependencies (an `IReqnrollOutputHelper` taken by a binding class, for example), not for the
+  engine.
+- A link in the **test-thread** container itself replaces Reqnroll's registration there. Its base is what the global
+  container has for the same interface, if anything, otherwise a new `TBase`: for `ITraceListener` that is
+  `DefaultListener`, which silently drops the thread's `AsyncTraceListener`; for `ITestExecutionEngine` it is a new
+  `TestExecutionEngine`, as intended. Another plugin replacing the same service in the same container (Allure replaces
+  `ITestRunner`) wins or loses by registration order.
+
+**Services a link cannot wrap.**
+
+- **Used before plugins can act**: the configuration (`IRuntimeConfigurationProvider`, its `IConfigurationLoader`,
+  `ITestAssemblyProvider`), the plugin loading itself (`IRuntimePluginLocator`, `IRuntimePluginLoader`)
+  and the global `ITraceListener`, all resolved before `CustomizeGlobalDependencies`.
+- **Concrete classes, not interfaces**: `ScenarioContext`, `FeatureContext`, `ScenarioInfo`, `FeatureInfo`; a link
+  implements the interface it wraps.
+- **Several registrations of one interface, resolved together**: `ICucumberMessageFormatter` (Reqnroll's `message` and
+  `html`, a plugin's own formatter such as `ohirokReport`); a link would add an entry instead of wrapping one. Add a
+  formatter, or subscribe to the execution events (`ITestThreadExecutionEventPublisher.AddHandler`), instead.
+- **Global singletons resolved right after `CustomizeGlobalDependencies`** (`ICucumberMessagePublisher`,
+  `IFormattersConfigurationProvider`): only a chain in the global container reaches them, with the same-container
+  caveat as `IRuntimeBindingSourceProcessor` above.
+
+To observe rather than change, prefer Reqnroll's execution events: they need no link, and every plugin gets them.
+[OpenTelemetry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/OpenTelemetry/README.md) records its spans
+from them and uses a binding-invoker link only to make a span current while a step runs.
+
 For reference, the defaults of the Ohirok plugins (all of them are configurable in the plugin's section):
 
 | Plugin | `generationInterceptorOrder` | `bindingInvokerOrder` |
