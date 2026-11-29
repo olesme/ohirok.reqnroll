@@ -443,6 +443,19 @@ var hooks = provider.GetHooksForEvent("SoftAssertFlush");   // ICustomBindingPro
 `````
 
 **Important:** a custom hook does nothing by itself. Your plugin has to look it up and invoke it at the right moment.
+`CustomHookRunner` does the invoking: it runs the event's hooks whose filters match, in order, each on an instance of its
+binding class from the container, passing your context object to a parameter of its type and the container's
+registrations to the others. `CustomHookStates` adds the states every Ohirok plugin uses (tags, hashtags, the exception):
+
+`````csharp
+await CustomHookRunner.RunAsync(provider, "SoftAssertFlush", scenarioContainer, softContext, () =>
+{
+    var states = new List<string>();
+    CustomHookStates.AddTags(states, scenarioInfo.CombinedTags, '@');
+    CustomHookStates.AddException(states, softContext.Error);
+    return [.. states];
+});
+`````
 
 **Filters.** Each hook carries string filters, evaluated by `FilterHelper.ShouldExecute(filters, states)` against the states your plugin builds for the current event (tags, hashtags, exception names, result…). A hook runs when at least one positive filter matches (or there are none) and no `!`-prefixed filter matches. Matching is case-insensitive and supports `*` and `?`.
 
