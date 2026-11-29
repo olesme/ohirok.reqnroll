@@ -34,6 +34,8 @@ $expectations = @(
         'Ohirok.Retry.Manager.WrapTestMethodAsync'
         'Ohirok.StepHashtags.Manager.Set'
         'Ohirok.SoftAssert.Manager.SetSoftStepMarker'
+        # Catchy.ReqnrollPlugin's flush, generated only if its build props flowed through SoftAssert's package.
+        'global::Catchy.ReqnrollPlugin.SoftFlush.RunIfNeededAsync(testRunner)'
         # Variants turns the tagged scenario into one row test per value (without it there are no rows).
         'TestCaseAttribute("Chrome"'
         'TestCaseAttribute("Firefox"'
@@ -53,6 +55,7 @@ $expectations = @(
     )}
     @{ Project = 'SoftAssertNUnitSmoke'; File = 'Features/SoftAssertSmoke.feature.cs'; Markers = @(
         'Ohirok.SoftAssert.Manager.SetSoftStepMarker'
+        'global::Catchy.ReqnrollPlugin.SoftFlush.RunIfNeededAsync(testRunner)'
     )}
 )
 

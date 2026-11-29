@@ -1,0 +1,25 @@
+<Project>
+
+  <!--
+  In-repo counterpart of the SDK package's buildTransitive targets (src/PluginChains.Sdk/buildTransitive): Reqnroll's
+  generator keeps the first copy of the SDK it loads, for every plugin and every project built in the same MSBuild
+  process, so the SDK built here is put first in every project that has generator plugins. Without it, a plugin
+  package carrying its own copy of an older SDK next to its generator (Catchy.ReqnrollPlugin) would load that copy
+  first, and plugins built here would run on it.
+
+  In-repo projects reference the SDK as a project, which imports no package targets; consumers get the same from the
+  SDK package. The packaging smoke tests have their own Directory.Build.targets and test the package mechanism.
+  -->
+
+  <PropertyGroup>
+    <_OhirokInRepoSdkGeneratorPlugin>$(MSBuildThisFileDirectory)src\PluginChains.Sdk\bin\$(Configuration)\netstandard2.0\Ohirok.Reqnroll.PluginChains.Sdk.dll</_OhirokInRepoSdkGeneratorPlugin>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'@(ReqnrollGeneratorPlugins)' != ''">
+    <_OhirokOtherGeneratorPlugins Include="@(ReqnrollGeneratorPlugins)" />
+    <ReqnrollGeneratorPlugins Remove="@(ReqnrollGeneratorPlugins)" />
+    <ReqnrollGeneratorPlugins Include="$(_OhirokInRepoSdkGeneratorPlugin);@(_OhirokOtherGeneratorPlugins)" />
+    <_OhirokOtherGeneratorPlugins Remove="@(_OhirokOtherGeneratorPlugins)" />
+  </ItemGroup>
+
+</Project>

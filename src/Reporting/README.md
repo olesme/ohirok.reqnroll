@@ -201,7 +201,7 @@ public class Screenshots(ScenarioContext scenario, IReqnrollOutputHelper output,
 
 A scenario's status is the one the test runner reports. A failing hook fails the scenario even when every step
 passed (a broken cleanup is a red test in NUnit, MSTest, xUnit and TUnit too); the report shows which hook failed.
-Steps a plugin adds to the generated test - for example SoftAssert's end-of-scenario flush, shown with the `*`
+Steps a plugin adds to the generated test - for example Catchy's end-of-scenario soft-assertion flush (installed with SoftAssert), shown with the `*`
 keyword - count like any other step. A scenario that passed only after a retry, with a skipped step, or with a
 plugin-reported issue is shown as *pass with issues*. If you need failing hooks to count as *pass with issues*
 instead, please open an issue.

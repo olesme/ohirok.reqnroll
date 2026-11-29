@@ -395,7 +395,7 @@ namespace Ohirok.Reporting.Parsing
                         }
 
                         // A step a plugin's generator added (bound to a step definition, but to no Gherkin step - e.g.
-                        // SoftAssert's end-of-scenario flush) is a real step of the scenario: it can fail it.
+                        // Catchy's end-of-scenario soft-assertion flush) is a real step of the scenario: it can fail it.
                         var pickleStep = !string.IsNullOrEmpty(testStep.PickleStepId) && pickleStepsById.TryGetValue(testStep.PickleStepId, out var ps) ? ps : null;
                         var isGenerated = pickleStep == null && (testStep.StepDefinitionIds?.Count ?? 0) > 0;
                         if (pickleStep == null && !isGenerated)

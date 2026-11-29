@@ -1,5 +1,4 @@
 using Ohirok.GenerationInterceptor;
-using Ohirok.GenerationInterceptor.Contexts;
 using Ohirok.GenerationInterceptor.Fluent;
 using Ohirok.SoftAssert.Config;
 using Ohirok.SoftAssert.Core;
@@ -11,8 +10,8 @@ namespace Ohirok.SoftAssert.ReqnrollPlugin
         public override int Order => SoftAssertConfig.GenerationInterceptorOrder;
 
         protected override IReadOnlyList<string> TagPrefixes => [SoftAssertConstants.SoftAssertTag];
-        public override void AfterAllScenarioSteps(in AllScenarioStepsContext ctx)
-            => ctx.Add("await Ohirok.SoftAssert.Manager.FlushIfNeededAsync(testRunner);");
+
+        // The end-of-scenario flush is Catchy.ReqnrollPlugin's: it generates it for every scenario.
         protected override void OnScenario(ScenarioBlock scenario) => MarkSoftSteps(scenario.Steps);
         protected override void OnFeatureBackground(FeatureBackgroundBlock background) => MarkSoftSteps(background.Steps);
         protected override void OnRuleBackground(RuleBackgroundBlock background) => MarkSoftSteps(background.Steps);

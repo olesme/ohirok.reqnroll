@@ -98,7 +98,7 @@ Mark the step that must fail with `#xfail` and let the rest of the scenario veri
 
 `@xfail` / `@afail` on a scenario (or on its rule, feature or Examples block) judge the whole test method instead of
 one step: Before hooks, the steps, and steps or calls that other plugins add to the generated test - for example
-SoftAssert's end-of-scenario flush. They take the same type patterns as the hashtags:
+Catchy's end-of-scenario soft-assertion flush. They take the same type patterns as the hashtags:
 
 ```gherkin
 # The plugin under test must fail the scenario from its generated flush step, not from a step of ours.

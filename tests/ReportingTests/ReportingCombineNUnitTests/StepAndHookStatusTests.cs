@@ -8,7 +8,7 @@ namespace Ohirok.Reporting.Combine.Tests
 {
     /// <summary>
     /// A scenario's status must agree with what the test runner reports: a failing step a plugin generated (bound to a
-    /// step definition but to no Gherkin step, like SoftAssert's end-of-scenario flush) and a failing hook both fail it.
+    /// step definition but to no Gherkin step, like Catchy's end-of-scenario soft-assertion flush) and a failing hook both fail it.
     /// </summary>
     [TestFixture]
     public class StepAndHookStatusTests
@@ -37,7 +37,7 @@ namespace Ohirok.Reporting.Combine.Tests
             var steps = scenario.FinalAttempt!.Steps;
             Assert.That(steps.Count, Is.EqualTo(2), "The generated step must not be dropped.");
             Assert.That(steps[1].Keyword, Is.EqualTo("*"));
-            Assert.That(steps[1].Text, Is.EqualTo("the collected soft assertion failures are reported"));
+            Assert.That(steps[1].Text, Is.EqualTo("the soft assertion failures are reported"));
             Assert.That(steps[1].Status, Is.EqualTo(ReportStatus.Failed));
             Assert.That(steps[1].ErrorMessage, Does.Contain("2 soft assertions failed"));
         }
@@ -88,7 +88,7 @@ namespace Ohirok.Reporting.Combine.Tests
             if (extra == Extra.GeneratedStep)
             {
                 envelopes.Add(Envelope.Create(new StepDefinition("sd-flush",
-                    new StepDefinitionPattern("the collected soft assertion failures are reported", StepDefinitionPatternType.CUCUMBER_EXPRESSION),
+                    new StepDefinitionPattern("the soft assertion failures are reported", StepDefinitionPatternType.CUCUMBER_EXPRESSION),
                     new SourceReference(null, new JavaMethod("SoftFlushStep", "Flush", []), null, null))));
                 extraStep = new TestStep(null, "ts-extra", "", ["sd-flush"], [new StepMatchArgumentsList([])]);
                 extraError = "[SOFT ASSERTIONS FLUSH] 2 soft assertions failed";

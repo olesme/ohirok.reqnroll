@@ -21,14 +21,6 @@ namespace Ohirok.SoftAssert.ReqnrollPlugin
         {
             CustomBindingsBootstrap.Setup(runtimePluginEvents);
 
-            // Lets Reqnroll find the generated end-of-scenario flush step (SoftFlushStep) in this assembly.
-            runtimePluginEvents.ConfigurationDefaults += (_, args) =>
-            {
-                var assemblyName = typeof(SoftAssertRuntimePlugin).Assembly.GetName().Name;
-                if (!args.ReqnrollConfiguration.AdditionalStepAssemblies.Contains(assemblyName))
-                    args.ReqnrollConfiguration.AdditionalStepAssemblies.Add(assemblyName);
-            };
-
             // Test-thread level: the chain wraps whatever IAsyncBindingInvoker the global container holds.
             runtimePluginEvents.CustomizeTestThreadDependencies += (_, args) =>
                 args.ObjectContainer.RegisterChainLink<IAsyncBindingInvoker, BindingInvoker, SoftAssertBindingInvoker>(

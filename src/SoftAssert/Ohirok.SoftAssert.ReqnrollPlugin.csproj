@@ -17,7 +17,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Catchy.ReqnrollPlugin" />
+    <!--
+    Catchy.ReqnrollPlugin owns the scenario's StatefulAsserter and generates the end-of-scenario flush step. Its
+    generator plugin is registered by its build\Catchy.ReqnrollPlugin.props; PrivateAssets="none" keeps that file
+    flowing to whoever installs this package (NuGet makes build assets private by default), as XFail does for
+    StepHashtags.
+    -->
+    <PackageReference Include="Catchy.ReqnrollPlugin" PrivateAssets="none" />
   </ItemGroup>
 
   <Import Project="$(OhirokRepoRootDir)GeneratorPluginPackaging.targets" />

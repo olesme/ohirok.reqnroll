@@ -32,9 +32,9 @@ If a `#softassert`-tagged step fails, the exception is captured and execution co
 
 ## Flushing
 
-Captured failures are flushed automatically after the last step, for every scenario — including failures recorded directly with `StatefulAsserter.Soft` in your own step code. If there is something to flush, a step named "the collected soft assertion failures are reported" appears at the end of the report and fails with the aggregated result; otherwise nothing is added. It is a regular step, so the scenario fails inside the test body and plugins such as Retry see it like any other failure.
+Captured failures are flushed automatically after the last step, for every scenario — including failures recorded directly with `StatefulAsserter.Soft` in your own step code. The flush is Catchy.ReqnrollPlugin's: if there is something to flush, a step named "the soft assertion failures are reported" appears at the end of the report and fails with the aggregated result; otherwise nothing is added. It is a regular step, so the scenario fails inside the test body and plugins such as Retry see it like any other failure.
 
-The step is not added when the scenario has already failed or was skipped (Reqnroll would only skip it). Catchy's end-of-scenario hooks still cover that case.
+The step is not added when the scenario has already failed or was skipped: it keeps that outcome, and its soft failures were already written to the output as they happened.
 
 If you replace `SoftState.FlushAction` (for example to only report instead of throwing), the flush step passes and the failures are only reported.
 
@@ -73,7 +73,7 @@ public class MySoftHooks
 }
 ```
 
-`[OnSoftFailure]` fires once per captured step exception. `[OnSoftFlush]` fires when the collected failures are flushed: inside the flush step, on a manual flush, or in Catchy's end-of-scenario fallback. A flush happens once per scenario. Both accept the same tag/hashtag/exception-type filters as the rest of the Ohirok custom-hook infrastructure, e.g. `[OnSoftFailure("ex:TimeoutException")]`.
+`[OnSoftFailure]` fires once per captured step exception. `[OnSoftFlush]` fires when the collected failures are flushed: inside the flush step or on a manual flush. A flush happens once per scenario. Both accept the same tag/hashtag/exception-type filters as the rest of the Ohirok custom-hook infrastructure, e.g. `[OnSoftFailure("ex:TimeoutException")]`.
 
 ## Configuration
 
@@ -84,7 +84,7 @@ Settings are read through the shared plugin configuration (see the `PluginChains
 | `softassert.generationInterceptorOrder` | `100` | Order of the generator interceptor (where the flush call is placed relative to other plugins' generated code). |
 | `softassert.bindingInvokerOrder` | `-1000` | Position in the binding-invoker chain; lower is more outer. |
 
-The tag name (`softassert`) and the flush step text are fixed. If you need a custom `SoftAssertTag` (or several alternative tags) or a different `FlushStepText`, please open an issue.
+The tag name (`softassert`) is fixed, and the flush step text is Catchy's. If you need a custom `SoftAssertTag` (or several alternative tags), please open an issue.
 
 ## Working with other plugins
 
