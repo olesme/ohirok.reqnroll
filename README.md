@@ -119,7 +119,7 @@ Scenario: External call with metadata
     Then the response is valid
 ```
 
-The `#…` syntax is parsed by the SDK, so plugins such as Retry (`#retry`, `#retryblock`), XFail and SoftAssert read their hashtags without installing this package. StepHashtags is the optional runtime layer: step definitions and hooks read the current step's hashtags through `GetStepHashtags()` / `HasStepHashtag()`. Skipping a step with `#ignore` is the [Ignore](src/Ignore/README.md) plugin's.
+The `#…` syntax is parsed by the SDK, so plugins such as Retry (`#retry`, `#retryblock`), XFail and SoftAssert read their hashtags without installing this package. StepHashtags is the optional runtime layer: step definitions and hooks read the current step's hashtags through `GetStepHashtags()` / `HasStepHashtag()`.
 
 Step-level hashtags are fully compatible with Reqnroll's scoped bindings. Traditionally, if you wanted a different binding implementation for a single step, you had to tag the entire scenario, even though the tag only affected one step. With step-level hashtags, the intent is attached directly to the step itself, making it obvious what is being customized while allowing different steps in the same scenario to be handled differently.
 
