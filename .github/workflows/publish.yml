@@ -313,12 +313,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $tag = "v$env:VERSION"
           $list = ($env:PUSHED -split ';' | Where-Object { $_ } | ForEach-Object { "- [$_ $env:VERSION](https://www.nuget.org/packages/$_/$env:VERSION)" }) -join "`n"
+          # The notes go through a file: gh's output is one string per line, and lines passed as arguments would be read as
+          # separate arguments (a line starting with "- [" as a flag).
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            $notes = (gh release view $tag --json body --jq .body) + "`n`n### Added from $($env:GITHUB_SHA.Substring(0, 7))`n`n$list"
-            gh release edit $tag --notes $notes
+            $body = (gh release view $tag --json body --jq .body) -join "`n"
+            Set-Content $notesFile ($body + "`n`n### Added from $($env:GITHUB_SHA.Substring(0, 7))`n`n$list")
+            gh release edit $tag --notes-file $notesFile
           }
           else {
-            gh release create $tag --target $env:GITHUB_SHA --title $env:VERSION --generate-notes --notes "### Packages`n`n$list"
+            Set-Content $notesFile "### Packages`n`n$list"
+            gh release create $tag --target $env:GITHUB_SHA --title $env:VERSION --generate-notes --notes-file $notesFile
           }
           if ($LASTEXITCODE -ne 0) { throw "Could not create or update the GitHub Release $tag." }
