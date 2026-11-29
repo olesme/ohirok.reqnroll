@@ -26,6 +26,15 @@ public sealed class Hooks(ScenarioContext scenario, IReqnrollOutputHelper output
             throw new System.Net.Http.HttpRequestException("Warehouse API is unreachable: 503 Service Unavailable.");
     }
 
+    /// <summary>In build 2 the warehouse session does not close: the runner keeps the scenarios passed and reports the
+    /// fixture's teardown error; the report shows the hook on the feature and on the front page.</summary>
+    [AfterFeature("warehouse")]
+    public static void DisconnectFromWarehouse()
+    {
+        if (ShowcaseBuild.Number == 2)
+            throw new TimeoutException("The warehouse session did not close within 30 s.");
+    }
+
     /// <summary>Retry hooks see every retry; here each one leaves a note in the report.</summary>
     [OnRetry]
     public void NoteRetry(RetryContext retry) =>

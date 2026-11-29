@@ -1364,7 +1364,19 @@
             var s = computeAggregateStatus(c);
             agg = agg === null ? s : worseStatus(agg, s);
         });
+        // A failed BeforeTestRun hook fails every test of the run in the runner, though Reqnroll writes no scenario for
+        // them. A failed After hook leaves the tests passed, as the runner does; it is shown, not counted.
+        var run = runForNode(node);
+        if (run && (run.hooks || []).some(function (h) { return h.type === 'BeforeTestRun' && h.status === 'Failed'; }))
+            agg = agg === null ? 'Failed' : worseStatus(agg, 'Failed');
         return agg || 'NotRun';
+    }
+
+    // The run whose test-run hooks a container node shows: its own for a run node, the only run's for the top root.
+    function runForNode(node) {
+        if (node.kind === 'run') return node.data;
+        if (node === rootNode && runs.length === 1) return runs[0];
+        return null;
     }
 
     // ---------------------------------------------------------------- sidebar tree (compact: name + badges only)
@@ -1985,12 +1997,23 @@
                 renderBackground(container, data.background, data.backgroundName, data.backgroundDescription);
             }
             if (node.kind === 'exampleSet') renderExamplesTable(container, data);
+            if (node.kind === 'feature') {
+                var featureHookPhases = splitHooksByPhase(data.hooks);
+                renderHooksBlock(container, featureHookPhases.before, 'Before feature hooks');
+                renderHooksBlock(container, featureHookPhases.after, 'After feature hooks');
+            }
         }
         if (node.kind === 'root' || node.kind === 'run') {
             var statsStrip = buildHealthStatsStrip(node);
             if (statsStrip) container.appendChild(statsStrip);
         }
         if (node === rootNode) container.appendChild(buildRootSummary(node));
+        var nodeRun = runForNode(node);
+        if (nodeRun) {
+            var runHookPhases = splitHooksByPhase(nodeRun.hooks);
+            renderHooksBlock(container, runHookPhases.before, 'Before test run hooks');
+            renderHooksBlock(container, runHookPhases.after, 'After test run hooks');
+        }
         if (node.children.length) container.appendChild(buildDetailChildrenList(node.children));
     }
 
@@ -2006,8 +2029,19 @@
         // One entry per feature name: with several runs (builds, projects) the same feature is summed across them,
         // with the number of runs it failed in; its link opens the latest occurrence.
         var byName = {}, order = [];
+        // Hooks that failed outside any scenario (feature and test-run hooks): nothing else on this page would show
+        // them - a failed BeforeTestRun hook leaves the run without scenarios, a failed After hook leaves them passed.
+        var failedHooks = [];
+        runs.forEach(function (run) {
+            (run.hooks || []).forEach(function (h) {
+                if (h.status === 'Failed') failedHooks.push({ hook: h, where: runs.length > 1 ? (run.name || 'Run') : 'Test run', node: null });
+            });
+        });
         (function visit(n) {
             if (n.kind === 'feature') {
+                (n.data.hooks || []).forEach(function (h) {
+                    if (h.status === 'Failed') failedHooks.push({ hook: h, where: nodeDisplayName(n), node: n });
+                });
                 var counts = computeStatusCounts(n, true);
                 var total = 0;
                 for (var s in counts) total += counts[s];
@@ -2046,7 +2080,28 @@
             side.appendChild(list);
             if (features.length > ROOT_SUMMARY_TOP)
                 side.appendChild(el('div', 'root-summary-more', '+ ' + (features.length - ROOT_SUMMARY_TOP) + ' more features with failures'));
-        }        wrap.appendChild(side);
+        }
+        if (failedHooks.length) {
+            side.appendChild(el('div', 'root-summary-title root-summary-hooks-title', 'Hooks that failed outside scenarios'));
+            var hookList = el('ol', 'root-summary-list');
+            failedHooks.forEach(function (fh) {
+                var li = el('li', 'root-summary-item');
+                var row = el(fh.node ? 'button' : 'div', 'root-summary-link');
+                if (fh.node) {
+                    row.type = 'button';
+                    row.title = 'Open ' + fh.where;
+                    row.addEventListener('click', function () { focusNode(fh.node); });
+                }
+                row.appendChild(statusIcon('Failed'));
+                row.appendChild(el('span', 'root-summary-name', fh.hook.type + (fh.hook.sourceReference ? ' ' + fh.hook.sourceReference : '')));
+                row.appendChild(el('span', 'root-summary-count', fh.where));
+                li.appendChild(row);
+                renderErrorBlock(li, 'hook-error', fh.hook.errorMessage, fh.hook.stackTrace);
+                hookList.appendChild(li);
+            });
+            side.appendChild(hookList);
+        }
+        wrap.appendChild(side);
         return wrap;
     }
     // Every level - including scenario/attempt leaves - expands in place under its own row; the

@@ -72,6 +72,13 @@ namespace Ohirok.Reporting.Merging
                     MergeAttempts(baseScenario, rerunScenario, rerunIndex: i);
                     mergedCount++;
                 }
+
+                // Hooks outside scenarios ran again in the rerun: keep both runs' executions.
+                baseRun.Hooks.AddRange(rerun.Hooks);
+                var baseFeaturesByUri = Features(baseRun.Root).GroupBy(f => f.Uri).ToDictionary(g => g.Key, g => g.First());
+                foreach (var rerunFeature in Features(rerun.Root))
+                    if (rerunFeature.Hooks.Count > 0 && baseFeaturesByUri.TryGetValue(rerunFeature.Uri, out var baseFeature))
+                        baseFeature.Hooks.AddRange(rerunFeature.Hooks);
             }
 
             baseRun.FinishedAt = finishedAt;
@@ -84,6 +91,9 @@ namespace Ohirok.Reporting.Merging
         /// continue after the base's last - see the class doc comment for why a raw concat would be
         /// wrong. Issues/Hashtags/FilterMatches take the rerun's own values (last-chain-file-wins, not a
         /// union) since they describe the final attempt's own data, not a running total.</summary>
+        private static IEnumerable<ReportFeature> Features(ReportFolder folder) =>
+            folder.Features.Concat(folder.Subfolders.SelectMany(Features));
+
         private static void MergeAttempts(ReportScenario baseScenario, ReportScenario rerunScenario, int rerunIndex)
         {
             var nextAttemptNumber = baseScenario.Attempts.Count > 0

@@ -17,5 +17,8 @@ namespace Ohirok.Reporting.Model
         public List<ReportRule> Rules { get; set; } = [];
         public List<ReportScenario> Scenarios { get; set; } = [];
         public List<ReportScenarioOutline> ScenarioOutlines { get; set; } = [];
+
+        /// <summary>The feature's BeforeFeature/AfterFeature hook executions, passed or failed.</summary>
+        public List<ReportHook> Hooks { get; set; } = [];
     }
 }

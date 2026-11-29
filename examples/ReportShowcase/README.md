@@ -40,7 +40,7 @@ examples:
 | --- | --- |
 | `@retry`, `#retry`, `#on:` conditions, retry hooks | `Shipping/Shipping.feature`, `Payments/Authorization.feature`, `Showcase.Steps/Hooks.cs` |
 | `#xfail`, `#afail`, `#ignore`, undefined/ambiguous/pending steps, a failing hook | `Resilience/ExpectedFailures.feature` |
-| A failing `[BeforeFeature]` hook (build 3): every scenario of the feature failed by it | `Resilience/WarehouseSync.feature`, `Showcase.Steps/Hooks.cs` |
+| Feature hooks: a failing `[BeforeFeature]` (build 3) fails every scenario of the feature; a failing `[AfterFeature]` (build 2) is shown on the feature and the front page | `Resilience/WarehouseSync.feature`, `Showcase.Steps/Hooks.cs` |
 | `#softassert` | `Checkout/SoftAssertions.feature` |
 | Variants: one test per browser, `<Browser>` in the title and steps, an outline multiplied by browsers | `Browsers/CrossBrowser.feature`, `Showcase.Steps/BrowserSteps.cs` |
 | Screenshots, image URLs, HTML, callouts, links to bugs and backlog items | `Checkout/CheckoutEvidence.feature`, `Showcase.Steps/EvidenceSteps.cs` |

@@ -73,6 +73,7 @@ namespace Ohirok.Reporting.Rendering
             AppendJsonString(sb, "root");
             sb.Append(':');
             WriteFolder(sb, run.Root);
+            WriteArrayProp(sb, "hooks", run.Hooks, WriteHook);
             WriteArrayProp(sb, "filterGroups", run.FilterGroups, WriteFilterGroup);
             sb.Append('}');
         }
@@ -130,6 +131,7 @@ namespace Ohirok.Reporting.Rendering
             WriteArrayProp(sb, "rules", feature.Rules, WriteRule);
             WriteArrayProp(sb, "scenarios", feature.Scenarios, WriteScenario);
             WriteArrayProp(sb, "scenarioOutlines", feature.ScenarioOutlines, WriteScenarioOutline);
+            WriteArrayProp(sb, "hooks", feature.Hooks, WriteHook);
             sb.Append('}');
         }
 

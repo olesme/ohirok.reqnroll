@@ -10,6 +10,10 @@ namespace Ohirok.Reporting.Model
         public double? DurationMs { get; set; }
         public ReportFolder Root { get; set; } = new ReportFolder { Name = "" };
 
+        /// <summary>The run's test-run hook executions ("BeforeTestRun", "AfterTestRun", or "AfterFeature or AfterTestRun"
+        /// when the messages cannot tell), passed or failed; report.js decides what to show and how a failure counts.</summary>
+        public List<ReportHook> Hooks { get; set; } = [];
+
         /// <summary>Resolved reporting.filters config, embedded client-side purely for legend labels/colors - matching itself already happened server-side into each ReportScenario.FilterMatches.</summary>
         public List<ReportFilterGroup> FilterGroups { get; set; } = [];
 

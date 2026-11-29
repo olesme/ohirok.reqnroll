@@ -38,21 +38,25 @@ namespace Ohirok.Reporting.Parsing
             // feature starts, right before its BeforeFeature hooks run; how many documents preceded a hook execution tells
             // a feature hook from a BeforeTestRun hook (which runs before any feature) and which feature it belongs to.
             var gherkinUrisInOrder = new List<string>();
-            var runHookStartsById = new Dictionary<string, (TestRunHookStarted Started, int DocumentsBefore)>();
+            var runHookStartsById = new Dictionary<string, RunHookStart>();
             var runHookFinished = new List<TestRunHookFinished>();
+            var envelopeIndex = -1;
+            var lastFeatureActivityIndex = -1; // the last feature document or test case start
 
             Timestamp? testRunStartedTimestamp = null;
             Timestamp? testRunFinishedTimestamp = null;
 
             foreach (var env in envelopes)
             {
+                envelopeIndex++;
                 if (env.GherkinDocument != null)
                 {
                     gherkinDocsByUri[env.GherkinDocument.Uri ?? ""] = env.GherkinDocument;
                     gherkinUrisInOrder.Add(env.GherkinDocument.Uri ?? "");
+                    lastFeatureActivityIndex = envelopeIndex;
                 }
                 else if (env.TestRunHookStarted != null)
-                    runHookStartsById[env.TestRunHookStarted.Id] = (env.TestRunHookStarted, gherkinUrisInOrder.Count);
+                    runHookStartsById[env.TestRunHookStarted.Id] = new RunHookStart(env.TestRunHookStarted, gherkinUrisInOrder.Count, envelopeIndex);
                 else if (env.TestRunHookFinished != null)
                     runHookFinished.Add(env.TestRunHookFinished);
                 else if (env.Pickle != null)
@@ -60,7 +64,10 @@ namespace Ohirok.Reporting.Parsing
                 else if (env.TestCase != null)
                     testCasesById[env.TestCase.Id] = env.TestCase;
                 else if (env.TestCaseStarted != null)
+                {
                     testCaseStartedById[env.TestCaseStarted.Id] = env.TestCaseStarted;
+                    lastFeatureActivityIndex = envelopeIndex;
+                }
                 else if (env.TestCaseFinished != null)
                     testCaseFinishedByStartedId[env.TestCaseFinished.TestCaseStartedId] = env.TestCaseFinished;
                 else if (env.TestStepStarted != null)
@@ -102,8 +109,11 @@ namespace Ohirok.Reporting.Parsing
             }
 
             var attemptsByTestCaseId = RetryAttemptGrouper.GroupByTestCaseId(testCaseStartedById, testCaseFinishedByStartedId);
-            var failedBeforeFeatureHooksByUri = FailedBeforeFeatureHooks(
-                gherkinUrisInOrder, runHookStartsById, runHookFinished, hooksById, testCasesById, picklesById);
+            var runHooks = ClassifyRunHooks(
+                gherkinUrisInOrder, runHookStartsById, runHookFinished, lastFeatureActivityIndex, hooksById, testCasesById, picklesById);
+            var failedBeforeFeatureHooksByUri = runHooks.ByFeatureUri.ToDictionary(
+                kv => kv.Key,
+                kv => kv.Value.Where(h => h.Type == "BeforeFeature" && h.Status == ReportStatus.Failed).ToList());
 
             var stepsById = new Dictionary<string, Step>();
             var scenarioByAstId = new Dictionary<string, ReportScenario>();
@@ -342,6 +352,9 @@ namespace Ohirok.Reporting.Parsing
                     }
                 }
 
+                if (runHooks.ByFeatureUri.TryGetValue(uri, out var featureHookExecutions))
+                    reportFeature.Hooks = featureHookExecutions;
+
                 AddFeatureToFolderTree(uri, reportFeature);
             }
 
@@ -363,6 +376,7 @@ namespace Ohirok.Reporting.Parsing
                     // so the scenario is shown failed by that hook, its steps not run. An @ignore'd scenario is not run
                     // by the runner at all and stays Not run.
                     if (failedBeforeFeatureHooksByUri.TryGetValue(pickle.Uri ?? "", out var featureHooks)
+                        && featureHooks.Count > 0
                         && !(pickle.Tags ?? []).Any(t => string.Equals(t.Name, "@ignore", StringComparison.OrdinalIgnoreCase)))
                     {
                         var notRunSteps = NotRunSteps(pickle);
@@ -537,6 +551,7 @@ namespace Ohirok.Reporting.Parsing
             return new ReportRun
             {
                 Root = root,
+                Hooks = runHooks.TestRun,
                 FilterGroups = ReportingConfig.Filters,
                 StartedAt = startedAt,
                 FinishedAt = finishedAt,
@@ -546,48 +561,109 @@ namespace Ohirok.Reporting.Parsing
 
         private static string StepKey(string testCaseStartedId, string testStepId) => testCaseStartedId + "|" + testStepId;
 
+        /// <summary>Where a TestRunHookStarted came in the stream: after how many feature documents, at which envelope.</summary>
+        private sealed class RunHookStart(TestRunHookStarted started, int documentsBefore, int index)
+        {
+            public TestRunHookStarted Started { get; } = started;
+            public int DocumentsBefore { get; } = documentsBefore;
+            public int Index { get; } = index;
+        }
+
+        private sealed class RunHookExecutions
+        {
+            public List<ReportHook> TestRun { get; } = [];
+            public Dictionary<string, List<ReportHook>> ByFeatureUri { get; } = [];
+        }
+
         /// <summary>
-        /// Failed BeforeFeature hooks by feature URI. A failed BEFORE_TEST_RUN hook execution that started after some
-        /// feature's documents belongs to the nearest of those features that has no test case: a feature whose
-        /// BeforeFeature hook fails runs none of its scenarios (a feature whose tests are all ignored is not emitted at
-        /// all). One that started before any feature's documents is a real BeforeTestRun hook and is not attributed here.
+        /// Sorts the test-run hook executions into test-run hooks and feature hooks; Reqnroll reports both as
+        /// BEFORE/AFTER_TEST_RUN. A feature's documents are emitted when it starts, right before its BeforeFeature hooks,
+        /// and its AfterFeature hooks run after its last test.
+        /// <list type="bullet">
+        /// <item>A Before hook that started before any feature's documents is a BeforeTestRun hook; one that started after
+        /// is a BeforeFeature hook of the nearest preceding feature, or, when it failed, of the nearest preceding feature
+        /// without test cases (a feature whose BeforeFeature hook fails runs none of its scenarios).</item>
+        /// <item>An After hook is an AfterFeature hook (of the nearest preceding feature) when it has a tag expression, ran
+        /// more than once, or was followed by more features or tests: a test-run hook takes no tags and runs once, at the
+        /// end. Otherwise it is an AfterTestRun hook, except in a run of a single feature, where an untagged AfterFeature
+        /// hook looks the same: "AfterFeature or AfterTestRun".</item>
+        /// </list>
+        /// Several features running in parallel can interleave their messages; the attribution then follows the order.
         /// </summary>
-        private static Dictionary<string, List<ReportHook>> FailedBeforeFeatureHooks(
+        private static RunHookExecutions ClassifyRunHooks(
             List<string> gherkinUrisInOrder,
-            Dictionary<string, (TestRunHookStarted Started, int DocumentsBefore)> runHookStartsById,
+            Dictionary<string, RunHookStart> runHookStartsById,
             List<TestRunHookFinished> runHookFinished,
+            int lastFeatureActivityIndex,
             Dictionary<string, Hook> hooksById,
             Dictionary<string, TestCase> testCasesById,
             Dictionary<string, Pickle> picklesById)
         {
-            var result = new Dictionary<string, List<ReportHook>>();
+            var result = new RunHookExecutions();
             if (runHookFinished.Count == 0) return result;
 
             var urisWithTestCases = new HashSet<string>(testCasesById.Values
                 .Select(tc => picklesById.TryGetValue(tc.PickleId, out var p) ? p.Uri ?? "" : null)
                 .OfType<string>());
+            var executions = runHookFinished
+                .Select(f => (Finished: f, Start: runHookStartsById.TryGetValue(f.TestRunHookStartedId, out var s) ? s : null))
+                .Where(e => e.Start != null)
+                .ToList();
+            var executionCountByHookId = executions.GroupBy(e => e.Start!.Started.HookId).ToDictionary(g => g.Key, g => g.Count());
+            var featureCount = gherkinUrisInOrder.Distinct().Count();
 
-            foreach (var finished in runHookFinished)
+            foreach (var (finished, start) in executions)
             {
-                if (finished.Result?.Status != TestStepResultStatus.FAILED) continue;
-                if (!runHookStartsById.TryGetValue(finished.TestRunHookStartedId, out var start)) continue;
-                var hook = hooksById.TryGetValue(start.Started.HookId, out var h) ? h : null;
-                if (hook?.Type != HookType.BEFORE_TEST_RUN) continue;
+                if (!hooksById.TryGetValue(start!.Started.HookId, out var hook)) continue;
 
-                var uri = gherkinUrisInOrder.Take(start.DocumentsBefore).LastOrDefault(u => !urisWithTestCases.Contains(u));
-                if (uri == null) continue;
+                var preceding = gherkinUrisInOrder.Take(start.DocumentsBefore).ToList();
+                var failed = finished.Result?.Status == TestStepResultStatus.FAILED;
+                string type;
+                string? featureUri = null;
 
-                if (!result.TryGetValue(uri, out var list))
-                    result[uri] = list = [];
-                list.Add(new ReportHook
+                if (hook.Type == HookType.BEFORE_TEST_RUN)
                 {
-                    Type = "BeforeFeature",
+                    if (preceding.Count == 0)
+                        type = "BeforeTestRun";
+                    else
+                    {
+                        type = "BeforeFeature";
+                        featureUri = (failed ? preceding.LastOrDefault(u => !urisWithTestCases.Contains(u)) : null) ?? preceding[preceding.Count - 1];
+                    }
+                }
+                else if (hook.Type == HookType.AFTER_TEST_RUN)
+                {
+                    var isFeatureHook = !string.IsNullOrEmpty(hook.TagExpression)
+                                        || executionCountByHookId[hook.Id] > 1
+                                        || start.Index < lastFeatureActivityIndex;
+                    if (isFeatureHook && preceding.Count > 0)
+                    {
+                        type = "AfterFeature";
+                        featureUri = preceding[preceding.Count - 1];
+                    }
+                    else
+                        type = preceding.Count > 0 && featureCount == 1 ? "AfterFeature or AfterTestRun" : "AfterTestRun";
+                }
+                else continue;
+
+                var reportHook = new ReportHook
+                {
+                    Type = type,
                     SourceReference = FormatSourceReference(hook.SourceReference),
-                    Status = ReportStatus.Failed,
-                    DurationMs = ToMilliseconds(finished.Result.Duration),
-                    ErrorMessage = finished.Result.Message,
-                    StackTrace = finished.Result.Exception?.StackTrace
-                });
+                    Status = finished.Result != null ? MapStatus(finished.Result.Status) : ReportStatus.Unknown,
+                    DurationMs = ToMilliseconds(finished.Result?.Duration),
+                    ErrorMessage = finished.Result?.Message,
+                    StackTrace = finished.Result?.Exception?.StackTrace
+                };
+
+                if (featureUri == null)
+                    result.TestRun.Add(reportHook);
+                else
+                {
+                    if (!result.ByFeatureUri.TryGetValue(featureUri, out var list))
+                        result.ByFeatureUri[featureUri] = list = [];
+                    list.Add(reportHook);
+                }
             }
 
             return result;

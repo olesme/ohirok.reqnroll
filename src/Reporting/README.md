@@ -209,7 +209,15 @@ instead, please open an issue.
 A failing `[BeforeFeature]` hook fails every test of the feature in the runner, and the report shows each of those
 scenarios failed by it: the hook with its error under *Before hooks*, the steps not run. Reqnroll writes no test for
 them, only the hook's result, so a scenario of that feature excluded from the run by a filter is shown the same way;
-an `@ignore`d one stays *Not run*. A failed `[BeforeTestRun]`, `[AfterTestRun]` or `[AfterFeature]` hook is not shown yet.
+an `@ignore`d one stays *Not run*.
+
+Hooks outside scenarios are shown where they belong: `[BeforeFeature]`/`[AfterFeature]` on the feature,
+`[BeforeTestRun]`/`[AfterTestRun]` on the run, each block open when a hook in it failed, and every failed one is listed on
+the front page under *Hooks that failed outside scenarios*. They count like in the runner: a failed `[BeforeTestRun]`
+fails every test, and Reqnroll then writes no scenario at all, so the run is shown failed with that hook as the reason;
+a failed `[AfterFeature]` or `[AfterTestRun]` leaves the tests passed (the runner reports a teardown error), so the
+scenarios stay passed. Reqnroll reports feature hooks as test-run hooks; the report tells them apart by when they ran, and
+an untagged After hook in a run of a single feature, which could be either, is labelled *AfterFeature or AfterTestRun*.
 
 Steps that did not run keep their place in the scenario with their own status: the steps after a failure as
 *skipped*, a step without a binding as *undefined*, one that threw `PendingStepException` as *pending*. Scenarios of the
