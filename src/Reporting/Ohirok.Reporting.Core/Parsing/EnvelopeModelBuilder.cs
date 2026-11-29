@@ -32,6 +32,8 @@ namespace Ohirok.Reporting.Parsing
             // status/attachments regardless of how many static ids alias onto the same runtime-reported id.
             var pendingHookAttachmentsByKey = new Dictionary<string, List<Attachment>>();
             var hookOccurrencesByKey = new Dictionary<string, Queue<(TestStepFinished Finished, List<Attachment> Attachments)>>();
+            // The test steps each attempt (TestCaseStarted) started, in order, a step hook once per firing.
+            var startedTestStepIdsByStartedId = new Dictionary<string, List<string>>();
 
             // Cucumber Messages have no feature hooks, so Reqnroll reports [BeforeFeature]/[AfterFeature] as test-run hooks
             // (TestRunHookStarted/Finished, HookType BEFORE/AFTER_TEST_RUN). A feature's documents are emitted when the
@@ -73,6 +75,9 @@ namespace Ohirok.Reporting.Parsing
                 else if (env.TestStepStarted != null)
                 {
                     pendingHookAttachmentsByKey[StepKey(env.TestStepStarted.TestCaseStartedId, env.TestStepStarted.TestStepId)] = [];
+                    if (!startedTestStepIdsByStartedId.TryGetValue(env.TestStepStarted.TestCaseStartedId, out var ranSequence))
+                        startedTestStepIdsByStartedId[env.TestStepStarted.TestCaseStartedId] = ranSequence = [];
+                    ranSequence.Add(env.TestStepStarted.TestStepId);
                 }
                 else if (env.TestStepFinished != null)
                 {
@@ -406,10 +411,7 @@ namespace Ohirok.Reporting.Parsing
                         .Where(ts => ts.HookId != null)
                         .Select(ts => ts.Id));
                 var pickleStepsById = (pickle.Steps ?? []).ToDictionary(ps => ps.Id);
-                var canonicalHookTestStepIdByHookId = (testCase.TestSteps ?? [])
-                    .Where(ts => ts.HookId != null)
-                    .GroupBy(ts => ts.HookId)
-                    .ToDictionary(g => g.Key, g => g.First().Id);
+                var testStepsById = (testCase.TestSteps ?? []).GroupBy(ts => ts.Id).ToDictionary(g => g.Key, g => g.First());
 
                 var attempts = new List<ReportAttempt>();
                 var scenarioIssues = new List<ReportIssueSummary>();
@@ -418,17 +420,26 @@ namespace Ohirok.Reporting.Parsing
                 {
                     var started = pair.Started;
 
-                    // Single ordered pass over TestCase.TestSteps - it already interleaves pickle-step and hook
-                    // TestSteps in true execution order, so a BeforeStep hook TestStep is always seen immediately
-                    // before the step it wraps and an AfterStep hook TestStep immediately after - which is what
-                    // lets BeforeStep/AfterStep hooks attach to that specific ReportStep instead of only being
-                    // grouped into the attempt-level Before/After hook buckets (old SpecFlow LivingDoc precedent:
-                    // step/hook output nests inside the step).
+                    // One ordered pass over what this attempt ran: its TestStepStarted sequence, in execution order, so
+                    // a BeforeStep hook is seen right before the step it wraps and an AfterStep hook right after it,
+                    // and those hooks attach to that ReportStep (old SpecFlow LivingDoc precedent: step/hook output nests
+                    // inside the step). Not TestCase.TestSteps: Reqnroll builds the test case from the first attempt
+                    // and reports every firing of a step hook with the id of its first occurrence, so after a retry the
+                    // test case lacks the hooks of steps the first attempt skipped, and it lists hook slots that never
+                    // run. Steps of the test case that this attempt never started keep their place after what ran.
+                    var ranTestStepIds = startedTestStepIdsByStartedId.TryGetValue(started.Id, out var ranIds) ? ranIds : [];
+                    var ranTestStepIdSet = new HashSet<string>(ranTestStepIds);
+                    var attemptTestSteps = ranTestStepIds
+                        .Select(id => testStepsById.TryGetValue(id, out var ts) ? ts : null)
+                        .OfType<TestStep>()
+                        .Concat((testCase.TestSteps ?? []).Where(ts => ts.HookId == null && !ranTestStepIdSet.Contains(ts.Id)))
+                        .ToList();
+
                     var steps = new List<ReportStep>();
                     var hooks = new List<ReportHook>();
                     var pendingBeforeStepHooks = new List<ReportHook>();
 
-                    foreach (var testStep in testCase.TestSteps ?? [])
+                    foreach (var testStep in attemptTestSteps)
                     {
                         if (testStep.HookId != null)
                         {
@@ -441,8 +452,7 @@ namespace Ohirok.Reporting.Parsing
                                 SourceReference = FormatSourceReference(hook?.SourceReference)
                             };
 
-                            if (canonicalHookTestStepIdByHookId.TryGetValue(testStep.HookId, out var canonicalId)
-                                && hookOccurrencesByKey.TryGetValue(StepKey(started.Id, canonicalId), out var occurrenceQueue)
+                            if (hookOccurrencesByKey.TryGetValue(StepKey(started.Id, testStep.Id), out var occurrenceQueue)
                                 && occurrenceQueue.Count > 0)
                             {
                                 var (hookFinished, hookAttachments) = occurrenceQueue.Dequeue();
