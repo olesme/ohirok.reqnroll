@@ -21,8 +21,8 @@
     <PackageReference Include="Ohirok.Variants.ReqnrollPlugin" Version="$(OhirokSmokeVersion)" />
     <PackageReference Include="Ohirok.AutoTags.ReqnrollPlugin" Version="$(OhirokSmokeVersion)" />
     <PackageReference Include="Ohirok.Ignore.ReqnrollPlugin" Version="$(OhirokSmokeVersion)" />
-    <!-- Runtime only: replaces Reqnroll's execution engine; the smoke scenarios must run as before. -->
-    <PackageReference Include="Ohirok.Hooks.ReqnrollPlugin" Version="$(OhirokSmokeVersion)" />
+    <!-- Runtime only: a binding-invoker link; the smoke scenarios must run as before. -->
+    <PackageReference Include="Ohirok.HookFailure.ReqnrollPlugin" Version="$(OhirokSmokeVersion)" />
     <!-- Runtime only, with its OpenTelemetry SDK dependencies; "exporter": "none" in reqnroll.json. -->
     <PackageReference Include="Ohirok.OpenTelemetry.ReqnrollPlugin" Version="$(OhirokSmokeVersion)" />
   </ItemGroup>

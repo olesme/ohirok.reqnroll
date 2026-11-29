@@ -147,6 +147,15 @@ The common alternative is to comment the step out. Comments in Gherkin exist to 
     When I submit the payment
 ```
 
+## In reports
+
+| Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
+| --- | --- | --- | --- |
+| A step skipped with `#ignore` or an alias | passed | the step passed, or skipped with `markSkippedInReport`; `-> skipped: <reason>` in its output | *pass with issues* (`StepSkipped`) |
+| A scenario ignored with an alias | ignored, with the reason | not run | *Not run*, with its tags |
+
+*Pass with issues* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
+
 ## See also
 
 - [StepHashtags](https://github.com/olesme/ohirok.reqnroll/blob/main/src/StepHashtags/README.md): step hashtags in your own hooks and step definitions.

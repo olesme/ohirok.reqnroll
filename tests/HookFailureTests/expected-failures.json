@@ -1,0 +1,40 @@
+[
+  {
+    "scenario": "FAIL_Every_Hook_Runs_When_Two_Fail",
+    "error": "AggregateException: 2 \\[AfterScenario\\] hooks failed: Steps\\.FirstFails: InvalidOperationException: first cleanup broke; Steps\\.ThirdFails: InvalidOperationException: third cleanup broke",
+    "attempts": "1",
+    "log": "(?s)first cleanup ran.*error: \\[AfterScenario\\] Steps\\.FirstFails failed.*second cleanup ran.*third cleanup ran"
+  },
+  {
+    "scenario": "FAIL_The_Hook_After_A_Failing_One_Still_Runs",
+    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.MiddleFails: InvalidOperationException: middle cleanup broke",
+    "attempts": "1",
+    "log": "(?s)cleanup before the failure ran.*cleanup after the failure ran"
+  },
+  {
+    "scenario": "FAIL_The_Last_Hook_Failing_Fails_The_Test",
+    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.LastFails: InvalidOperationException: last cleanup broke",
+    "attempts": "1",
+    "log": "cleanup before the last ran"
+  },
+  {
+    "scenario": "FAIL_A_Decision_Hook_Stops_The_Remaining_Hooks_Except_RunDespiteFailures",
+    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.DatabaseDown: DatabaseDownException: the database is down",
+    "attempts": "1",
+    "log": "(?s)skipped: an earlier \\[AfterScenario\\] hook failed.*browser closed",
+    "noLog": "database cleanup ran"
+  },
+  {
+    "scenario": "FAIL_A_SkipAfterFailure_Hook_Does_Not_Run_After_A_Failure",
+    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.DeleteCustomer: InvalidOperationException: customer still referenced",
+    "attempts": "1",
+    "log": "(?s)skipped: an earlier \\[AfterScenario\\] hook failed.*unrelated cleanup ran",
+    "noLog": "dependent cleanup ran"
+  },
+  {
+    "scenario": "FAIL_A_Failure_The_Decision_Hook_Reports_Does_Not_Fail_The_Test",
+    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.RealFailure: InvalidOperationException: real cleanup broke",
+    "attempts": "1",
+    "log": "known flaky cleanup broke \\(reported; the test does not fail for it\\)"
+  }
+]

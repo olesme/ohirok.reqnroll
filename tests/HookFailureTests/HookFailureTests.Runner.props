@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Shared by every HookFailure runner project (NUnit, MSTest, xUnit v3, TUnit) and their .Negative twins.
+       Positive projects configure "result": "report"; the negative ones keep the defaults (continue, fail). -->
+  <Import Project="..\Ohirok.RunnerSuite.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="$(OhirokRepoRootDir)src\HookFailure\Ohirok.HookFailure.ReqnrollPlugin.csproj" />
+  </ItemGroup>
+
+</Project>

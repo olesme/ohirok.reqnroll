@@ -96,7 +96,7 @@
     // regular renderers (renderStep, renderHooksBlock, renderAttachmentsBlock, ...) can be reused unchanged.
     // Already-camelCase input passes through untouched, so fixing the serializer later is harmless.
     var STATUS_BY_NUMBER = ['Unknown', 'Passed', 'PassWithIssues', 'Skipped', 'Pending', 'Undefined', 'Ambiguous', 'Failed', 'NotRun'];
-    var ISSUE_CATEGORY_BY_NUMBER = ['RetrySucceeded', 'SoftAssertUnflushed', 'XFailPassed', 'StepSkipped', 'Custom', 'RetryTimedOut', 'ExpectedFailure'];
+    var ISSUE_CATEGORY_BY_NUMBER = ['RetrySucceeded', 'SoftAssertUnflushed', 'XFailPassed', 'StepSkipped', 'Custom', 'RetryTimedOut', 'ExpectedFailure', 'HookFailed'];
     // Dictionaries keyed by user data (Examples-row parameter names) - their keys must never be re-cased.
     var VERBATIM_KEYS = { argumentValues: true, ArgumentValues: true };
 

@@ -14,6 +14,9 @@ namespace Ohirok.PluginChains.Common.Reporting
         RetryTimedOut,
         /// <summary>A scenario or step failed the way its @xfail / @afail tag or #xfail / #afail hashtag expects or allows;
         /// the test itself passed.</summary>
-        ExpectedFailure
+        ExpectedFailure,
+        /// <summary>A hook failed and the hooks after it still ran (or were skipped on purpose); whether the test failed
+        /// is the plugin's decision.</summary>
+        HookFailed
     }
 }

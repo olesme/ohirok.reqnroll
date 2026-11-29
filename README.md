@@ -23,7 +23,7 @@ Plugins built on it:
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
 - [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
-- [Hooks](src/Hooks/README.md): every `[AfterScenario]` hook runs even when one fails, and the test fails with all their errors
+- [HookFailure](src/HookFailure/README.md): a failing cleanup hook no longer keeps the others from running; settings, a decision hook and attributes decide whether the rest runs and whether the test fails
 - [OpenTelemetry](src/OpenTelemetry/README.md): traces of test runs (run, feature, scenario, step and hook spans, with HttpClient calls nested under their step) to Jaeger, Tempo or any OTLP backend
 - [PersistentCleanup](src/PersistentCleanup/README.md): durable cleanup registry with database and custom storage backends
 - [Reporting](src/Reporting/README.md): standalone HTML reporting, embeds, history, and report templates
@@ -198,7 +198,7 @@ HttpClient calls nest under it and their `traceparent` carries the test's trace 
 
 A standalone, collapsible HTML living-doc report rendered from the same Cucumber Messages stream Reqnroll already produces — install `Ohirok.Reporting.ReqnrollPlugin` and point `reqnroll.json`'s `formatters.ohirokReport` at an output path. It is designed for practical troubleshooting and review:
 
-- a real **"pass with issues"** status (yellow) for a scenario that passed only via retries, soft asserts, partial step skips, or expected/allowed failures — these would otherwise render as a plain, misleading green;
+- a real **"pass with issues"** status (yellow) for a scenario that passed only via retries, skipped steps, expected/allowed failures or reported hook failures — these would otherwise render as a plain, misleading green. Other reporters know only Reqnroll's statuses and show them as passed ([how each plugin's outcomes look elsewhere](src/Reporting/README.md#plugin-outcomes-in-other-reporters));
 - **custom embeds** attached at any point during a step — `EmbedImage`, `EmbedInfo`, `EmbedWarning`, `EmbedHtml`, `EmbedError` — rendered inline (thumbnail + expand/download for images);
 - a searchable, filterable, collapsible tree (folders → features → rules → outlines/examples → scenarios → retries/attempts), dark/light theme, and deep-linking via URL query params;
 - **run history and health** (`New`/`Flaky`/`Regressed`/`Broken`/`Fixed`/`Passing`) across runs, backed by a pluggable `IReportHistoryStorage` — ready-made adapters for SQLite, PostgreSQL, SQL Server, MySQL, MongoDB, Cosmos DB, Redis, and a built-in append-only ndjson file-based backend (`Ohirok.Reporting.History.FileSystem.ReqnrollPlugin`) for CI pipelines that just need a restorable artifact between runs; `Ohirok.Reporting.History.CustomStorage.ReqnrollPlugin` for anything else;
@@ -241,7 +241,7 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |
 | `Ohirok.Ignore.ReqnrollPlugin` | Ignoring scenarios and steps with a reason |
-| `Ohirok.Hooks.ReqnrollPlugin` | Every `[AfterScenario]` hook runs even when one fails |
+| `Ohirok.HookFailure.ReqnrollPlugin` | What happens when a cleanup hook fails |
 | `Ohirok.OpenTelemetry.ReqnrollPlugin` | OpenTelemetry traces of test runs |
 | `Ohirok.PersistentCleanup.Core` | Cleanup engine and storage contract (arrives with an adapter) |
 | `Ohirok.PersistentCleanup.Sqlite.ReqnrollPlugin`, `Ohirok.PersistentCleanup.PostgreSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MsSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MySql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MongoDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.CosmosDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.Redis.ReqnrollPlugin` | Cleanup storage adapters |

@@ -208,7 +208,7 @@ replacement alike.
 
 | Service | Chain it in | Used by | Ohirok plugins that do |
 | --- | --- | --- | --- |
-| `IAsyncBindingInvoker` | test thread | `TestExecutionEngine`, `StepArgumentTypeConverter` | Retry, XFail, SoftAssert, Ignore, OpenTelemetry |
+| `IAsyncBindingInvoker` | test thread | `TestExecutionEngine`, `StepArgumentTypeConverter` | Retry, XFail, SoftAssert, Ignore, OpenTelemetry, HookFailure |
 | `IUnitTestRuntimeProvider` (the runner's, an instance in the global container) | test thread | `TestExecutionEngine` (`TestIgnore`, `TestPending`, `TestInconclusive`) | Ignore |
 
 Any other global service follows the same rule, for the objects of the test-thread container and below. An object
@@ -256,6 +256,7 @@ For reference, the defaults of the Ohirok plugins (all of them are configurable 
 | StepHashtags | -1000000000 | - |
 | Ignore | 600 | 1000 |
 | OpenTelemetry | none (runtime only) | 3000 |
+| HookFailure | none (runtime only) | 4000 |
 
 StepHashtags is the outermost generation layer on purpose: it publishes a step's hashtags before any other plugin's injected code for that step runs, and clears them after.
 

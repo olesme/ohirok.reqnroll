@@ -100,6 +100,15 @@ Two settings decide how SoftAssert is placed relative to Retry. The defaults are
 - **Runtime (`bindingInvokerOrder`).** SoftAssert wraps step execution from the outside, and Retry sits inside it. A failing `#retry` + `#softassert` step therefore throws into Retry first, which retries it; SoftAssert captures the exception only if the last attempt still fails. With the order reversed, SoftAssert would capture the first failure, the step would look successful to Retry, and nothing would be retried.
 - **Generation (`generationInterceptorOrder`).** The flush call is generated after the last step. Retry's scenario-level `@retryblock` wraps all steps in a block that closes after the last step, so the flush has to be generated inside it, otherwise a soft-only failure would be thrown after the block has ended and would not be retried. A higher generation order puts the call closer to the steps.
 
+## In reports
+
+| Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
+| --- | --- | --- | --- |
+| Soft failures (default) | failed | failed, on the added step *the soft assertion failures are reported* | failed, with a `SoftAssertUnflushed` issue |
+| Soft failures with a `FlushAction` that only reports | passed | passed; the failures in the output | *pass with issues* (`SoftAssertUnflushed`) |
+
+*Pass with issues* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
+
 ## See also
 
 - `src/PluginChains.Sdk/README.md` for the shared custom-hook, configuration and runtime composition model.
