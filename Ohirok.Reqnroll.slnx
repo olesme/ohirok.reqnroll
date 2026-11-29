@@ -140,6 +140,9 @@
     <Project Path="tests/IgnoreTests/IgnoreTUnitTests/IgnoreTUnitTests.csproj" />
     <Project Path="tests/IgnoreTests/IgnoreXunitTests/IgnoreXunitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/IgnoreUnitTests/">
+    <Project Path="tests/IgnoreUnitTests/IgnoreNUnitUnitTests/IgnoreNUnitUnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/PluginChainsSdkTests/">
     <Project Path="tests/PluginChainsSdkTests/PluginChainsSdkNUnitTests/PluginChainsSdkNUnitTests.csproj" />
   </Folder>

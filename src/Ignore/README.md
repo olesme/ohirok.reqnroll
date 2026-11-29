@@ -76,6 +76,11 @@ scenario", "Ignored", or none). Until Reqnroll can pass a reason through it (see
 Reqnroll's own providers writes, chosen by the configured runner (`nunit`, `mstest`, `mstest4`, `xunit`, `xunit3`,
 `tunit`). With any other runner provider the test is still ignored, with that provider's own text.
 
+Reqnroll also has a run-time path: its generated code skips a scenario with `@ignore` when the test runs anyway, for a
+runner provider that cannot ignore a test statically, and the test then ends through
+`IUnitTestRuntimeProvider.TestIgnore` with a fixed text. The plugin wraps that interface (an SDK chain link, so it does
+not depend on the runner), and an aliased scenario skipped this way ends with the alias's reason too.
+
 - An alias works on a scenario, a Scenario Outline (all its examples), a rule (all its scenarios) and a feature (all its
   scenarios). Each test gets its own attribute, so a feature-level alias skips its tests one by one, each with the reason.
 - The most specific alias gives the reason: the scenario's, then its rule's, then its feature's.

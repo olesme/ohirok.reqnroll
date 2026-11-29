@@ -26,15 +26,21 @@ namespace Ohirok.Ignore
         /// <summary>The reason of the most specific alias among the tags of a scenario, its rule and its feature
         /// (in that order), or null when none of them is an alias. An alias without a reason gives its own name.</summary>
         public string? ReasonFor(IEnumerable<Tag>? scenarioTags, IEnumerable<Tag>? ruleTags, IEnumerable<Tag>? featureTags)
+            => ReasonFor(Names(scenarioTags), Names(ruleTags), Names(featureTags));
+
+        /// <summary>The same from tag names, with or without the <c>@</c> (at run time Reqnroll gives them without it).</summary>
+        public string? ReasonFor(IEnumerable<string>? scenarioTags, IEnumerable<string>? ruleTags, IEnumerable<string>? featureTags)
         {
             if (_aliases.Length == 0) return null;
             foreach (var level in new[] { scenarioTags, ruleTags, featureTags })
                 foreach (var tag in level ?? [])
                     foreach (var (alias, reason) in _aliases)
-                        if (string.Equals(tag.Name, alias, StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals("@" + tag.TrimStart('@'), alias, StringComparison.OrdinalIgnoreCase))
                             return reason.Length > 0 ? reason : alias.Substring(1);
             return null;
         }
+
+        static IEnumerable<string> Names(IEnumerable<Tag>? tags) => (tags ?? []).Select(t => t.Name);
 
         /// <summary>Adds <c>@ignore</c> to every scenario an alias covers, on the scenario itself (also when the alias is on
         /// its rule or feature), so each test gets its own ignore attribute to carry the reason.</summary>
