@@ -84,6 +84,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AutoTags/Ohirok.AutoTags.ReqnrollPlugin.csproj" />
+    <Project Path="src/Hooks/Ohirok.Hooks.ReqnrollPlugin.csproj" />
     <Project Path="src/Ignore/Ohirok.Ignore.ReqnrollPlugin.csproj" />
     <Project Path="src/OpenTelemetry/Ohirok.OpenTelemetry.ReqnrollPlugin.csproj" />
     <Project Path="src/PluginChains.Sdk/Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
@@ -143,6 +144,18 @@
     <Project Path="tests/IgnoreTests/IgnoreNUnitTests/IgnoreNUnitTests.csproj" />
     <Project Path="tests/IgnoreTests/IgnoreTUnitTests/IgnoreTUnitTests.csproj" />
     <Project Path="tests/IgnoreTests/IgnoreXunitTests/IgnoreXunitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/HooksTests/">
+    <File Path="tests/HooksTests/HooksTests.Runner.props" />
+    <File Path="tests/HooksTests/expected-failures.json" />
+    <Project Path="tests/HooksTests/HooksMsTestTests/HooksMsTestTests.csproj" />
+    <Project Path="tests/HooksTests/HooksMsTestTests.Negative/HooksMsTestTests.Negative.csproj" />
+    <Project Path="tests/HooksTests/HooksNUnitTests/HooksNUnitTests.csproj" />
+    <Project Path="tests/HooksTests/HooksNUnitTests.Negative/HooksNUnitTests.Negative.csproj" />
+    <Project Path="tests/HooksTests/HooksTUnitTests/HooksTUnitTests.csproj" />
+    <Project Path="tests/HooksTests/HooksTUnitTests.Negative/HooksTUnitTests.Negative.csproj" />
+    <Project Path="tests/HooksTests/HooksXunitTests/HooksXunitTests.csproj" />
+    <Project Path="tests/HooksTests/HooksXunitTests.Negative/HooksXunitTests.Negative.csproj" />
   </Folder>
   <Folder Name="/tests/OpenTelemetryTests/">
     <File Path="tests/OpenTelemetryTests/OpenTelemetryTests.Runner.props" />

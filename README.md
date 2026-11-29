@@ -23,6 +23,7 @@ Plugins built on it:
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
 - [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
+- [Hooks](src/Hooks/README.md): every `[AfterScenario]` hook runs even when one fails, and the test fails with all their errors
 - [OpenTelemetry](src/OpenTelemetry/README.md): traces of test runs (run, feature, scenario, step and hook spans, with HttpClient calls nested under their step) to Jaeger, Tempo or any OTLP backend
 - [PersistentCleanup](src/PersistentCleanup/README.md): durable cleanup registry with database and custom storage backends
 - [Reporting](src/Reporting/README.md): standalone HTML reporting, embeds, history, and report templates
@@ -240,6 +241,7 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |
 | `Ohirok.Ignore.ReqnrollPlugin` | Ignoring scenarios and steps with a reason |
+| `Ohirok.Hooks.ReqnrollPlugin` | Every `[AfterScenario]` hook runs even when one fails |
 | `Ohirok.OpenTelemetry.ReqnrollPlugin` | OpenTelemetry traces of test runs |
 | `Ohirok.PersistentCleanup.Core` | Cleanup engine and storage contract (arrives with an adapter) |
 | `Ohirok.PersistentCleanup.Sqlite.ReqnrollPlugin`, `Ohirok.PersistentCleanup.PostgreSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MsSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MySql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MongoDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.CosmosDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.Redis.ReqnrollPlugin` | Cleanup storage adapters |

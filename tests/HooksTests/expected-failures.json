@@ -1,0 +1,20 @@
+[
+  {
+    "scenario": "FAIL_Every_AfterScenario_Hook_Runs_When_Two_Fail",
+    "error": "InvalidOperationException: first cleanup broke",
+    "attempts": "1",
+    "log": "(?s)first cleanup ran.*second cleanup ran.*third cleanup ran"
+  },
+  {
+    "scenario": "FAIL_The_Hook_After_A_Failing_One_Still_Runs",
+    "error": "InvalidOperationException: middle cleanup broke",
+    "attempts": "1",
+    "log": "(?s)cleanup before the failure ran.*cleanup after the failure ran"
+  },
+  {
+    "scenario": "FAIL_Only_The_Last_Hook_Failing_Is_Reported_As_Before",
+    "error": "InvalidOperationException: last cleanup broke",
+    "attempts": "1",
+    "log": "cleanup before the last ran"
+  }
+]
