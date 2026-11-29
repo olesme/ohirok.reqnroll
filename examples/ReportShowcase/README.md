@@ -11,7 +11,7 @@ Then open `examples/ReportShowcase/output/index.html` (the folder is not tracked
 
 The same output, built by GitHub Actions on every change to `main`
 ([`showcase-pages.yml`](../../.github/workflows/showcase-pages.yml)), is published as the
-**[live showcase](https://olesme.github.io/ohirok.reqnroll/)**.
+**[live showcase](https://olesme.github.io/ohirok.reqnroll/report-showcase/)**.
 
 ## What you get
 

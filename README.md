@@ -12,6 +12,7 @@
 
 ## Quick links
 
+- [Project site](https://olesme.github.io/ohirok.reqnroll/): the plugins at a glance, and the [live report showcase](https://olesme.github.io/ohirok.reqnroll/report-showcase/)
 - [Plugin Chains SDK](src/PluginChains.Sdk/README.md): SDK for building Reqnroll plugins that cooperate without conflict
 
 Plugins built on it:
@@ -206,7 +207,7 @@ A standalone, collapsible HTML living-doc report rendered from the same Cucumber
 - `Ohirok.Reporting.Combine`, a standalone CLI tool, merges multiple runs' `.ndjson` output into one combined report — including chaining a base run with reruns of only its failed scenarios into one unified attempt history;
 - templating overrides (`reporting.css` for a sync-safe CSS overlay, `template`/`js` for a full fork — each resolved either by a literal file path or by the name of a built-in theme, e.g. `"css": "ultraviolet"`) so the report's look can be restyled or rebuilt without forking the whole formatter — see `examples/ReportShowcase/`.
 
-To evaluate the report, open the **[live showcase](https://olesme.github.io/ohirok.reqnroll/)**, or run [`examples/ReportShowcase/showcase.ps1`](examples/ReportShowcase/README.md) yourself: real runs of four test projects over several simulated builds give every report the stack produces - each theme, history, reruns and combined projects - with a landing page linking them all.
+To evaluate the report, open the **[live showcase](https://olesme.github.io/ohirok.reqnroll/report-showcase/)**, or run [`examples/ReportShowcase/showcase.ps1`](examples/ReportShowcase/README.md) yourself: real runs of four test projects over several simulated builds give every report the stack produces - each theme, history, reruns and combined projects - with a landing page linking them all.
 
 Each sub-package has its own README with installation/configuration details (`src/Reporting/*/README.md`).
 

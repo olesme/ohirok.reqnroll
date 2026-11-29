@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ohirok for Reqnroll</title>
+  <meta name="description" content="An SDK and a set of Reqnroll plugins that cooperate instead of replacing each other: retries, expected failures, soft asserts, variants, ignore with a reason, hook failures, OpenTelemetry traces and a standalone HTML report.">
+  <link rel="icon" href="ohirok_icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #fbfdf7;
+      --surface: #ffffff;
+      --text: #1d2a12;
+      --muted: #56634b;
+      --border: #dfe8d2;
+      --accent: #00590a;
+      --accent-strong: #004307;
+      --accent-soft: #e9f8cf;
+      --accent-text: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f140b;
+        --surface: #171f11;
+        --text: #e6eedc;
+        --muted: #a3b195;
+        --border: #2b3722;
+        --accent: #8eea00;
+        --accent-strong: #a8f23a;
+        --accent-soft: #1f2c12;
+        --accent-text: #0f140b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--accent); }
+    main { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+    header { text-align: center; }
+    header img { width: min(22rem, 80%); height: auto; }
+    /* The logo's wordmark is dark green: on the dark theme it sits on a light plate. */
+    @media (prefers-color-scheme: dark) {
+      header img { background: #fbfdf7; padding: .6rem 1rem; border-radius: .75rem; }
+    }
+    h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.25; margin: 1.25rem 0 .75rem; }
+    .lead { max-width: 44rem; margin: 0 auto; color: var(--muted); font-size: 1.1rem; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 1.75rem 0 0; }
+    .button {
+      display: inline-block; padding: .65rem 1.2rem; border-radius: .6rem; border: 1px solid var(--accent);
+      color: var(--accent); text-decoration: none; font-weight: 600;
+    }
+    .button.primary { background: var(--accent); color: var(--accent-text); }
+    .button:hover { border-color: var(--accent-strong); }
+    .button.primary:hover { background: var(--accent-strong); }
+    h2 { font-size: 1.25rem; margin: 2.75rem 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem 1.1rem;
+      display: flex; flex-direction: column;
+    }
+    .card h3 { font-size: 1.05rem; margin: 0 0 .35rem; }
+    .card p { margin: 0 0 .75rem; color: var(--muted); flex: 1; }
+    .card .links { display: flex; gap: 1rem; font-size: .92rem; }
+    code { font-size: .9em; background: var(--accent-soft); padding: .05em .3em; border-radius: .25em; }
+    .note {
+      background: var(--accent-soft); border-radius: .75rem; padding: 1rem 1.1rem; margin-top: 2.75rem;
+    }
+    .note h2 { margin: 0 0 .5rem; }
+    .note p { margin: 0 0 .5rem; }
+    footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="ohirok_project.svg" alt="Ohirok Project">
+    <h1>Reqnroll plugins that cooperate instead of replacing each other</h1>
+    <p class="lead">An SDK and a set of plugins built on it. Several plugins can wrap the same Reqnroll service without
+      knowing about each other, and generator plugins can inject code into almost any part of a generated test class.</p>
+    <div class="actions">
+      <a class="button primary" href="report-showcase/">See the report showcase</a>
+      <a class="button" href="https://github.com/olesme/ohirok.reqnroll">GitHub</a>
+      <a class="button" href="https://www.nuget.org/profiles/OlesMe">NuGet</a>
+    </div>
+  </header>
+
+  <h2>Test flow</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Retry</h3>
+      <p>Scenario, step and block retries, with hooks, named policies and state passed between attempts.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/Retry/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.Retry.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>XFail</h3>
+      <p>Expected and allowed failures for a step or a scenario: <code>#xfail</code>, <code>#afail</code>, <code>@xfail</code>.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/XFail/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.XFail.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>SoftAssert</h3>
+      <p>Soft assertions on marked steps: the scenario carries on and fails at the end with every failure collected.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/SoftAssert/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.SoftAssert.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>Ignore</h3>
+      <p>Ignoring with a reason: <code>@ignore:bug</code> shows <em>Known product defect</em> in the test results, <code>#ignore</code> skips one step.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/Ignore/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.Ignore.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>HookFailure</h3>
+      <p>A failing cleanup hook no longer keeps the others from running; settings, a decision hook and attributes decide what follows.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/HookFailure/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.HookFailure.ReqnrollPlugin">NuGet</a></div>
+    </div>
+  </div>
+
+  <h2>Scenarios, tags and metadata</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Variants</h3>
+      <p>One test per variant: <code>@Browser:Chrome @Browser:Firefox</code> gives two tests, on every runner.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/Variants/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.Variants.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>AutoTags</h3>
+      <p>Tags and step hashtags from step texts: every scenario with a mock-server step gets <code>@MockServer</code>.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/AutoTags/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.AutoTags.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>StepHashtags</h3>
+      <p>Per-step metadata in comments (<code>#retry:2</code>), readable by step definitions and hooks.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/StepHashtags/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.StepHashtags.ReqnrollPlugin">NuGet</a></div>
+    </div>
+  </div>
+
+  <h2>Results, traces and cleanup</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Reporting</h3>
+      <p>A standalone HTML report and living documentation: <em>pass with issues</em>, history and health, reruns, themes.
+        <a href="report-showcase/">See it live</a>.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.Reporting.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>OpenTelemetry</h3>
+      <p>Test runs as traces in Jaeger, Tempo or any OTLP backend, with HttpClient calls nested under their step.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/OpenTelemetry/README.md">README</a><a href="https://www.nuget.org/packages/Ohirok.OpenTelemetry.ReqnrollPlugin">NuGet</a></div>
+    </div>
+    <div class="card">
+      <h3>PersistentCleanup</h3>
+      <p>Cleanup that survives failed, crashed and interrupted runs, with database and custom storage backends.</p>
+      <div class="links"><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/PersistentCleanup/README.md">README</a><a href="https://www.nuget.org/packages?q=Ohirok.PersistentCleanup">NuGet</a></div>
+    </div>
+  </div>
+
+  <section class="note">
+    <h2>For plugin authors: the Plugin Chains SDK</h2>
+    <p>Reqnroll lets a plugin take over an extension point, but not share it: when two plugins replace the same service,
+      the last one wins. The SDK adds the missing layer: runtime chains in a defined order, generator interceptors and
+      feature rewriting before generation, custom hooks, shared configuration and report signals.</p>
+    <p><a href="https://github.com/olesme/ohirok.reqnroll/blob/main/src/PluginChains.Sdk/README.md">SDK README</a> ·
+      <a href="https://www.nuget.org/packages/Ohirok.Reqnroll.PluginChains.Sdk">NuGet</a></p>
+  </section>
+
+  <footer>MIT licensed · NUnit, MSTest, xUnit v3 and TUnit · <a href="https://github.com/olesme/ohirok.reqnroll">github.com/olesme/ohirok.reqnroll</a></footer>
+</main>
+</body>
+</html>
