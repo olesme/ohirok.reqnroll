@@ -224,9 +224,21 @@ same version, the highest any of them needs: reference the SDK package directly 
 For plugin authors this means:
 
 - **Depend on the SDK package**, also for a generator-only package: it is what makes NuGet choose an SDK at least as new as yours and what brings the targets above.
-- **Keep the SDK compatible for older plugins.** Additions are fine (`TransformDocument` came with a default in `GenerationInterceptor`); removing or changing what plugins already use would break those that are not rebuilt.
+- **Expect breaking changes before 1.0** (see [Versions before 1.0](#versions-before-10)). An older plugin keeps working on a newer SDK only as long as the newer SDK still has what that plugin uses; after a breaking release, the plugin has to be rebuilt on it.
 
-`tests/PackagingSmokeTests/MixedSdkNUnitSmoke` checks this with Catchy.ReqnrollPlugin 0.0.5, built on SDK 0.0.0, loaded before the Ohirok plugins.
+`tests/PackagingSmokeTests/MixedSdkNUnitSmoke` checks the current state with Catchy.ReqnrollPlugin 0.0.5, built on SDK 0.0.0, loaded before the Ohirok plugins: it shows what still works, and is not a promise that it will keep working.
+
+## Versions before 1.0
+
+The SDK is young, and its API is not frozen. Until 1.0, a release may change or remove what turns out to be unnecessary,
+unwanted, harmful, or replaced by something better, rather than keep it for compatibility. Such changes are named in the
+release notes. If you build a plugin on it now:
+
+- depend on the SDK version you built against, and rebuild your plugin when you move to a newer one;
+- read the release notes of each SDK version before updating;
+- open an issue for what you rely on, so it is weighed before it changes.
+
+The compatibility rules will be set with 1.0.
 
 ## Plugins not built on this SDK
 
