@@ -12,6 +12,13 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-11-29 — failed hooks shown open
+
+- `report.js`: `renderHooksBlock` opens the *Before hooks* / *After hooks* block when a hook in it failed, so the reason a
+  scenario failed is visible without a click. Data side (no template change): a failing `[BeforeFeature]` hook now gives
+  each scenario of that feature an attempt with a `BeforeFeature` hook (`Failed`, with its error) and skipped steps, and a
+  hook's `sourceReference` is `Class.Method` for Reqnroll's hooks (it was empty).
+
 ## 2026-11-26 — attachment expansion, reruns, chocolate-brown
 
 - `report.js`: attachments no longer carry a server-side `expanded` flag; whether one is shown open is decided

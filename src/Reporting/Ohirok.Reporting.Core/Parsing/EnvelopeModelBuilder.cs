@@ -33,13 +33,28 @@ namespace Ohirok.Reporting.Parsing
             var pendingHookAttachmentsByKey = new Dictionary<string, List<Attachment>>();
             var hookOccurrencesByKey = new Dictionary<string, Queue<(TestStepFinished Finished, List<Attachment> Attachments)>>();
 
+            // Cucumber Messages have no feature hooks, so Reqnroll reports [BeforeFeature]/[AfterFeature] as test-run hooks
+            // (TestRunHookStarted/Finished, HookType BEFORE/AFTER_TEST_RUN). A feature's documents are emitted when the
+            // feature starts, right before its BeforeFeature hooks run; how many documents preceded a hook execution tells
+            // a feature hook from a BeforeTestRun hook (which runs before any feature) and which feature it belongs to.
+            var gherkinUrisInOrder = new List<string>();
+            var runHookStartsById = new Dictionary<string, (TestRunHookStarted Started, int DocumentsBefore)>();
+            var runHookFinished = new List<TestRunHookFinished>();
+
             Timestamp? testRunStartedTimestamp = null;
             Timestamp? testRunFinishedTimestamp = null;
 
             foreach (var env in envelopes)
             {
                 if (env.GherkinDocument != null)
+                {
                     gherkinDocsByUri[env.GherkinDocument.Uri ?? ""] = env.GherkinDocument;
+                    gherkinUrisInOrder.Add(env.GherkinDocument.Uri ?? "");
+                }
+                else if (env.TestRunHookStarted != null)
+                    runHookStartsById[env.TestRunHookStarted.Id] = (env.TestRunHookStarted, gherkinUrisInOrder.Count);
+                else if (env.TestRunHookFinished != null)
+                    runHookFinished.Add(env.TestRunHookFinished);
                 else if (env.Pickle != null)
                     picklesById[env.Pickle.Id] = env.Pickle;
                 else if (env.TestCase != null)
@@ -87,6 +102,8 @@ namespace Ohirok.Reporting.Parsing
             }
 
             var attemptsByTestCaseId = RetryAttemptGrouper.GroupByTestCaseId(testCaseStartedById, testCaseFinishedByStartedId);
+            var failedBeforeFeatureHooksByUri = FailedBeforeFeatureHooks(
+                gherkinUrisInOrder, runHookStartsById, runHookFinished, hooksById, testCasesById, picklesById);
 
             var stepsById = new Dictionary<string, Step>();
             var scenarioByAstId = new Dictionary<string, ReportScenario>();
@@ -137,6 +154,22 @@ namespace Ohirok.Reporting.Parsing
             }
 
             List<string> Tags(IEnumerable<Tag> tags) => tags?.Select(t => t.Name).ToList() ?? [];
+
+            // The pickle's steps (Background included), as they would have run, each Skipped.
+            List<ReportStep> NotRunSteps(Pickle pickle) => [.. (pickle.Steps ?? [])
+                .Select(ps =>
+                {
+                    var astStep = ps.AstNodeIds?.Select(id => stepsById.TryGetValue(id, out var s) ? s : null).FirstOrDefault(s => s != null);
+                    return new ReportStep
+                    {
+                        Keyword = astStep?.Keyword?.Trim() ?? "",
+                        Text = ps.Text ?? "",
+                        Hashtags = astStep != null && hashtagsByStepId.TryGetValue(astStep.Id, out var h) ? [.. h] : [],
+                        Comment = astStep != null && commentsByAnchorId.TryGetValue(astStep.Id, out var c) ? c : null,
+                        Argument = ToArgument(astStep),
+                        Status = ReportStatus.Skipped
+                    };
+                })];
 
             List<ReportStep> StaticSteps(IEnumerable<Step> steps) => [.. steps
                 .Select(s => new ReportStep
@@ -324,7 +357,29 @@ namespace Ohirok.Reporting.Parsing
                 rs.Tags = pickle.Tags?.Select(t => t.Name).ToList() ?? rs.Tags;
 
                 var testCase = testCasesById.Values.FirstOrDefault(tc => tc.PickleId == pickle.Id);
-                if (testCase == null) continue;
+                if (testCase == null)
+                {
+                    // The feature's BeforeFeature hook failed: the runner fails each of its tests with the hook's error,
+                    // so the scenario is shown failed by that hook, its steps not run. An @ignore'd scenario is not run
+                    // by the runner at all and stays Not run.
+                    if (failedBeforeFeatureHooksByUri.TryGetValue(pickle.Uri ?? "", out var featureHooks)
+                        && !(pickle.Tags ?? []).Any(t => string.Equals(t.Name, "@ignore", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        var notRunSteps = NotRunSteps(pickle);
+                        var featureHookCopies = featureHooks.Select(CopyHook).ToList();
+                        rs.Attempts = [new ReportAttempt
+                        {
+                            AttemptNumber = 1,
+                            Status = DeriveAttemptStatus(notRunSteps, featureHookCopies),
+                            Steps = notRunSteps,
+                            Hooks = featureHookCopies
+                        }];
+                        rs.Issues = [];
+                        rs.Status = DeriveScenarioStatus(rs.FinalAttempt, 1, rs.Issues);
+                        rs.FilterMatches = ReportFilterMatcher.Match(rs, ReportingConfig.Filters);
+                    }
+                    continue;
+                }
 
                 if (!attemptsByTestCaseId.TryGetValue(testCase.Id, out var attemptPairs) || attemptPairs.Count == 0) continue;
 
@@ -491,6 +546,64 @@ namespace Ohirok.Reporting.Parsing
 
         private static string StepKey(string testCaseStartedId, string testStepId) => testCaseStartedId + "|" + testStepId;
 
+        /// <summary>
+        /// Failed BeforeFeature hooks by feature URI. A failed BEFORE_TEST_RUN hook execution that started after some
+        /// feature's documents belongs to the nearest of those features that has no test case: a feature whose
+        /// BeforeFeature hook fails runs none of its scenarios (a feature whose tests are all ignored is not emitted at
+        /// all). One that started before any feature's documents is a real BeforeTestRun hook and is not attributed here.
+        /// </summary>
+        private static Dictionary<string, List<ReportHook>> FailedBeforeFeatureHooks(
+            List<string> gherkinUrisInOrder,
+            Dictionary<string, (TestRunHookStarted Started, int DocumentsBefore)> runHookStartsById,
+            List<TestRunHookFinished> runHookFinished,
+            Dictionary<string, Hook> hooksById,
+            Dictionary<string, TestCase> testCasesById,
+            Dictionary<string, Pickle> picklesById)
+        {
+            var result = new Dictionary<string, List<ReportHook>>();
+            if (runHookFinished.Count == 0) return result;
+
+            var urisWithTestCases = new HashSet<string>(testCasesById.Values
+                .Select(tc => picklesById.TryGetValue(tc.PickleId, out var p) ? p.Uri ?? "" : null)
+                .OfType<string>());
+
+            foreach (var finished in runHookFinished)
+            {
+                if (finished.Result?.Status != TestStepResultStatus.FAILED) continue;
+                if (!runHookStartsById.TryGetValue(finished.TestRunHookStartedId, out var start)) continue;
+                var hook = hooksById.TryGetValue(start.Started.HookId, out var h) ? h : null;
+                if (hook?.Type != HookType.BEFORE_TEST_RUN) continue;
+
+                var uri = gherkinUrisInOrder.Take(start.DocumentsBefore).LastOrDefault(u => !urisWithTestCases.Contains(u));
+                if (uri == null) continue;
+
+                if (!result.TryGetValue(uri, out var list))
+                    result[uri] = list = [];
+                list.Add(new ReportHook
+                {
+                    Type = "BeforeFeature",
+                    SourceReference = FormatSourceReference(hook.SourceReference),
+                    Status = ReportStatus.Failed,
+                    DurationMs = ToMilliseconds(finished.Result.Duration),
+                    ErrorMessage = finished.Result.Message,
+                    StackTrace = finished.Result.Exception?.StackTrace
+                });
+            }
+
+            return result;
+        }
+
+        private static ReportHook CopyHook(ReportHook h) => new()
+        {
+            Type = h.Type,
+            SourceReference = h.SourceReference,
+            Status = h.Status,
+            DurationMs = h.DurationMs,
+            ErrorMessage = h.ErrorMessage,
+            StackTrace = h.StackTrace,
+            Attachments = [.. h.Attachments]
+        };
+
         /// <summary>DocString/DataTable are static Gherkin syntax carried on the AST <see cref="Step"/> - never
         /// runtime-computed, so this reads straight off the already-parsed document rather than any execution data.</summary>
         private static ReportStepArgument? ToArgument(Step? astStep)
@@ -533,7 +646,15 @@ namespace Ohirok.Reporting.Parsing
 
         private static string? FormatSourceReference(SourceReference? sourceRef)
         {
-            if (sourceRef?.Uri == null) return null;
+            // Reqnroll identifies hook methods by class and method name (JavaMethod), not by file.
+            if (sourceRef?.Uri == null)
+            {
+                var method = sourceRef?.JavaMethod;
+                if (method == null || string.IsNullOrEmpty(method.MethodName)) return null;
+                var className = method.ClassName ?? "";
+                var shortClassName = className.Substring(className.LastIndexOf('.') + 1);
+                return shortClassName.Length > 0 ? shortClassName + "." + method.MethodName : method.MethodName;
+            }
             return sourceRef.Location != null ? $"{sourceRef.Uri}:{sourceRef.Location.Line}" : sourceRef.Uri;
         }
 

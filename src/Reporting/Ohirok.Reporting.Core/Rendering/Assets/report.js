@@ -1259,6 +1259,9 @@
         if (!hooks || hooks.length === 0) return;
         var details = document.createElement('details');
         details.className = 'hooks-block';
+        // A failed hook is why the scenario failed (a broken cleanup, a failing BeforeFeature hook that kept every step
+        // from running): show it open instead of behind a fold.
+        if (hooks.some(function (h) { return h.status === 'Failed'; })) details.open = true;
         var summary = el('summary', 'hooks-block-summary', label || 'Hooks');
         details.appendChild(summary);
         var list = el('ul', 'hook-list');

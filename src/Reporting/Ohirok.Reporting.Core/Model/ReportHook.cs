@@ -5,7 +5,8 @@ namespace Ohirok.Reporting.Model
     /// Attachments are genuinely runtime, sourced from the hook's own synthetic TestStep execution.</summary>
     public class ReportHook
     {
-        /// <summary>"BeforeScenario", "AfterScenario", "BeforeStep", "AfterStep", "BeforeTestRun" or "AfterTestRun".</summary>
+        /// <summary>"BeforeScenario", "AfterScenario", "BeforeStep", "AfterStep", "BeforeTestRun", "AfterTestRun", or
+        /// "BeforeFeature" (a failed feature hook, shown on each scenario it kept from running).</summary>
         public string Type { get; set; } = "";
         public string? SourceReference { get; set; }
         public ReportStatus Status { get; set; } = ReportStatus.Unknown;

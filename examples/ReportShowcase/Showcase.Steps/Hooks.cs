@@ -17,6 +17,15 @@ public sealed class Hooks(ScenarioContext scenario, IReqnrollOutputHelper output
     public void CleanUpTestData() =>
         throw new IOException("Could not delete the test customer: the database connection was closed.");
 
+    /// <summary>The warehouse API is down in build 3: this hook fails, and the report shows every scenario of the
+    /// feature failed by it, as the runner does.</summary>
+    [BeforeFeature("warehouse")]
+    public static void ConnectToWarehouse()
+    {
+        if (ShowcaseBuild.Number == 3)
+            throw new System.Net.Http.HttpRequestException("Warehouse API is unreachable: 503 Service Unavailable.");
+    }
+
     /// <summary>Retry hooks see every retry; here each one leaves a note in the report.</summary>
     [OnRetry]
     public void NoteRetry(RetryContext retry) =>

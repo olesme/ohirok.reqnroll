@@ -40,6 +40,7 @@ examples:
 | --- | --- |
 | `@retry`, `#retry`, `#on:` conditions, retry hooks | `Shipping/Shipping.feature`, `Payments/Authorization.feature`, `Showcase.Steps/Hooks.cs` |
 | `#xfail`, `#afail`, `#ignore`, undefined/ambiguous/pending steps, a failing hook | `Resilience/ExpectedFailures.feature` |
+| A failing `[BeforeFeature]` hook (build 3): every scenario of the feature failed by it | `Resilience/WarehouseSync.feature`, `Showcase.Steps/Hooks.cs` |
 | `#softassert` | `Checkout/SoftAssertions.feature` |
 | Variants: one test per browser, `<Browser>` in the title and steps, an outline multiplied by browsers | `Browsers/CrossBrowser.feature`, `Showcase.Steps/BrowserSteps.cs` |
 | Screenshots, image URLs, HTML, callouts, links to bugs and backlog items | `Checkout/CheckoutEvidence.feature`, `Showcase.Steps/EvidenceSteps.cs` |
@@ -50,7 +51,8 @@ examples:
 
 `showcase.ps1` sets `OHIROK_SHOWCASE_BUILD` to 1..5 and runs the web shop and payments projects for each build. A few
 shop services behave differently per build the way real dependencies and regressions do: the carrier and payment APIs
-time out on their first call in even builds (the `@retry` scenarios recover), the carrier API is down in build 3, the
+time out on their first call in even builds (the `@retry` scenarios recover),
+the carrier and warehouse APIs are down in build 3, the
 search index is rebuilt in builds 2 and 4, a stock check regresses in build 4 and recommendations are fixed in build 3.
 
 The formatter keeps history in a file (`Ohirok.Reporting.History.FileSystem.ReqnrollPlugin`), and

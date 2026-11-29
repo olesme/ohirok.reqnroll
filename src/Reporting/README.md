@@ -206,6 +206,11 @@ keyword - count like any other step. A scenario that passed only after a retry, 
 plugin-reported issue is shown as *pass with issues*. If you need failing hooks to count as *pass with issues*
 instead, please open an issue.
 
+A failing `[BeforeFeature]` hook fails every test of the feature in the runner, and the report shows each of those
+scenarios failed by it: the hook with its error under *Before hooks*, the steps not run. Reqnroll writes no test for
+them, only the hook's result, so a scenario of that feature excluded from the run by a filter is shown the same way;
+an `@ignore`d one stays *Not run*. A failed `[BeforeTestRun]`, `[AfterTestRun]` or `[AfterFeature]` hook is not shown yet.
+
 Steps that did not run keep their place in the scenario with their own status: the steps after a failure as
 *skipped*, a step without a binding as *undefined*, one that threw `PendingStepException` as *pending*. Scenarios of the
 run that did not execute (`@ignore`, or excluded) are shown as *Not run*.
