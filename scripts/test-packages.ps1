@@ -63,8 +63,14 @@ $buildArgs = @("-c", $Configuration, "-p:OhirokSmokeVersion=$Version", "-p:Ohiro
 dotnet restore $solution "-p:OhirokSmokeVersion=$Version" "-p:OhirokSkipSmokePack=true" -nodeReuse:false
 if ($LASTEXITCODE -ne 0) { throw 'restore of the smoke solution failed' }
 
-dotnet build $solution --no-restore @buildArgs
-if ($LASTEXITCODE -ne 0) { throw 'build of the smoke solution failed' }
+# Each smoke project stands for a separate consumer, and they deliberately use different versions of the same packages
+# (MixedSdkNUnitSmoke pins an older Catchy.ReqnrollPlugin). Reqnroll's generator keeps the first copy of a plugin assembly
+# it loads for every project built in the same MSBuild process (see the SDK README), so each project is built on its own
+# (-nodeReuse:false: a fresh process each time), as separate solutions would be.
+foreach ($project in Get-ChildItem $smokeRoot -Recurse -Filter *.csproj | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' }) {
+    dotnet build $project.FullName --no-restore @buildArgs
+    if ($LASTEXITCODE -ne 0) { throw "build of $($project.BaseName) failed" }
+}
 
 $failed = @()
 foreach ($project in Get-ChildItem $smokeRoot -Recurse -Filter *.csproj | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' }) {
