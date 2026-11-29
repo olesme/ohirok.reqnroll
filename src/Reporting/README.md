@@ -380,7 +380,8 @@ window of its own, outside the CI page's chrome.
 [`examples/ReportShowcase/`](https://github.com/olesme/ohirok.reqnroll/blob/main/examples/ReportShowcase/README.md) is the
 place to evaluate the report: four test projects on four runners, run over several simulated builds, give every
 report you can get - each theme, a single-feature edge case, a 2000-test suite, history across builds, two projects
-and a base run with its rerun combined into one. One command (`showcase.ps1`) produces them all.
+and a base run with its rerun combined into one. One command (`showcase.ps1`) produces them all, and every change to
+`main` publishes them as the **[live showcase](https://olesme.github.io/ohirok.reqnroll/)**.
 
 ## Implementation references
 

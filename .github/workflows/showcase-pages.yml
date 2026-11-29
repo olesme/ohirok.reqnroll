@@ -1,0 +1,50 @@
+name: Report showcase (GitHub Pages)
+
+# Publishes examples/ReportShowcase - real runs of four test projects over five simulated builds, every theme, history,
+# reruns and combined projects - as a public site, so the report can be looked at without building anything.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'examples/ReportShowcase/**'
+      - '.github/workflows/showcase-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: showcase-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # The xUnit v3 and TUnit showcase projects run as their built .exe test hosts.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run the showcase
+        shell: pwsh
+        run: ./examples/ReportShowcase/showcase.ps1
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: examples/ReportShowcase/output
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

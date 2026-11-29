@@ -9,6 +9,10 @@ simulated CI builds and renders every report that leads to:
 
 Then open `examples/ReportShowcase/output/index.html` (the folder is not tracked by git). A run takes about a minute.
 
+The same output, built by GitHub Actions on every change to `main`
+([`showcase-pages.yml`](../../.github/workflows/showcase-pages.yml)), is published as the
+**[live showcase](https://olesme.github.io/ohirok.reqnroll/)**.
+
 ## What you get
 
 | Report | What it shows |
