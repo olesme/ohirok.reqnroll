@@ -189,11 +189,10 @@ jobs:
           $props | Set-Content artifacts/package-versions.props
 
           "version=$v" >> $env:GITHUB_OUTPUT
-          "resume=$($resume.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           "packages=$($packages -join ';')" >> $env:GITHUB_OUTPUT
           "pushed=$($missing -join ';')" >> $env:GITHUB_OUTPUT
           "projects=$(($picked.Keys | ForEach-Object { [System.IO.Path]::GetRelativePath((Get-Location).Path, $_) }) -join ';')" >> $env:GITHUB_OUTPUT
-          Write-Host "Publishing $v (packages missing it: $($missing -join ', '); skip duplicates: $resume)"
+          Write-Host "Publishing ${v}: $($missing -join ', ')$(if ($resume) { " (already published, not pushed again: $(($packages | Where-Object { $missing -notcontains $_ }) -join ', '))" })"
 
       - name: Build
         env:
@@ -254,14 +253,13 @@ jobs:
         shell: pwsh
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-          RESUME: ${{ steps.version.outputs.resume }}
           VERSION: ${{ steps.version.outputs.version }}
-          PACKAGES: ${{ steps.version.outputs.packages }}
+          # Only the packages that did not have the version on NuGet.org: a package that has it is not pushed again,
+          # neither its package nor its symbols (a symbols package built now would not match the dll published then).
+          PACKAGES: ${{ steps.version.outputs.pushed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          # No --skip-duplicate on a normal run: any failure, a duplicate version included, must turn the job red.
-          # Only when some picked packages already have the version are those skipped.
-          $dup = @(); if ($env:RESUME -eq 'true') { $dup = @('--skip-duplicate') }
+          # No --skip-duplicate: any failure, a duplicate version included, turns the job red.
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $src = 'https://api.nuget.org/v3/index.json'
 
@@ -283,7 +281,7 @@ jobs:
 
           foreach ($pkg in $pkgs) {
             Write-Host "Pushing $($pkg.Name)"
-            dotnet nuget push $pkg.FullName --api-key $env:NUGET_API_KEY --source $src --no-symbols @dup
+            dotnet nuget push $pkg.FullName --api-key $env:NUGET_API_KEY --source $src --no-symbols
             if ($LASTEXITCODE -ne 0) { throw "NuGet push failed for $($pkg.Name)." }
           }
 
@@ -297,7 +295,7 @@ jobs:
               Write-Host "::warning::Skipping symbols for $($pkg.Name): pdb without dll: $($orphans -join ', ')"
               continue
             }
-            dotnet nuget push $snupkg --api-key $env:NUGET_API_KEY --source $src @dup
+            dotnet nuget push $snupkg --api-key $env:NUGET_API_KEY --source $src
             if ($LASTEXITCODE -ne 0) { throw "Symbols push failed for $([System.IO.Path]::GetFileName($snupkg))." }
           }
 
