@@ -208,6 +208,19 @@ Plugins from different authors are released at different times, so a project can
 
 Reqnroll's generator needs the same, but it loads each generator plugin with the dependencies found next to it, and every SDK-based generator plugin carries its own copy of the SDK; the plugins must share one copy (the interceptor registry lives in it), so the generator uses the first one it loads. If that were an older plugin's copy, the newer plugins' features that the older SDK lacks would silently not run (for example [Variants](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Variants/README.md), which needs `TransformDocument`). So the SDK package adds its own assembly, the version NuGet picked, as the first generator plugin (a no-op one) through its `buildTransitive` targets, which apply whether the SDK is referenced directly or arrives through a plugin. The older plugin then runs on the newer SDK, which keeps what it uses.
 
+**Several projects in one solution need the same SDK version.** The generator keeps the SDK it loaded for every project
+built in the same MSBuild process, not only for one project. If one project of a solution resolves an older SDK (it has
+only plugins built on that version) and another a newer one, whichever is generated second fails with a
+`FileLoadException` for `Ohirok.Reqnroll.PluginChains.Sdk` - each project builds fine on its own. Give every project the
+same version, the highest any of them needs: reference the SDK package directly in each of them, or once in a
+`Directory.Build.props`, or pin it with central package management:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Ohirok.Reqnroll.PluginChains.Sdk" Version="0.0.2" />
+</ItemGroup>
+```
+
 For plugin authors this means:
 
 - **Depend on the SDK package**, also for a generator-only package: it is what makes NuGet choose an SDK at least as new as yours and what brings the targets above.
