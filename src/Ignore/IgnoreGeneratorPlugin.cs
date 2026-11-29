@@ -18,13 +18,16 @@ namespace Ohirok.Ignore
         {
             PluginConfigProvider.Initialize(generatorPluginEvents);
 
+            // The runner's generator plugin names the provider in its own Initialize, which may come after this one, so
+            // the interceptor reads it when it generates a test method.
             generatorPluginEvents.CustomizeDependencies += (_, args) =>
-                InterceptorRegistry.Register(args.ObjectContainer, new ScenarioIgnoreInterceptor());
+                InterceptorRegistry.Register(args.ObjectContainer, new ScenarioIgnoreInterceptor(unitTestProviderConfiguration));
         }
     }
 
     /// <summary>Scenario aliases: <c>@ignore</c> added before generation, the reason put on the generated ignore attribute.</summary>
-    internal sealed class ScenarioIgnoreInterceptor : Ohirok.GenerationInterceptor.Core.GenerationInterceptor
+    internal sealed class ScenarioIgnoreInterceptor(UnitTestProviderConfiguration unitTestProviderConfiguration)
+        : Ohirok.GenerationInterceptor.Core.GenerationInterceptor
     {
         public override int Order => IgnoreConfig.Section.GenerationInterceptorOrder;
 
@@ -34,7 +37,7 @@ namespace Ohirok.Ignore
         public override void AfterScenarioMethod(in ScenarioMethodContext ctx)
         {
             var reason = IgnoreConfig.ScenarioIgnore.ReasonFor(ctx.ScenarioTags, ctx.RuleTags, ctx.Feature?.Tags);
-            if (reason != null) ScenarioIgnore.SetReason(ctx.Method, reason);
+            if (reason != null) ScenarioIgnore.SetReason(unitTestProviderConfiguration.UnitTestProvider, ctx.Method, reason);
         }
     }
 }

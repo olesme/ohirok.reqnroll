@@ -62,12 +62,19 @@ is skipped, and the runner shows *Known product defect* as the reason:
 | xUnit | `[Fact(Skip = "Known product defect")]` (or `[Theory]`) | Skipped, with the reason |
 | TUnit | `[Skip("Known product defect")]` | Skipped, with the reason |
 
-Reqnroll's own `@ignore` does the ignoring, so it behaves exactly like `@ignore` on every runner: before generation, the
-scenarios an alias covers get `@ignore` added; the ignore attribute Reqnroll then generates for each test gets the alias's
-reason instead of its generic text. The alias tag stays on the scenario, so reports (the Ohirok report lists the
-scenario as *Not run* with its tags, Reqnroll's HTML report too) and tag filters show why it was skipped. As with
+Reqnroll's own `@ignore` does the ignoring, so an alias behaves exactly like `@ignore` on every runner, custom ones
+included: before generation the scenarios it covers get `@ignore`, and Reqnroll's provider for the configured runner
+marks each test ignored, visible as such before the run. The alias tag stays on the scenario, so reports (the Ohirok
+report lists the scenario as *Not run* with its tags, Reqnroll's HTML report too) and tag filters show why. As with
 `@ignore`, a feature whose tests are all skipped never starts, so Reqnroll writes nothing about it for reports; the test
-results still list each test with its reason.
+results still list each test.
+
+**The reason in the test results is a temporary solution.** Reqnroll's providers mark a test ignored through
+`IUnitTestGeneratorProvider.SetTestMethodIgnore`, which takes no reason: each writes its own fixed text ("Ignored
+scenario", "Ignored", or none). Until Reqnroll can pass a reason through it (see
+[the discussion](https://github.com/orgs/reqnroll/discussions/1097)), the plugin changes the attribute that each of
+Reqnroll's own providers writes, chosen by the configured runner (`nunit`, `mstest`, `mstest4`, `xunit`, `xunit3`,
+`tunit`). With any other runner provider the test is still ignored, with that provider's own text.
 
 - An alias works on a scenario, a Scenario Outline (all its examples), a rule (all its scenarios) and a feature (all its
   scenarios). Each test gets its own attribute, so a feature-level alias skips its tests one by one, each with the reason.

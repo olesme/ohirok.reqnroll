@@ -92,30 +92,62 @@ namespace Ohirok.Ignore
         }
 
         /// <summary>
-        /// Puts the reason on the ignore attribute Reqnroll generated for the test method: the message of NUnit's and
-        /// MSTest's <c>[Ignore]</c> and TUnit's <c>[Skip]</c>, the <c>Skip</c> of xUnit's <c>[Fact]</c> / <c>[Theory]</c>.
-        /// Returns whether such an attribute was found.
+        /// Puts the reason on the ignore attribute that Reqnroll's provider for <paramref name="unitTestProvider"/>
+        /// generated for the test method. Returns whether it did.
+        /// <para>
+        /// TEMPORARY. Reqnroll's <c>IUnitTestGeneratorProvider.SetTestMethodIgnore</c> takes no reason: each provider
+        /// writes its own fixed text ("Ignored scenario", "Ignored" or none). Until Reqnroll can carry a reason through it
+        /// (https://github.com/orgs/reqnroll/discussions/1097), the attribute written by each of Reqnroll's own providers
+        /// is changed here; the ignoring itself is Reqnroll's (<c>@ignore</c>) for every runner. Any other provider keeps
+        /// its own text.
+        /// </para>
         /// </summary>
-        public static bool SetReason(CodeMemberMethod method, string reason)
+        public static bool SetReason(string? unitTestProvider, CodeMemberMethod method, string reason)
+        {
+            switch (unitTestProvider?.ToLowerInvariant())
+            {
+                case "nunit":
+                    return SetMessage(method, "NUnit.Framework.IgnoreAttribute", reason);
+                case "mstest":
+                case "mstest4":
+                    return SetMessage(method, "Microsoft.VisualStudio.TestTools.UnitTesting.IgnoreAttribute", reason);
+                case "tunit":
+                    return SetMessage(method, "TUnit.Core.SkipAttribute", reason);
+                case "xunit":
+                case "xunit3":
+                    return SetNamed(method, ["Xunit.FactAttribute", "Xunit.TheoryAttribute"], "Skip", reason);
+                default:
+                    return false;
+            }
+        }
+
+        static IEnumerable<CodeAttributeDeclaration> Attributes(CodeMemberMethod method, params string[] names) =>
+            method.CustomAttributes.Cast<CodeAttributeDeclaration>()
+                .Where(a => names.Contains(a.Name.StartsWith("global::", StringComparison.Ordinal) ? a.Name.Substring(8) : a.Name));
+
+        /// <summary>The attribute's message is its first constructor argument; MSTest's has none until one is given.</summary>
+        static bool SetMessage(CodeMemberMethod method, string attributeName, string reason)
         {
             var found = false;
-            foreach (CodeAttributeDeclaration attribute in method.CustomAttributes)
+            foreach (var attribute in Attributes(method, attributeName))
             {
-                var arguments = attribute.Arguments.Cast<CodeAttributeArgument>().ToArray();
-                if (attribute.Name.EndsWith(".IgnoreAttribute", StringComparison.Ordinal) ||
-                    attribute.Name.EndsWith(".SkipAttribute", StringComparison.Ordinal))
-                {
-                    var message = arguments.FirstOrDefault(a => string.IsNullOrEmpty(a.Name));
-                    if (message != null) message.Value = new CodePrimitiveExpression(reason);
-                    else attribute.Arguments.Insert(0, new CodeAttributeArgument(new CodePrimitiveExpression(reason)));
-                    found = true;
-                }
-                else if (arguments.FirstOrDefault(a => a.Name == "Skip") is { } skip)
-                {
-                    skip.Value = new CodePrimitiveExpression(reason);
-                    found = true;
-                }
+                var message = attribute.Arguments.Cast<CodeAttributeArgument>().FirstOrDefault(a => string.IsNullOrEmpty(a.Name));
+                if (message != null) message.Value = new CodePrimitiveExpression(reason);
+                else attribute.Arguments.Insert(0, new CodeAttributeArgument(new CodePrimitiveExpression(reason)));
+                found = true;
             }
+            return found;
+        }
+
+        static bool SetNamed(CodeMemberMethod method, string[] attributeNames, string argument, string reason)
+        {
+            var found = false;
+            foreach (var attribute in Attributes(method, attributeNames))
+                if (attribute.Arguments.Cast<CodeAttributeArgument>().FirstOrDefault(a => a.Name == argument) is { } named)
+                {
+                    named.Value = new CodePrimitiveExpression(reason);
+                    found = true;
+                }
             return found;
         }
     }
