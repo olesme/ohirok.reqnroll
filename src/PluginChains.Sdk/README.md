@@ -204,7 +204,7 @@ Custom hooks (below) use a separate order: `Order` on the attribute, ascending, 
 
 ## Plugins on different SDK versions
 
-Plugins from different authors are released at different times, so a project can have one plugin built on an older SDK next to others built on a newer one. Each package states the SDK version it needs, and NuGet picks for the project the lowest version that satisfies all of them: the version the newest plugin needs. That is the SDK the tests run with.
+Plugins from different authors are released at different times, so a project can have one plugin built on an older SDK next to others built on a newer one. A plugin package's SDK dependency is a minimum (`>= 0.0.1`, not exactly `0.0.1`), and NuGet picks for the project the lowest version that satisfies all of them: the version the newest plugin needs. That is the one SDK every plugin of the project runs with, the older ones included.
 
 Reqnroll's generator needs the same, but it loads each generator plugin with the dependencies found next to it, and every SDK-based generator plugin carries its own copy of the SDK; the plugins must share one copy (the interceptor registry lives in it), so the generator uses the first one it loads. If that were an older plugin's copy, the newer plugins' features that the older SDK lacks would silently not run (for example [Variants](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Variants/README.md), which needs `TransformDocument`). So the SDK package adds its own assembly, the version NuGet picked, as the first generator plugin (a no-op one) through its `buildTransitive` targets, which apply whether the SDK is referenced directly or arrives through a plugin. The older plugin then runs on the newer SDK, which keeps what it uses.
 
@@ -218,8 +218,9 @@ without changing Reqnroll.
   any of them needs. A plugin built on an older SDK works only while the newer one still has what it uses. Before 1.0 a
   release may change or remove that (see [Versions before 1.0](#versions-before-10)), and the older plugin then fails at
   generation or at run time, typically with a `MissingMethodException` or `TypeLoadException` naming an SDK member. The
-  fix is a release of that plugin built on the newer SDK; until then, stay on the SDK version it was built on.
-- **Projects of one solution on different SDK versions fail at generation.** Reqnroll's generator loads plugins into one
+  fix is a release of that plugin built on the newer SDK.
+- **Projects of one solution on different SDK versions fail at generation.** There is no reason to have that, but it
+  happens on its own when the projects use different plugins. Reqnroll's generator loads plugins into one
   shared context per MSBuild process, for every project built in it, and keeps the first copy of the SDK it loads; a
   second copy with the same name is refused (`FileLoadException`: "A different copy of assembly
   'Ohirok.Reqnroll.PluginChains.Sdk' is already loaded"). So when one project of a solution resolves an older SDK (it has
@@ -241,7 +242,7 @@ without changing Reqnroll.
 For plugin authors this means:
 
 - **Depend on the SDK package**, also for a generator-only package: it is what makes NuGet choose an SDK at least as new as yours and what brings the targets above.
-- **Build on the newest SDK you can, and follow its releases.** An older plugin keeps working on a newer SDK only as long as the newer SDK still has what that plugin uses.
+- **Build on the newest SDK, and follow its releases.** Your plugin runs on whatever SDK version the project ends up with, which is often newer than the one you built on; it keeps working only as long as that SDK still has what you use. When an SDK release changes it, rebuild on it and release your plugin.
 
 `tests/PackagingSmokeTests/MixedSdkNUnitSmoke` checks the current state with Catchy.ReqnrollPlugin 0.0.5, built on SDK 0.0.0, loaded before the Ohirok plugins: it shows what still works, and is not a promise that it will keep working.
 
@@ -255,8 +256,9 @@ The SDK is young, and its API is not frozen yet.
   plugins built on it keep compiling and get a warning; it is removed in a later release.
 - **Before 1.0**, everything still marked `[Obsolete]` is removed, so 1.0 starts without it.
 
-If you build a plugin on the SDK now: depend on the SDK version you built against, read the release notes before
-updating, and open an issue for what you rely on, so it is weighed before it changes.
+So, until 1.0: users take the newest SDK and the newest plugins, with the same SDK version in every project of a
+solution; plugin authors build on the newest SDK, read its release notes, and release their plugin again when a change
+affects it. Open an issue for what your plugin relies on, so it is weighed before it changes.
 
 ## Plugins not built on this SDK
 
