@@ -32,6 +32,7 @@
     <File Path="assets/icons.brief.md" />
     <File Path="assets/ohirok_icon.svg" />
     <File Path="assets/ohirok_project.svg" />
+    <File Path="assets/plugin-chains_icon.svg" />
     <File Path="assets/plugin-chains_icon_128x128.png" />
   </Folder>
   <Folder Name="/build/">

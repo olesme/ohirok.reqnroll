@@ -16,13 +16,14 @@ only (128×128 recommended), so the packages get PNGs; vector sources stay here.
 
 ## `plugin-chains_icon_128x128.png` — `Ohirok.Reqnroll.PluginChains.Sdk`
 
-No vector source yet; derived from the earlier PNG (a plug with an "r", a ring of chain links), shapes unchanged
-(issue #10: the lime-and-white version had 1.6:1 contrast on white, and its white parts vanished on light backgrounds).
-
-- **Palette (from the logo):** plug and alternate links `#8eea00`, the other links `#d8f797`, the "r" and a ~2 px
-  outline around the whole silhouette `#00590a`. No other detail added.
-- **Method:** the plug, links and "r" separated from the earlier PNG by colour; their masks upscaled 4× with smoothing,
-  the outline drawn at that size, the result scaled back to 128×128.
-- **To do:** redraw it as SVG, like the cucumber, for clean edges at any size.
+- **Source:** `plugin-chains_icon.svg`, traced from the first PNG of this icon (a plug with an "r", a ring of chain links),
+  so the shapes are the original ones (issue #10: the lime-and-white version had 1.6:1 contrast on white, and its white
+  parts vanished on light backgrounds).
+- **Palette (from the logo):** plug and alternate links `#8eea00`, the other links `#d8f797`, the "r" and the outline
+  around the whole silhouette `#00590a`. No other detail added.
+- **How the SVG was made:** the plug, the two kinds of links and the "r" separated from the first PNG by colour, each
+  smoothed at 8× and traced with potrace into paths; the silhouette is drawn first in the outline colour with a 4-unit
+  stroke (a 2-unit outline outside the shape), the parts over it.
+- **PNG:** rendered from the SVG at 128×128 with resvg.
 
 Both are checked on white, GitHub dark (`#0d1117`) and light grey.
