@@ -23,6 +23,7 @@ Plugins built on it:
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
 - [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
+- [OpenTelemetry](src/OpenTelemetry/README.md): traces of test runs (run, feature, scenario, step and hook spans, with HttpClient calls nested under their step) to Jaeger, Tempo or any OTLP backend
 - [PersistentCleanup](src/PersistentCleanup/README.md): durable cleanup registry with database and custom storage backends
 - [Reporting](src/Reporting/README.md): standalone HTML reporting, embeds, history, and report templates
 
@@ -185,6 +186,13 @@ Map step texts to tags in `reqnroll.json` (`"autoTags": { "tags": { "@MockServer
 
 Name your own ignore tags with a reason (`"ignore": { "tags": { "@ignore:bug": "Known product defect" } }`). A scenario, rule or feature with such a tag is ignored exactly like `@ignore`, and every runner (NUnit, MSTest, xUnit, TUnit) shows the reason next to the skipped test. A single step is skipped with `#ignore`, a configured hashtag (`#ignore:bug`) or your own logic, and its reason goes to the step output and the report.
 
+### OpenTelemetry
+
+Install `Ohirok.OpenTelemetry.ReqnrollPlugin` and each test run becomes a trace in Jaeger, Grafana Tempo or any OTLP
+backend: a span per feature, scenario, step and hook, with results and exceptions, recorded from Reqnroll's own events
+rather than from hooks of yours, so a span ends even when a step throws. A step's span is current while it runs, so
+HttpClient calls nest under it and their `traceparent` carries the test's trace into the system under test.
+
 ### Reporting
 
 A standalone, collapsible HTML living-doc report rendered from the same Cucumber Messages stream Reqnroll already produces — install `Ohirok.Reporting.ReqnrollPlugin` and point `reqnroll.json`'s `formatters.ohirokReport` at an output path. It is designed for practical troubleshooting and review:
@@ -232,6 +240,7 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |
 | `Ohirok.Ignore.ReqnrollPlugin` | Ignoring scenarios and steps with a reason |
+| `Ohirok.OpenTelemetry.ReqnrollPlugin` | OpenTelemetry traces of test runs |
 | `Ohirok.PersistentCleanup.Core` | Cleanup engine and storage contract (arrives with an adapter) |
 | `Ohirok.PersistentCleanup.Sqlite.ReqnrollPlugin`, `Ohirok.PersistentCleanup.PostgreSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MsSql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MySql.ReqnrollPlugin`, `Ohirok.PersistentCleanup.MongoDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.CosmosDb.ReqnrollPlugin`, `Ohirok.PersistentCleanup.Redis.ReqnrollPlugin` | Cleanup storage adapters |
 | `Ohirok.PersistentCleanup.CustomStorage.ReqnrollPlugin` | Cleanup with your own `ICleanupStorage` |

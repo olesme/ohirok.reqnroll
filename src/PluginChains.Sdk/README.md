@@ -195,6 +195,7 @@ For reference, the defaults of the Ohirok plugins (all of them are configurable 
 | Retry | 50 | 0 |
 | StepHashtags | -1000000000 | - |
 | Ignore | 600 | 1000 |
+| OpenTelemetry | none (runtime only) | 3000 |
 
 StepHashtags is the outermost generation layer on purpose: it publishes a step's hashtags before any other plugin's injected code for that step runs, and clears them after.
 

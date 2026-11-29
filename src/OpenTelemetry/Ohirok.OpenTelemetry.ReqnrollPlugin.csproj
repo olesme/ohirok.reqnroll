@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net48</TargetFrameworks>
+    <RootNamespace>Ohirok.Telemetry</RootNamespace>
+    <Description>Reqnroll plugin that traces test runs with OpenTelemetry: a span for the run, each feature, scenario, step and hook, with results and errors, recorded from Reqnroll's own events rather than from your hooks. A step's span is current while it runs, so HTTP calls and other spans nest under it and the trace context reaches the system under test. Exports over OTLP (or to the console) with no code. Built on the Ohirok Reqnroll plugin SDK.</Description>
+    <PackageTags>reqnroll bdd gherkin cucumber test-automation opentelemetry tracing otlp observability</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PluginChains.Sdk\Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.Console" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+
+</Project>

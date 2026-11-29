@@ -2,5 +2,6 @@
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
   "variants": { "keys": [ "Browser" ] },
   "autoTags": { "tags": { "@ExternalService": [ "^I call the external service$" ] } },
-  "ignore": { "tags": { "@ignore:bug": "Known product defect" } }
+  "ignore": { "tags": { "@ignore:bug": "Known product defect" } },
+  "openTelemetry": { "exporter": "none" }
 }

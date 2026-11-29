@@ -85,6 +85,7 @@
   <Folder Name="/src/">
     <Project Path="src/AutoTags/Ohirok.AutoTags.ReqnrollPlugin.csproj" />
     <Project Path="src/Ignore/Ohirok.Ignore.ReqnrollPlugin.csproj" />
+    <Project Path="src/OpenTelemetry/Ohirok.OpenTelemetry.ReqnrollPlugin.csproj" />
     <Project Path="src/PluginChains.Sdk/Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
     <Project Path="src/Retry/Ohirok.Retry.ReqnrollPlugin.csproj" />
     <Project Path="src/SoftAssert/Ohirok.SoftAssert.ReqnrollPlugin.csproj" />
@@ -142,6 +143,13 @@
     <Project Path="tests/IgnoreTests/IgnoreNUnitTests/IgnoreNUnitTests.csproj" />
     <Project Path="tests/IgnoreTests/IgnoreTUnitTests/IgnoreTUnitTests.csproj" />
     <Project Path="tests/IgnoreTests/IgnoreXunitTests/IgnoreXunitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/OpenTelemetryTests/">
+    <File Path="tests/OpenTelemetryTests/OpenTelemetryTests.Runner.props" />
+    <Project Path="tests/OpenTelemetryTests/OpenTelemetryMsTestTests/OpenTelemetryMsTestTests.csproj" />
+    <Project Path="tests/OpenTelemetryTests/OpenTelemetryNUnitTests/OpenTelemetryNUnitTests.csproj" />
+    <Project Path="tests/OpenTelemetryTests/OpenTelemetryTUnitTests/OpenTelemetryTUnitTests.csproj" />
+    <Project Path="tests/OpenTelemetryTests/OpenTelemetryXunitTests/OpenTelemetryXunitTests.csproj" />
   </Folder>
   <Folder Name="/tests/IgnoreUnitTests/">
     <Project Path="tests/IgnoreUnitTests/IgnoreNUnitUnitTests/IgnoreNUnitUnitTests.csproj" />

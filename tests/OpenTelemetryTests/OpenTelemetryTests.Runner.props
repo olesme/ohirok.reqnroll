@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Shared by every OpenTelemetry runner project (NUnit, MSTest, xUnit v3, TUnit). -->
+  <Import Project="..\Ohirok.RunnerSuite.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="$(OhirokRepoRootDir)src\OpenTelemetry\Ohirok.OpenTelemetry.ReqnrollPlugin.csproj" />
+    <!-- A retried scenario leaves its failed attempt in the trace: Retry gives the suite a failure to look at from a
+         passing test. -->
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Retry\Ohirok.Retry.ReqnrollPlugin.csproj" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Retry\bin\$(Configuration)\netstandard2.0\Ohirok.Retry.ReqnrollPlugin.dll" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+</Project>
