@@ -5,10 +5,20 @@ name: Publish to NuGet
 on:
   workflow_dispatch:
     inputs:
-      packages:
-        description: 'What to publish: all, or a comma-separated list of groups (folders under src/, e.g. Variants, Reporting, PluginChains.Sdk) and package ids. An in-repo dependency of a picked package is published too only if it changed since its last version.'
-        required: false
+      scope:
+        description: 'What to publish. "listed": the packages given in the field below.'
+        required: true
         default: all
+        type: choice
+        options:
+          - all
+          - SDK only
+          - all except SDK
+          - listed
+      packages:
+        description: 'Only with scope "listed": a comma-separated list of groups (folders under src/, e.g. Variants, Reporting, PluginChains.Sdk) and package ids. An in-repo dependency of a picked package is published too only if it changed since its last version.'
+        required: false
+        default: ''
         type: string
       version:
         description: 'NuGet version (e.g. 1.2.3). Empty: the next release number (highest version of any package + 1). An existing release number publishes the picked packages that do not have it yet (finishing a failed run, or adding packages to a release).'
@@ -36,6 +46,7 @@ jobs:
         shell: pwsh
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SCOPE: ${{ inputs.scope }}
           INPUT_PACKAGES: ${{ inputs.packages }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -110,7 +121,16 @@ jobs:
           }
 
           # The picked packages.
-          $request = if ([string]::IsNullOrWhiteSpace($env:INPUT_PACKAGES)) { 'all' } else { $env:INPUT_PACKAGES }
+          # The scope chosen in the form; the packages field only for "listed", so that a list typed there is never ignored.
+          $listed = $env:INPUT_PACKAGES.Trim()
+          if ($listed -and $env:INPUT_SCOPE -ne 'listed') { throw "The packages field is used only with scope 'listed' (scope here: '$($env:INPUT_SCOPE)')." }
+          $request = switch ($env:INPUT_SCOPE) {
+            'all' { 'all' }
+            'SDK only' { 'Ohirok.Reqnroll.PluginChains.Sdk' }
+            'all except SDK' { ($allIds | Where-Object { $_ -ne 'Ohirok.Reqnroll.PluginChains.Sdk' }) -join ',' }
+            'listed' { if (-not $listed) { throw "Scope 'listed' needs the packages field: groups (folders under src/) or package ids." }; $listed }
+            default { throw "Unknown scope '$($env:INPUT_SCOPE)'." }
+          }
           $picked = @{}
           foreach ($t in @($request -split '[,;\s]+' | Where-Object { $_ })) {
             $match = @($projects.GetEnumerator() | Where-Object { $t -eq 'all' -or $_.Value.Group -eq $t -or $_.Value.Id -eq $t })
