@@ -21,6 +21,11 @@ namespace Ohirok.Reporting.Config
         // Callouts are one-line messages: folded, their summary line would repeat the whole text anyway.
         public static IReadOnlyList<string> ExpandAttachments => Section.ExpandAttachments ?? ["info", "warning", "error"];
 
+        public static string Descriptions =>
+            string.Equals(Section.Descriptions?.Trim(), "text", System.StringComparison.OrdinalIgnoreCase) ? "text" : "markdown";
+        public static string? ImageBase => Section.ImageBase;
+        public static string? EmbedImagesFrom => Section.EmbedImagesFrom;
+
         public static IReadOnlyList<ReportStatus> ExcludeFromStatistics =>
             Section.ExcludeFromStatistics?.Select(ParseStatus).ToList() ?? [ReportStatus.NotRun];
 

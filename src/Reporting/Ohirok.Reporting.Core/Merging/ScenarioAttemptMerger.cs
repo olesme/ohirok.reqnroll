@@ -73,6 +73,8 @@ namespace Ohirok.Reporting.Merging
                     mergedCount++;
                 }
 
+                foreach (var image in rerun.Images) baseRun.Images[image.Key] = image.Value;
+
                 // Hooks outside scenarios ran again in the rerun: keep both runs' executions.
                 baseRun.Hooks.AddRange(rerun.Hooks);
                 var baseFeaturesByUri = Features(baseRun.Root).GroupBy(f => f.Uri).ToDictionary(g => g.Key, g => g.First());

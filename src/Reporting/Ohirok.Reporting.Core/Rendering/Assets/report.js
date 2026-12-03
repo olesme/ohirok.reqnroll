@@ -296,7 +296,8 @@
         'file-text': '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />',
         'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />',
         'chevrons-up-down': '<path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" />',
-        'chevrons-down-up': '<path d="m7 20 5-5 5 5" /><path d="m7 4 5 5 5-5" />'
+        'chevrons-down-up': '<path d="m7 20 5-5 5 5" /><path d="m7 4 5 5 5-5" />',
+        'list-tree': '<path d="M8 5h13" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="M3 10a2 2 0 0 0 2 2h3" /><path d="M3 5v12a2 2 0 0 0 2 2h3" />'
     };
 
     function lucide(name, size) {
@@ -484,12 +485,228 @@
         appendPlainText(container, text.slice(idx));
     }
 
-    function renderDescription(container, description) {
+    // ---------------------------------------------------------------- descriptions
+    // Descriptions are Markdown unless reporting.descriptions is "text". Only DOM nodes are built, never markup from
+    // the text, so HTML (and an outline's <placeholder>) shows as written. Line breaks are kept. There are no "#"
+    // headings: Gherkin reads such a line as a comment.
+    function renderDescription(container, description, node) {
         if (!description) return;
-        var div = el('div', 'description');
-        appendTextWithHashtags(div, description, 'description-hashtag');
+        if (DISPLAY.descriptions === 'text') {
+            var plain = el('div', 'description');
+            appendTextWithHashtags(plain, description, 'description-hashtag');
+            container.appendChild(plain);
+            return;
+        }
+        var div = el('div', 'description markdown');
+        renderMarkdownBlocks(div, dedent(description), featureFolderOf(node));
         container.appendChild(div);
     }
+
+    function featureFolderOf(node) {
+        while (node && node.kind !== 'feature') node = node.parent;
+        var uri = ((node && node.data && node.data.uri) || '').replace(/\\/g, '/');
+        var owner = node;
+        while (owner && owner.kind !== 'run') owner = owner.parent;
+        var run = owner ? owner.data : runs[0];
+        return { path: uri.slice(0, uri.lastIndexOf('/') + 1), images: (run && run.images) || {} };
+    }
+
+    function dedent(text) {
+        var lines = text.replace(/\r/g, '').split('\n');
+        var indent = Math.min.apply(null, lines.filter(function (l) { return l.trim(); })
+            .map(function (l) { return l.length - l.replace(/^\s+/, '').length; }));
+        return lines.map(function (l) { return l.slice(isFinite(indent) ? indent : 0); });
+    }
+
+    var MD_FENCE = /^\s*(```|~~~)/;
+    var MD_ITEM = /^(\s*)([-+*]|\d+[.)])\s+(.*)$/;
+    var MD_TABLE = /^\s*\|.*\|\s*$/;
+    var MD_QUOTE = /^\s*>\s?/;
+    var MD_RULE = /^\s*(\*{3,}|_{3,}|-{3,})\s*$/;
+    var MD_UNDERLINE = /^\s*(={2,}|-{2,})\s*$/;
+
+    function isMarkdownBlockStart(line) {
+        return MD_FENCE.test(line) || MD_ITEM.test(line) || MD_TABLE.test(line) || MD_QUOTE.test(line) || MD_RULE.test(line);
+    }
+
+    function renderMarkdownBlocks(container, lines, folder) {
+        var i = 0;
+        while (i < lines.length) {
+            var line = lines[i];
+            if (!line.trim()) { i++; continue; }
+            var fence = MD_FENCE.exec(line);
+            if (fence) {
+                var code = [];
+                var indent = line.length - line.replace(/^\s+/, '').length;
+                for (i++; i < lines.length && lines[i].trim().indexOf(fence[1]) !== 0; i++) {
+                    code.push(lines[i].slice(0, indent).trim() ? lines[i] : lines[i].slice(indent));
+                }
+                i++;
+                var pre = el('pre', 'md-code');
+                pre.appendChild(el('code', null, code.join('\n')));
+                container.appendChild(pre);
+            } else if (!isMarkdownBlockStart(line) && MD_UNDERLINE.test(lines[i + 1] || '')) {
+                var level = lines[i + 1].trim().charAt(0) === '=' ? 1 : 2;
+                var heading = el(level === 1 ? 'h3' : 'h4', 'md-h' + level);
+                renderMarkdownInline(heading, line.trim(), folder);
+                container.appendChild(heading);
+                i += 2;
+            } else if (MD_RULE.test(line)) {
+                container.appendChild(el('hr'));
+                i++;
+            } else if (MD_TABLE.test(line)) {
+                var rows = [];
+                while (i < lines.length && MD_TABLE.test(lines[i])) rows.push(lines[i++]);
+                container.appendChild(buildMarkdownTable(rows, folder));
+            } else if (MD_QUOTE.test(line)) {
+                var quoted = [];
+                while (i < lines.length && MD_QUOTE.test(lines[i])) quoted.push(lines[i++].replace(MD_QUOTE, ''));
+                var quote = el('blockquote');
+                renderMarkdownBlocks(quote, quoted, folder);
+                container.appendChild(quote);
+            } else if (MD_ITEM.test(line)) {
+                var items = [];
+                while (i < lines.length && lines[i].trim()) {
+                    var m = MD_ITEM.exec(lines[i]);
+                    if (m) items.push({ indent: m[1].length, ordered: /\d/.test(m[2]), start: parseInt(m[2], 10), text: [m[3]] });
+                    else if (/^\s/.test(lines[i])) items[items.length - 1].text.push(lines[i].trim());
+                    else break;
+                    i++;
+                }
+                appendMarkdownList(container, items, folder);
+            } else {
+                var paragraph = [line.trim()];
+                for (i++; i < lines.length && lines[i].trim() && !isMarkdownBlockStart(lines[i]) && !MD_UNDERLINE.test(lines[i + 1] || ''); i++) {
+                    paragraph.push(lines[i].trim());
+                }
+                var p = el('p');
+                appendMarkdownLines(p, paragraph, folder);
+                container.appendChild(p);
+            }
+        }
+    }
+
+    function appendMarkdownLines(container, lines, folder) {
+        lines.forEach(function (l, index) {
+            if (index) container.appendChild(el('br'));
+            renderMarkdownInline(container, l, folder);
+        });
+    }
+
+    function appendMarkdownList(container, items, folder) {
+        var open = [];
+        items.forEach(function (item) {
+            while (open.length && item.indent < open[open.length - 1].indent) open.pop();
+            var top = open[open.length - 1];
+            if (!top || item.indent > top.indent) {
+                var list = el(item.ordered ? 'ol' : 'ul');
+                if (item.ordered && item.start !== 1) list.start = item.start;
+                (top ? top.list.lastChild : container).appendChild(list);
+                top = { indent: item.indent, list: list };
+                open.push(top);
+            }
+            var li = el('li');
+            appendMarkdownLines(li, item.text, folder);
+            top.list.appendChild(li);
+        });
+    }
+
+    function buildMarkdownTable(rows, folder) {
+        var cells = rows.map(function (r) {
+            return r.trim().slice(1, -1).split(/(?<!\\)\|/).map(function (c) { return c.trim().replace(/\\\|/g, '|'); });
+        });
+        var hasHeader = cells.length > 1 && cells[1].every(function (c) { return /^:?-+:?$/.test(c); });
+        var table = el('table', 'md-table');
+        cells.forEach(function (row, index) {
+            if (hasHeader && index === 1) return;
+            var tr = el('tr');
+            row.forEach(function (c) {
+                var cell = el(hasHeader && index === 0 ? 'th' : 'td');
+                renderMarkdownInline(cell, c, folder);
+                tr.appendChild(cell);
+            });
+            table.appendChild(tr);
+        });
+        return table;
+    }
+
+    // code | image | link | strong | emphasis. Underscores count only at word edges, so snake_case stays as written.
+    var MD_INLINE = /`([^`]+)`|!\[([^\]]*)\]\(\s*(<[^>]*>|[^)\s]+)[^)]*\)|\[([^\]]+)\]\(\s*(<[^>]*>|[^)\s]+)[^)]*\)|\*\*(\S(?:.*?\S)?)\*\*|(?<![\w])__(\S(?:.*?\S)?)__(?![\w])|\*(\S(?:[^*]*?\S)?)\*|(?<![\w])_(\S(?:.*?\S)?)_(?![\w])/g;
+
+    function renderMarkdownInline(container, text, folder) {
+        var pattern = new RegExp(MD_INLINE.source, 'g');
+        var at = 0, m;
+        while ((m = pattern.exec(text))) {
+            appendTextWithHashtags(container, text.slice(at, m.index), 'description-hashtag');
+            at = pattern.lastIndex;
+            if (m[1] !== undefined) container.appendChild(el('code', null, m[1]));
+            else if (m[3] !== undefined) container.appendChild(buildMarkdownImage(m[2], m[3], folder));
+            else if (m[5] !== undefined) container.appendChild(buildMarkdownLink(m[4], m[5], folder));
+            else {
+                var strong = m[6] !== undefined || m[7] !== undefined;
+                var emphasis = el(strong ? 'strong' : 'em');
+                renderMarkdownInline(emphasis, m[6] || m[7] || m[8] || m[9], folder);
+                container.appendChild(emphasis);
+            }
+        }
+        appendTextWithHashtags(container, text.slice(at), 'description-hashtag');
+    }
+
+    // "Images/a.png" next to Features/Orders/x.feature is "Features/Orders/Images/a.png". The same rule is applied in C#
+    // (DescriptionImages), which keys embedded images by this path.
+    function resolveAssetPath(folder, reference) {
+        var parts = [];
+        (folder + safeDecode(reference).replace(/\\/g, '/')).split('/').forEach(function (part) {
+            if (!part || part === '.') return;
+            if (part === '..' && parts.length && parts[parts.length - 1] !== '..') parts.pop();
+            else parts.push(part);
+        });
+        return parts.join('/');
+    }
+
+    function safeDecode(value) {
+        try { return decodeURIComponent(value); } catch (e) { return value; }
+    }
+
+    // reporting.imageBase, kept in a plain <meta> so a pipeline can rewrite it in the finished file.
+    function assetUrl(folder, reference) {
+        var path = resolveAssetPath(folder, reference).split('/').map(encodeURIComponent).join('/');
+        var meta = document.querySelector('meta[name="ohirok-image-base"]');
+        var base = (meta && meta.content) || '';
+        if (base.indexOf('{path}') >= 0) return base.split('{path}').join(path);
+        return base ? base.replace(/\/?$/, '/') + path : path;
+    }
+
+    function unwrapTarget(target) {
+        return target.charAt(0) === '<' ? target.slice(1, -1) : target;
+    }
+
+    function buildMarkdownImage(alt, target, folder) {
+        var reference = unwrapTarget(target);
+        var img = el('img', 'md-image');
+        img.alt = alt;
+        img.loading = 'lazy';
+        if (/^(https?:|data:image\/)/i.test(reference)) img.src = reference;
+        else if (/^[a-z][a-z0-9+.-]+:/i.test(reference)) return document.createTextNode(alt);
+        else {
+            var embedded = folder.images[resolveAssetPath(folder.path, reference)];
+            img.src = embedded !== undefined ? payload.imageData[embedded] : assetUrl(folder.path, reference);
+        }
+        return img;
+    }
+
+    function buildMarkdownLink(label, target, folder) {
+        var reference = unwrapTarget(target);
+        var external = /^(https?:|mailto:)/i.test(reference);
+        if (!external && /^[a-z][a-z0-9+.-]+:/i.test(reference)) return document.createTextNode(label);
+        var link = el('a', 'md-link');
+        link.href = external || reference.charAt(0) === '#' ? reference : assetUrl(folder.path, reference);
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        renderMarkdownInline(link, label, folder);
+        return link;
+    }
+
 
     // Feature-file comment lines immediately above a Feature/Rule/Scenario/Scenario Outline/Examples header or a
     // step - same hashtag highlighting as the description,
@@ -1249,7 +1466,7 @@
     // collapsible block, not part of the filter/search node graph and not repeated per scenario. Its own
     // Name/Description are independent display metadata (Gherkin allows both on any header), separate from
     // the pass/fail-less-ness of its steps - previously dropped entirely, see report_ui_feedback.txt.
-    function renderBackground(container, steps, name, description) {
+    function renderBackground(container, steps, name, description, node) {
         if ((!steps || steps.length === 0) && !name && !description) return;
         var details = document.createElement('details');
         details.className = 'background-block';
@@ -1258,7 +1475,7 @@
         // In a flex <summary> a bare text node loses its leading space, so the name is its own spaced element.
         if (name) summary.appendChild(el('span', 'background-name', name));
         details.appendChild(summary);
-        renderDescription(details, description);
+        renderDescription(details, description, node);
         var list = el('ul', 'step-list');
         steps.forEach(function (s) { renderStep(list, s); });
         details.appendChild(list);
@@ -1336,7 +1553,7 @@
             if (owner && owner.backgroundName) summary.appendChild(el('span', 'background-name', owner.backgroundName));
             if (group.steps.some(function (s) { return s.status === 'Failed'; })) summary.appendChild(statusIcon('Failed'));
             details.appendChild(summary);
-            if (owner) renderDescription(details, owner.backgroundDescription);
+            if (owner) renderDescription(details, owner.backgroundDescription, node);
             var list = el('ul', 'step-list');
             group.steps.forEach(function (s) { renderStep(list, s); });
             details.appendChild(list);
@@ -1779,6 +1996,14 @@
         collapseBtn.title = 'Collapse this subtree';
         collapseBtn.addEventListener('click', function (e) { e.stopPropagation(); setAllExpanded(node, false); });
         wrap.appendChild(expandBtn);
+        if (hasFeatureBelow(node)) {
+            var featuresBtn = el('button', 'tree-subtree-btn tree-subtree-features');
+            featuresBtn.innerHTML = lucide('list-tree', 12);
+            featuresBtn.type = 'button';
+            featuresBtn.title = 'Expand to features';
+            featuresBtn.addEventListener('click', function (e) { e.stopPropagation(); expandToFeatures(node); });
+            wrap.appendChild(featuresBtn);
+        }
         wrap.appendChild(collapseBtn);
         return wrap;
     }
@@ -1914,7 +2139,7 @@
         }
         renderScenarioArguments(container, snapshot.argumentValues);
         renderNodeComment(container, snapshot.comment);
-        renderDescription(container, snapshot.description);
+        renderDescription(container, snapshot.description, node);
         renderIssues(container, snapshot.issues || []);
 
         var phases = splitHooksByPhase(snapshot.hooks || []);
@@ -2006,7 +2231,7 @@
 
         renderScenarioArguments(container, scenario.argumentValues);
         renderNodeComment(container, scenario.comment);
-        renderDescription(container, scenario.description);
+        renderDescription(container, scenario.description, node);
         renderIssues(container, scenario.issues);
 
         var attempts = scenario.attempts || [];
@@ -2130,9 +2355,9 @@
         var data = node.data || {};
         if (node.kind !== 'root') {
             renderNodeComment(container, data.comment);
-            renderDescription(container, data.description);
+            renderDescription(container, data.description, node);
             if (data.background || data.backgroundName || data.backgroundDescription) {
-                renderBackground(container, data.background, data.backgroundName, data.backgroundDescription);
+                renderBackground(container, data.background, data.backgroundName, data.backgroundDescription, node);
             }
             if (node.kind === 'exampleSet') renderExamplesTable(container, data);
             if (node.kind === 'feature') {
@@ -2276,7 +2501,7 @@
     }
 
     function renderDetailChildItem(list, child) {
-        var li = el('li', 'detail-children-item');
+        var li = el('li', 'detail-children-item kind-' + child.kind);
         var row = el('div', 'detail-children-row');
         var chevron = makeChevron();
         row.appendChild(chevron);
@@ -2296,7 +2521,9 @@
 
         var expanded = false;
         var built = false;
-        row.addEventListener('click', function () {
+        li.setOpen = function (open) { if (open !== expanded) toggle(); };
+        row.addEventListener('click', toggle);
+        function toggle() {
             expanded = !expanded;
             chevron.classList.toggle('expanded', expanded);
             expandedWrap.classList.toggle('collapsed', !expanded);
@@ -2305,7 +2532,7 @@
                 if (child.kind === 'scenario') renderScenarioDetail(expandedWrap, child.scenario, child);
                 else appendContainerBody(expandedWrap, child);
             }
-        });
+        }
 
         list.appendChild(li);
     }
@@ -2318,7 +2545,43 @@
         }
         if (node.kind === 'scenario') renderScenarioDetail(detailContent, node.scenario, node);
         else if (node.kind === 'attempt') renderAttemptDetail(detailContent, node);
-        else renderContainerOrRootDetail(detailContent, node);
+        else {
+            renderContainerOrRootDetail(detailContent, node);
+            if (isFeatureContent(node)) openFeatureContent(node);
+        }
+    }
+
+    // A feature, or a rule, outline or examples inside one. Runs and folders stay closed: they can hold thousands of
+    // scenarios.
+    function isFeatureContent(node) {
+        return node.kind === 'feature' || node.kind === 'rule' || node.kind === 'scenarioOutline' || node.kind === 'exampleSet';
+    }
+
+    // Shows the whole specification, with expand all / collapse all above it. Hooks, earlier attempts and attachments
+    // keep their own closed state.
+    function openFeatureContent() {
+        var list = detailContent.querySelector(':scope > .detail-children-list');
+        if (!list) return;
+        var bar = el('div', 'detail-expand-bar');
+        [['Expand all', true], ['Collapse all', false]].forEach(function (action) {
+            var button = el('button', 'detail-expand-btn', action[0]);
+            button.type = 'button';
+            button.addEventListener('click', function () { setPaneOpen(list, action[1]); });
+            bar.appendChild(button);
+        });
+        detailContent.insertBefore(bar, list);
+        setPaneOpen(list, true);
+        detailContent.querySelectorAll('details.background-block').forEach(function (d) { d.open = true; });
+    }
+
+    // Opening an item builds its content, which can hold further items, hence the repeated search.
+    function setPaneOpen(list, open) {
+        var done = new Set();
+        var pending;
+        do {
+            pending = Array.prototype.filter.call(list.querySelectorAll('.detail-children-item'), function (item) { return !done.has(item); });
+            pending.forEach(function (item) { done.add(item); item.setOpen(open); });
+        } while (pending.length);
     }
 
     // ---------------------------------------------------------------- analytics view
@@ -3680,6 +3943,17 @@
     function setAllExpanded(node, exp) {
         if (node.setExpanded) node.setExpanded(exp);
         (node.children || []).forEach(function (c) { setAllExpanded(c, exp); });
+    }
+
+    function hasFeatureBelow(node) {
+        return (node.children || []).some(function (c) { return c.kind === 'feature' || hasFeatureBelow(c); });
+    }
+
+    // Opens everything above the features and closes the features themselves with all they hold.
+    function expandToFeatures(node) {
+        if (node.kind === 'feature') { setAllExpanded(node, false); return; }
+        if (node.setExpanded) node.setExpanded(true);
+        (node.children || []).forEach(expandToFeatures);
     }
 
     // ---------------------------------------------------------------- draggable sidebar/detail splitter

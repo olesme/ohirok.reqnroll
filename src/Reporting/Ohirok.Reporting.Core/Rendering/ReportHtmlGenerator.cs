@@ -61,6 +61,7 @@ namespace Ohirok.Reporting.Rendering
                 .Replace("{{ohirok:title}}", WebUtility.HtmlEncode(title))
                 .Replace("{{ohirok:generatedDate}}", WebUtility.HtmlEncode(generatedAt))
                 .Replace("{{ohirok:defaultTheme}}", defaultTheme)
+                .Replace("{{ohirok:imageBase}}", WebUtility.HtmlEncode(SubstituteEnvVars(ReportingConfig.ImageBase ?? string.Empty)))
                 .Replace("{{ohirok:css}}", css)
                 .Replace("{{ohirok:themeCss}}", themeCss)
                 .Replace("{{ohirok:js}}", js)

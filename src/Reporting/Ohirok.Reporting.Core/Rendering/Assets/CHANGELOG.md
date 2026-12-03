@@ -12,6 +12,16 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-04 — Markdown descriptions, feature content open, expand to features
+
+- `renderDescription(container, text, node)` renders Markdown (`renderMarkdownBlocks`); `renderBackground` takes the
+  node too. Template: new `<meta name="ohirok-image-base">` with `{{ohirok:imageBase}}`. Payload: `display.descriptions`,
+  `imageData`, and `images` on each run. New `.description.markdown` styles.
+- Selecting a feature, rule, outline or examples opens all of it in the pane (`openFeatureContent`), with
+  `.detail-expand-bar`; items are boxed by `.kind-*` classes and have `setOpen`.
+- Tree rows above features have an *Expand to features* button (`.tree-subtree-features`).
+- `.report-title` wraps instead of squeezing the search box.
+
 ## 2026-12-03 - front page and in-pane tree
 
 - `report.js`: *+ N more features with failures* unfolds them; a long list makes the chart larger with the legend under it

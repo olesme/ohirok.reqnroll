@@ -1,3 +1,4 @@
+﻿using System.Linq;
 using System.Globalization;
 using System.Text;
 using Ohirok.Reporting.Config;
@@ -56,23 +57,59 @@ namespace Ohirok.Reporting.Rendering
                 if (i > 0) sb.Append(',');
                 AppendJsonString(sb, excluded[i].ToString());
             }
-            sb.Append("]},");
+            sb.Append("],");
+            AppendJsonString(sb, "descriptions");
+            sb.Append(':');
+            AppendJsonString(sb, ReportingConfig.Descriptions);
+            sb.Append("},");
+            var imageData = new List<string>();
+            var imageIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (ReportingConfig.Descriptions != "text")
+            {
+                foreach (var data in project.Runs.SelectMany(r => r.Images.Values))
+                {
+                    if (imageIndex.ContainsKey(data)) continue;
+                    imageIndex[data] = imageData.Count;
+                    imageData.Add(data);
+                }
+            }
+            AppendJsonString(sb, "imageData");
+            sb.Append(":[");
+            for (var i = 0; i < imageData.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                AppendJsonString(sb, imageData[i]);
+            }
+            sb.Append("],");
             AppendJsonString(sb, "runs");
             sb.Append(":[");
             for (var i = 0; i < project.Runs.Count; i++)
             {
                 if (i > 0) sb.Append(',');
-                WriteRun(sb, project.Runs[i]);
+                WriteRun(sb, project.Runs[i], imageIndex);
             }
             sb.Append(']');
             sb.Append('}');
             return sb.ToString();
         }
 
-        private static void WriteRun(StringBuilder sb, ReportRun run)
+        private static void WriteRun(StringBuilder sb, ReportRun run, Dictionary<string, int> imageIndex)
         {
             sb.Append('{');
             WriteProp(sb, "name", run.Name, first: true);
+            sb.Append(',');
+            AppendJsonString(sb, "images");
+            sb.Append(":{");
+            var firstImage = true;
+            foreach (var pair in run.Images)
+            {
+                if (!imageIndex.TryGetValue(pair.Value, out var index)) continue;
+                if (!firstImage) sb.Append(',');
+                firstImage = false;
+                AppendJsonString(sb, pair.Key);
+                sb.Append(':').Append(index.ToString(CultureInfo.InvariantCulture));
+            }
+            sb.Append('}');
             WriteProp(sb, "startedAt", run.StartedAt?.ToString("o", CultureInfo.InvariantCulture));
             WriteProp(sb, "finishedAt", run.FinishedAt?.ToString("o", CultureInfo.InvariantCulture));
             WriteNullableDoubleProp(sb, "durationMs", run.DurationMs);
