@@ -539,6 +539,17 @@ Written by hand, an embed looks like this:
 
 The kinds the SDK writes are `image-data` (attributes `data`, `alt`), `image-url` (`url`, `alt`), `callout` (`level`: `info`, `warning` or `error`) and `raw-html`; `expanded="true"` or `expanded="false"` can be added to any of them.
 
+### A step whose result is known later
+
+For work that outlives its step (a step started and awaited later), log the step under an id while it is current, and log the same id with the outcome from a later step or hook:
+
+```csharp
+output.ReportDeferredStep(id, "queued");                       // while the step is current
+output.ReportDeferredStepResult(id, "failed", duration, error); // later in the same scenario
+```
+
+The Ohirok report gives the first step that status, duration and error. The calls write an `<ohirok-step>` tag (`ReportMarkers.WrapStep`, `ReportMarkers.StepTag`); other reporters show it as output.
+
 ### Links to bugs and backlog items
 
 The report does not turn tags into tracker links by itself; a hook in your project does it with `EmbedHtml`. It reads the scenario's tags (for example `@bug:1337`, `@pbi:4821`), builds the URLs for your tracker, and embeds them:

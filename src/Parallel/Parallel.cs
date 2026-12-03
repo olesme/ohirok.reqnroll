@@ -1,10 +1,5 @@
-using System.Diagnostics;
-using Ohirok.CustomBindings;
 using Ohirok.PluginChains.Common.Reporting;
 using Reqnroll;
-using Reqnroll.Bindings;
-using Reqnroll.Infrastructure;
-using Reqnroll.Tracing;
 
 namespace Ohirok.Parallel
 {
@@ -39,21 +34,38 @@ namespace Ohirok.Parallel
         public DateTimeOffset QueuedAt { get; }
         public TimeSpan Duration { get; internal set; }
         public Exception? Error { get; internal set; }
+
+        private readonly List<Action<IReqnrollOutputHelper>> _output = [];
+
+        internal void Hold(Action<IReqnrollOutputHelper> write)
+        {
+            lock (_output) _output.Add(write);
+        }
+
+        internal void WriteResult(IReqnrollOutputHelper writer)
+        {
+            writer.ReportDeferredStepResult(Id, Manager.Describe(this), Duration, Error);
+            lock (_output)
+                foreach (var write in _output)
+                    write(writer);
+        }
     }
 
-    // Per scenario: the marker generated before a #parallel step, and the steps that are running.
+    // Per scenario: the line generated before a #parallel step, and the steps that are running.
     internal sealed class ParallelState
     {
-        public (string Text, int Line)? Marker;
+        public int? MarkedLine;
         public readonly List<(ParallelStepContext Step, Task Run)> Running = [];
         public readonly List<ParallelStepContext> Failed = [];
-        public readonly List<ParallelStepContext> Finished = [];
 
         // Hooks resolve from the scenario container, which is not thread-safe: one parallel step's hooks at a time.
         public readonly SemaphoreSlim Hooks = new(1, 1);
 
-        /// <summary>Waits for the running steps and keeps their results.</summary>
-        public async Task CompleteAsync()
+        /// <summary>
+        /// Waits for the running steps. Their results and output are written by the SDK's deferred-output hook, as nothing
+        /// written between steps is kept.
+        /// </summary>
+        public async Task CompleteAsync(ScenarioContext scenario)
         {
             if (Running.Count == 0)
                 return;
@@ -61,7 +73,7 @@ namespace Ohirok.Parallel
             await Task.WhenAll(Running.Select(r => r.Run));
             foreach (var (step, _) in Running)
             {
-                Finished.Add(step);
+                DeferredOutput.Enqueue(scenario, step.WriteResult);
                 if (step.Error is not null)
                     Failed.Add(step);
             }
@@ -94,7 +106,7 @@ namespace Ohirok.Parallel
                 throw new InvalidOperationException("A parallel step cannot wait for the parallel steps: it is one of them.");
 
             var state = ParallelState.Of(scenario);
-            await state.CompleteAsync();
+            await state.CompleteAsync(scenario);
             if (state.Failed.Count == 0)
                 return;
 
@@ -112,8 +124,8 @@ namespace Ohirok.Parallel
     {
         public const string JoinStepText = "the parallel steps are completed";
 
-        public static void MarkParallel(ITestRunner testRunner, string text, int line)
-            => ParallelState.Of(testRunner.ScenarioContext).Marker = (text, line);
+        public static void MarkParallel(ITestRunner testRunner, int line)
+            => ParallelState.Of(testRunner.ScenarioContext).MarkedLine = line;
 
         /// <summary>
         /// Generated after the last step and before a step marked #flushparallel. Waits for what runs; when a parallel step failed and the scenario is still
@@ -126,8 +138,8 @@ namespace Ohirok.Parallel
             if (!scenario.TryGetValue<ParallelState>(out var state))
                 return;
 
-            state.Marker = null; // a skipped step never consumed it
-            await state.CompleteAsync();
+            state.MarkedLine = null; // a skipped step never consumed it
+            await state.CompleteAsync(scenario);
             if (state.Failed.Count > 0 && scenario.ScenarioExecutionStatus == ScenarioExecutionStatus.OK)
                 await RunAddedStepAsync(testRunner, JoinStepText);
         }
@@ -161,154 +173,13 @@ namespace Ohirok.Parallel
     }
 
     [Binding]
-    public sealed class JoinStep(ParallelSteps parallel, ScenarioContext scenario, IReqnrollOutputHelper output)
+    public sealed class JoinStep(ParallelSteps parallel, ScenarioContext scenario)
     {
         [StepDefinition(Manager.JoinStepText)]
         public Task Report() => parallel.FlushAsync();
 
-        // The one place results are written: Reqnroll keeps no output written between steps, and this runs for a
-        // scenario that already failed too.
+        // A scenario that stopped before the generated report still waits for what it started.
         [AfterScenario(Order = 0)]
-        public async Task WriteResults()
-        {
-            if (!scenario.TryGetValue<ParallelState>(out var state))
-                return;
-
-            await state.CompleteAsync();
-            foreach (var step in state.Finished)
-                output.ReportDeferredStepResult(step.Id, Manager.Describe(step), step.Duration, step.Error);
-        }
-    }
-
-    // Reqnroll runs every binding in the execution context kept in the scenario's ExecutionContextHolder and writes it
-    // back. Concurrent steps would share and overwrite it, so a deferred call runs in a holder of its own.
-    internal sealed class ParallelDelegateInvoker(IBindingDelegateInvoker inner) : IBindingDelegateInvoker
-    {
-        public static readonly AsyncLocal<ExecutionContextHolder?> Own = new();
-
-        public Task<object> InvokeDelegateAsync(Delegate bindingDelegate, object[] invokeArgs, ExecutionContextHolder executionContextHolder)
-            => inner.InvokeDelegateAsync(bindingDelegate, invokeArgs, Own.Value ?? executionContextHolder);
-    }
-
-    // A chain link around the binding invoker: a marked step definition is started and not awaited.
-    internal sealed class ParallelBindingInvoker(IAsyncBindingInvoker inner) : IAsyncBindingInvoker
-    {
-        public async Task<object> InvokeBindingAsync(IBinding binding, IContextManager contextManager, object[] arguments,
-            ITestTracer testTracer, DurationHolder durationHolder)
-        {
-            // Hooks go through the same invoker as steps; only step definitions run in parallel or wait.
-            if (binding is not IStepDefinitionBinding step || contextManager.ScenarioContext is not { } scenario)
-                return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
-
-            var state = ParallelState.Of(scenario);
-            var marker = state.Marker;
-            state.Marker = null;
-            if (marker is null && !HasParallelAttribute(binding))
-            {
-                await state.CompleteAsync();
-                return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
-            }
-
-            var info = contextManager.StepContext.StepInfo;
-            return Queue(state, marker ?? (info.Text, 0), step, contextManager, arguments, testTracer);
-        }
-
-        private static bool HasParallelAttribute(IBinding binding)
-            => binding is IStepDefinitionBinding { Method: Reqnroll.Bindings.Reflection.RuntimeBindingMethod method }
-                && method.MethodInfo.IsDefined(typeof(ParallelStepAttribute), false);
-
-        private object Queue(ParallelState state, (string Text, int Line) marker, IBinding binding,
-            IContextManager contextManager, object[] arguments, ITestTracer testTracer)
-        {
-            // The container is not thread-safe: the step class is created here, on the scenario's thread.
-            if (!binding.Method.Type.FullName.StartsWith("<", StringComparison.Ordinal))
-                ResolveBindingInstance(binding, contextManager);
-
-            var step = new ParallelStepContext(marker.Text, marker.Line);
-            var scenario = contextManager.ScenarioContext;
-            var container = scenario.ScenarioContainer;
-            container.Resolve<IReqnrollOutputHelper>()
-                .ReportDeferredStep(step.Id, $"[PARALLEL] queued '{step.Text}' at {step.QueuedAt:HH:mm:ss.fff}");
-            var provider = container.Resolve<ICustomBindingProvider>();
-            var tags = scenario.ScenarioInfo.CombinedTags;
-
-            // A context of its own for this call: what the previous binding left (Reqnroll's holder), plus the snapshot.
-            var own = OwnContext(contextManager, step);
-
-            Task Hooks(string eventKey) => RunHooksAsync(state, provider, container, eventKey, step, tags);
-
-            var run = Task.Run(async () =>
-            {
-                ParallelStepContext.Current = step;
-                ParallelDelegateInvoker.Own.Value = own;
-                try
-                {
-                    await Hooks(ParallelHookEvents.Before);
-                    var watch = Stopwatch.StartNew();
-                    try
-                    {
-                        await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, new DurationHolder());
-                    }
-                    finally
-                    {
-                        step.Duration = watch.Elapsed;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    step.Error = ex;
-                }
-
-                // After hooks see the result, as AfterStep hooks do; their own failure is kept with the step's.
-                try
-                {
-                    await Hooks(ParallelHookEvents.After);
-                }
-                catch (Exception ex)
-                {
-                    step.Error = step.Error is null ? ex : new AggregateException(step.Error, ex);
-                }
-            });
-            state.Running.Add((step, run));
-            return null!;
-        }
-
-        private static async Task RunHooksAsync(ParallelState state, ICustomBindingProvider provider,
-            Reqnroll.BoDi.IObjectContainer container, string eventKey, ParallelStepContext step, string[] tags)
-        {
-            await state.Hooks.WaitAsync();
-            try
-            {
-                await CustomHookRunner.RunAsync(provider, eventKey, container, step, () =>
-                {
-                    var states = new List<string>();
-                    CustomHookStates.AddTags(states, tags, '@');
-                    CustomHookStates.AddException(states, step.Error);
-                    return [.. states];
-                });
-            }
-            finally
-            {
-                state.Hooks.Release();
-            }
-        }
-
-        private static ExecutionContextHolder OwnContext(IContextManager contextManager, ParallelStepContext step)
-        {
-            var shared = contextManager.ScenarioContext.ScenarioContainer.Resolve<ExecutionContextHolder>().Value;
-            var own = new ExecutionContextHolder();
-            ExecutionContext.Run((shared ?? ExecutionContext.Capture()!).CreateCopy(), _ =>
-            {
-                ParallelStepContext.Current = step;
-                own.Value = ExecutionContext.Capture();
-            }, null);
-            return own;
-        }
-
-        private static void ResolveBindingInstance(IBinding binding, IContextManager contextManager)
-        {
-            if (binding.Method is Reqnroll.Bindings.Reflection.RuntimeBindingMethod method && !method.MethodInfo.IsStatic)
-                contextManager.ScenarioContext.ScenarioContainer.Resolve(method.MethodInfo.ReflectedType);
-        }
+        public Task Complete() => scenario.TryGetValue<ParallelState>(out var state) ? state.CompleteAsync(scenario) : Task.CompletedTask;
     }
 }

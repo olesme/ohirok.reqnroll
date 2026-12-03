@@ -1,7 +1,18 @@
-# Parallel steps (prototype)
+# Ohirok.Parallel.ReqnrollPlugin
 
-Not packed, not published, not part of the solution or CI. It answers whether steps can run concurrently inside a
-scenario. A step is parallel when its binding has `[ParallelStep]` or the step has the `#parallel` hashtag.
+Runs marked steps of a Reqnroll scenario concurrently and reports their failures together.
+
+**Experimental.** The plugin sets an internal Reqnroll property (`ScenarioInfo.PickleStepSequence`) around the step it
+adds. Verified with Reqnroll 3.3.4 on NUnit, MSTest, xUnit v3 and TUnit.
+
+```shell
+dotnet add package Ohirok.Parallel.ReqnrollPlugin
+```
+
+## Usage
+
+Mark each step that may run concurrently, with the `#parallel` hashtag in the feature file or `[ParallelStep]` on the
+binding:
 
 ```gherkin
 #parallel
@@ -11,37 +22,63 @@ Then an email is sent to the customer
 Then the order is closed
 ```
 
-Parallel step definitions are started without waiting. Before the next step definition that is not parallel, the binding
-invoker waits for them; the scenario goes on. After the last step, one generated call waits for the rest and, when a
-parallel step failed and the scenario is still passing, runs a step *the parallel steps are completed* that fails with
-their names, lines, durations and errors.
+```csharp
+[Then("the audit entry is written"), ParallelStep]
+public async Task AuditAsync() => await _audit.WaitForEntryAsync();
+```
+
+A parallel step is started and not awaited. Before the next step that is not parallel, the plugin waits for all of them,
+so there is no queue to manage. The step method must be asynchronous to run concurrently: a method that blocks holds the
+scenario until it returns.
+
+## Failures
+
+A failed parallel step does not stop the scenario. After the last step, the scenario fails with a step *the parallel steps
+are completed* that lists every failed step with its line, duration and error. If another step fails first, the scenario
+stops with that error, and the parallel results are still written to the output.
 
 To stop on failures earlier:
 
-- `#flushparallel` above a step: the same report runs **before** that step, and only when something failed;
-- the step `Then the parallel steps are completed`;
-- from step code, inject `ParallelSteps` and call `FlushAsync()`.
+| | |
+|---|---|
+| `#flushparallel` above a step | reports before that step, only when something failed |
+| `Then the parallel steps are completed` | an explicit step |
+| `ParallelSteps.FlushAsync()` | from step code; inject `ParallelSteps` |
 
-`[BeforeParallelStep]` and `[AfterParallelStep]` hooks run around the real invocation (Reqnroll's step hooks run when the
-step is queued). They take `ParallelStepContext` and filter by tags and, after the step, by exception. Hooks of parallel
-steps run one at a time. `ParallelStepContext.Current` holds the snapshot while a binding or hook runs.
+## Hooks
 
-The Ohirok report shows each parallel step's real status, error and duration on the step itself.
-Run: `dotnet build src/Parallel` and then `dotnet test tests/ParallelTests/ParallelNUnitTests` (N scenarios fail on purpose).
+Reqnroll's `[BeforeStep]` and `[AfterStep]` run when the step is queued. `[BeforeParallelStep]` and `[AfterParallelStep]`
+run around the real call, take `ParallelStepContext`, and filter by tags and, after the step, by exception. Hooks of
+parallel steps run one at a time. `ParallelStepContext.Current` describes the running step (text, line, queue time).
 
-## Verified (Reqnroll 3.3.4, NUnit)
+```csharp
+[AfterParallelStep("@api")]
+public void Log(ParallelStepContext step) => Console.WriteLine($"{step.Text}: {step.Duration}");
+```
 
-- A binding can be invoked later from a chain link: three 600 ms steps take about 610 ms.
-- It needs a second link on `IBindingDelegateInvoker`, registered in the **global** container: Reqnroll runs every binding
-  in the scenario's `ExecutionContextHolder`, which concurrent steps would share. Each deferred call gets its own copy.
-- Reqnroll maps executed steps to feature steps with a counter (`ScenarioInfo.PickleStepSequence`, internal). A step
-  added between them is run with the counter taken away, so Cucumber messages record it as an added step.
-- Reqnroll keeps no output written between steps: results are written from an `[AfterScenario]` hook, which also covers a
-  scenario that already failed. The Ohirok report applies them through `<ohirok-step>` markers
-  (`ReportMarkers.WrapStep`, SDK).
-- Other formatters report parallel steps as passed; the failure is on the added step.
+## Reports
 
-## Not covered
+The [Ohirok report](https://www.nuget.org/packages/Ohirok.Reporting.ReqnrollPlugin) shows each parallel step's own
+status, error and duration.
 
-A messages post-processing script, Background steps, `#retry` / `#softassert` on parallel steps, other runners, and thread
-safety of step classes, `ScenarioContext` and step output.
+Other formatters record a parallel step as passed when it is queued; the failure is on the added step. To give the steps
+their real results in the Cucumber messages file, run the script from the package's `tools` folder before your reporter:
+
+```shell
+pwsh Apply-ParallelResults.ps1 messages.ndjson messages.parallel.ndjson
+```
+
+## Rules for parallel steps
+
+- **Shared state is yours to protect.** Concurrent steps share the step class instance, injected objects and
+  `ScenarioContext`, none of which is thread-safe. Resolve what you need in the constructor, not inside the step.
+- **Do not depend on order** between steps of one group.
+- Read the step's own text from `ParallelStepContext.Current`; `ScenarioStepContext` has moved on to a later step.
+- A parallel step cannot return a value to a nested step or call `ParallelSteps.FlushAsync()`.
+- Output and attachments of a parallel step are written after the scenario's last step, with its result.
+
+## With other plugins
+
+- **SoftAssert:** `#softassert` works on a parallel step; failures are reported by SoftAssert's flush.
+- **Retry:** scenario retry (`@retry`) works. `#parallel` with `#retry` on one step is a build error: retry inside the
+  step instead. When a retried scenario passes, an added report step of an earlier attempt can show as *unknown*.

@@ -1,0 +1,34 @@
+[
+  {
+    "scenario": "failures in a group before another step",
+    "error": "^AggregateException: 2 parallel step\\(s\\) failed:[\\s\\S]*basket is wrong[\\s\\S]*email is wrong"
+  },
+  {
+    "scenario": "failure in the last group",
+    "error": "^AggregateException: 1 parallel step\\(s\\) failed:[\\s\\S]*basket is wrong"
+  },
+  {
+    "scenario": "a step fails while the group is still running",
+    "error": "^OverflowException: "
+  },
+  {
+    "scenario": "steps marked by attribute only",
+    "error": "^AggregateException: 2 parallel step\\(s\\) failed:[\\s\\S]*slow is wrong[\\s\\S]*quick is wrong"
+  },
+  {
+    "scenario": "an explicit flush stops the scenario there",
+    "error": "^AggregateException: 1 parallel step\\(s\\) failed:"
+  },
+  {
+    "scenario": "a flush from step code",
+    "error": "^InvalidOperationException: unrelated failure"
+  },
+  {
+    "scenario": "a flush marked by hashtag",
+    "error": "^AggregateException: 1 parallel step\\(s\\) failed:"
+  },
+  {
+    "scenario": "soft assert on parallel steps",
+    "error": "^AggregateAssertionException: \\[SOFT ASSERTIONS FLUSH\\]"
+  }
+]

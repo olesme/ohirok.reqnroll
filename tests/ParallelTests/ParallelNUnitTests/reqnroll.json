@@ -1,1 +1,8 @@
-{ "formatters": { "message": { "outputFilePath": "messages.ndjson" }, "ohirokReport": { "outputFilePath": "ohirok-report/ohirok-report.ndjson" } } }
+{
+  "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
+  "formatters": {
+    "html": { "outputFilePath": "report/reqnroll_report.html" },
+    "message": { "outputFilePath": "messages/reqnroll_report.ndjson" },
+    "ohirokReport": { "outputFilePath": "ohirok-report/ohirok-report.ndjson" }
+  }
+}

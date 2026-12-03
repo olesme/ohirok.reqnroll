@@ -86,6 +86,7 @@
     <Project Path="src/AutoTags/Ohirok.AutoTags.ReqnrollPlugin.csproj" />
     <Project Path="src/HookFailure/Ohirok.HookFailure.ReqnrollPlugin.csproj" />
     <Project Path="src/Ignore/Ohirok.Ignore.ReqnrollPlugin.csproj" />
+    <Project Path="src/Parallel/Ohirok.Parallel.ReqnrollPlugin.csproj" />
     <Project Path="src/OpenTelemetry/Ohirok.OpenTelemetry.ReqnrollPlugin.csproj" />
     <Project Path="src/PluginChains.Sdk/Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
     <Project Path="src/Retry/Ohirok.Retry.ReqnrollPlugin.csproj" />
@@ -174,6 +175,18 @@
     <Project Path="tests/PersistentCleanupTests/PersistentCleanupCustomStorageNUnitTests/PersistentCleanupCustomStorageNUnitTests.csproj" />
     <Project Path="tests/PersistentCleanupTests/PersistentCleanupSqliteNUnitTests/PersistentCleanupSqliteNUnitTests.csproj" />
   </Folder>
+    <Folder Name="/tests/ParallelTests/">
+      <File Path="tests/ParallelTests/ParallelTests.Runner.props" />
+      <File Path="tests/ParallelTests/expected-failures.json" />
+      <Project Path="tests/ParallelTests/ParallelMsTestTests.Negative/ParallelMsTestTests.Negative.csproj" />
+      <Project Path="tests/ParallelTests/ParallelMsTestTests/ParallelMsTestTests.csproj" />
+      <Project Path="tests/ParallelTests/ParallelNUnitTests.Negative/ParallelNUnitTests.Negative.csproj" />
+      <Project Path="tests/ParallelTests/ParallelNUnitTests/ParallelNUnitTests.csproj" />
+      <Project Path="tests/ParallelTests/ParallelTUnitTests.Negative/ParallelTUnitTests.Negative.csproj" />
+      <Project Path="tests/ParallelTests/ParallelTUnitTests/ParallelTUnitTests.csproj" />
+      <Project Path="tests/ParallelTests/ParallelXunitTests.Negative/ParallelXunitTests.Negative.csproj" />
+      <Project Path="tests/ParallelTests/ParallelXunitTests/ParallelXunitTests.csproj" />
+    </Folder>
   <Folder Name="/tests/ReportingTests/">
     <Project Path="tests/ReportingTests/ReportingCombineNUnitTests/ReportingCombineNUnitTests.csproj" />
     <Project Path="tests/ReportingTests/ReportingHistoryFileSystemNUnitTests/ReportingHistoryFileSystemNUnitTests.csproj" />

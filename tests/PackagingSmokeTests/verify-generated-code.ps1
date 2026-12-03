@@ -53,6 +53,9 @@ $expectations = @(
     @{ Project = 'StepHashtagsNUnitSmoke'; File = 'Features/HashtagSmoke.feature.cs'; Markers = @(
         'Ohirok.StepHashtags.Manager.Set'
     )}
+    @{ Project = 'ParallelNUnitSmoke'; File = 'Features/ParallelSmoke.feature.cs'; Markers = @(
+        'Ohirok.Parallel.Manager.MarkParallel'
+        'Ohirok.Parallel.Manager.ReportAsync') }
     @{ Project = 'SoftAssertNUnitSmoke'; File = 'Features/SoftAssertSmoke.feature.cs'; Markers = @(
         'Ohirok.SoftAssert.Manager.SetSoftStepMarker'
         'global::Catchy.ReqnrollPlugin.SoftFlush.RunIfNeededAsync(testRunner)'

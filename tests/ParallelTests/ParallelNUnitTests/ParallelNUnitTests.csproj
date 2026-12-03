@@ -1,25 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Prototype scenarios; some fail on purpose, so this project is not part of a gate. -->
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="Reqnroll.NUnit" />
-    <PackageReference Include="NUnit" />
-    <PackageReference Include="NUnit3TestAdapter" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\src\Parallel\Ohirok.Parallel.ReqnrollPlugin.csproj" />
-    <ProjectReference Include="..\..\..\src\Reporting\Ohirok.Reporting.ReqnrollPlugin\Ohirok.Reporting.ReqnrollPlugin.csproj" />
-    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Parallel\bin\$(Configuration)\netstandard2.0\Ohirok.Parallel.ReqnrollPlugin.dll" />
-    <None Update="reqnroll.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
+  <Import Project="..\ParallelTests.Runner.props" />
 
 </Project>

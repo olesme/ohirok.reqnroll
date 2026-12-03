@@ -29,6 +29,9 @@ namespace Ohirok.SoftAssert.Execution
                 return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
             }
 
+            // The marker is this call's: taken before the first await, so a call that is not awaited at once (parallel
+            // steps) cannot take or remove the next step's marker.
+            ClearContext(sc);
             try
             {
                 return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
@@ -39,10 +42,6 @@ namespace Ohirok.SoftAssert.Execution
             {
                 await CaptureAsync(sc, ctx, ex);
                 return null;
-            }
-            finally
-            {
-                ClearContext(sc);
             }
         }
 

@@ -1,14 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Prototype: not packed, not published. See README.md for what it answers. -->
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
-    <IsPackable>false</IsPackable>
-    <GenerateDependencyFile>true</GenerateDependencyFile>
+    <TargetFrameworks>netstandard2.0;net48</TargetFrameworks>
+    <Description>Reqnroll plugin that runs marked steps of a scenario concurrently and reports their failures together, each on its own step. Experimental.</Description>
+    <PackageTags>reqnroll bdd gherkin cucumber test-automation parallel async steps</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="build\Ohirok.Parallel.ReqnrollPlugin.props" Pack="true" PackagePath="build\" />
+    <None Include="scripts\Apply-ParallelResults.ps1" Pack="true" PackagePath="tools\" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PluginChains.Sdk\Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
   </ItemGroup>
+
+  <Import Project="$(OhirokRepoRootDir)GeneratorPluginPackaging.targets" />
 
 </Project>

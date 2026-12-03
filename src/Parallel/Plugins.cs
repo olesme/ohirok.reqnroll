@@ -5,6 +5,7 @@ using Ohirok.GenerationInterceptor.Fluent;
 using Ohirok.PluginChains.Common;
 using Ohirok.RuntimeMiddleware;
 using Reqnroll.Bindings;
+using Reqnroll.Events;
 using Reqnroll.Generator.Plugins;
 using Reqnroll.Infrastructure;
 using Reqnroll.Plugins;
@@ -34,6 +35,7 @@ namespace Ohirok.Parallel
             {
                 // The outermost link: whatever else wraps a step (retry, soft assert) runs inside the deferred call.
                 args.ObjectContainer.RegisterChainLink<IAsyncBindingInvoker, BindingInvoker, ParallelBindingInvoker>(order: -2000);
+                args.ObjectContainer.RegisterChainLink<ITestThreadExecutionEventPublisher, TestThreadExecutionEventPublisher, ParallelOutputBuffer>(order: 0);
             };
             // BindingInvoker takes its delegate invoker from the global container, so this link is registered there.
             runtimePluginEvents.CustomizeGlobalDependencies += (_, args) =>
@@ -63,19 +65,30 @@ namespace Ohirok.Parallel
 
         protected override IReadOnlyList<string> TagPrefixes => [];
 
+        private const string Report = "await Ohirok.Parallel.Manager.ReportAsync(testRunner);";
+
         protected override void OnScenario(ScenarioBlock scenario)
         {
-            var steps = scenario.Steps;
-            const string report = "await Ohirok.Parallel.Manager.ReportAsync(testRunner);";
-            // Like every step hashtag, #flushparallel belongs to the step under it: the report comes before that step.
-            foreach (var step in steps.Where(s => s.HasHashtag(FlushMarker)))
-                step.InjectBefore(report);
-            foreach (var step in steps.Where(s => s.HasHashtag(Marker)))
-                step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {Literal(step.Text)}, {step.Line});", order: 1);
-            steps.Last.InjectAfter(report);
+            Mark(scenario.Steps);
+            if (scenario.Steps.Count > 0)
+                scenario.Steps.Last.InjectAfter(Report);
         }
 
-        private static string Literal(string value)
-            => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        protected override void OnFeatureBackground(FeatureBackgroundBlock background) => Mark(background.Steps);
+
+        protected override void OnRuleBackground(RuleBackgroundBlock background) => Mark(background.Steps);
+
+        private static void Mark(StepBlockInfo steps)
+        {
+            // Like every step hashtag, #flushparallel belongs to the step under it: the report comes before that step.
+            foreach (var step in steps.Where(s => s.HasHashtag(FlushMarker)))
+                step.InjectBefore(Report);
+            // Retry keeps one retry state per scenario, so retries running at once would share it.
+            foreach (var step in steps.Where(s => s.HasHashtag(Marker) && s.HasHashtagStartingWith("retry")))
+                throw new InvalidOperationException(
+                    $"Line {step.Line}: #parallel and #retry on one step are not supported. Poll or retry inside the step definition instead.");
+            foreach (var step in steps.Where(s => s.HasHashtag(Marker)))
+                step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {step.Line});", order: 1);
+        }
     }
 }

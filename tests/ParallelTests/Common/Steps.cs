@@ -1,19 +1,25 @@
-using System.Diagnostics;
-using NUnit.Framework;
 using Ohirok.Parallel;
 using Reqnroll;
+using Shouldly;
 
-namespace ParallelNUnitTests;
+namespace ParallelTests;
 
 [Binding]
 public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context, ParallelSteps parallelSteps)
 {
-    private readonly Stopwatch _clock = new();
+    // Every parallel step of the group has to be running at once for any of them to finish.
+    private readonly TaskCompletionSource _everyoneArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _waiting;
 
-    [Given("a started clock")]
-    public void Start() => _clock.Start();
+    [StepDefinition("{word} meets {int} others")]
+    public async Task Meets(string name, int others)
+    {
+        if (Interlocked.Increment(ref _waiting) == others + 1)
+            _everyoneArrived.SetResult();
+        await _everyoneArrived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
 
-    [Then("result {word} arrives after {int} ms")]
+    [StepDefinition("result {word} arrives after {int} ms")]
     public async Task Arrives(string name, int ms)
     {
         await Task.Delay(ms);
@@ -38,8 +44,6 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
         throw new InvalidOperationException($"{name} is wrong");
     }
 
-    [Then("less than {int} ms have passed")]
-    public void Passed(int ms) => Assert.That(_clock.ElapsedMilliseconds, Is.LessThan(ms));
 
     [BeforeParallelStep("@hooked")]
     public void Before(ParallelStepContext step, ScenarioContext scenario) => scenario["before"] = step.Text;
@@ -51,15 +55,15 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
     [Then("the hooks saw alpha")]
     public void HooksSaw()
     {
-        Assert.That(context["before"], Is.EqualTo("result alpha arrives after 100 ms"));
-        Assert.That(context["after"], Is.EqualTo("result alpha arrives after 100 ms True True"));
+        context["before"].ShouldBe("result alpha arrives after 100 ms");
+        context["after"].ShouldBe("result alpha arrives after 100 ms True True");
     }
 
     [Then("a step flushes and sees the failure")]
     public async Task Flushes()
     {
         var failure = await FailureOf(parallelSteps.FlushAsync);
-        Assert.That(failure.Message, Does.Contain("email is wrong"));
+        failure.Message.ShouldContain("email is wrong");
         await parallelSteps.FlushAsync(); // reported once: nothing left for the end of the scenario
     }
 
@@ -68,6 +72,18 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
         try { await flush(); }
         catch (AggregateException ex) { return ex; }
         throw new InvalidOperationException("the flush did not fail");
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> Attempts = new();
+
+    [Then("flaky {word} succeeds on attempt {int}")]
+    public async Task Flaky(string name, int attempt)
+    {
+        await Task.Delay(100);
+        var now = Attempts.AddOrUpdate(name, 1, (_, n) => n + 1);
+        output.WriteLine($"{name} attempt {now}");
+        if (now < attempt)
+            throw new InvalidOperationException($"{name} is not ready");
     }
 
     [Then("the next step runs")]
