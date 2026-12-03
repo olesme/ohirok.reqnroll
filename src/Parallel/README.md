@@ -1,7 +1,7 @@
 # Parallel steps (prototype)
 
-Not packed, not published, not part of the solution or CI. It answers whether `#parallel` steps can run concurrently
-inside a scenario.
+Not packed, not published, not part of the solution or CI. It answers whether steps can run concurrently inside a
+scenario. A step is parallel when its binding has `[ParallelStep]` or the step has the `#parallel` hashtag.
 
 ```gherkin
 #parallel
@@ -11,10 +11,11 @@ Then an email is sent to the customer
 Then the order is closed
 ```
 
-Adjacent `#parallel` steps are a group. Their bindings are started without waiting; the group is awaited before the next
-step without the marker, or after the last step. If a step of the group failed and the scenario is still passing, a step
-*the parallel steps are completed* runs and fails with their names, lines, durations and errors. Every result is written
-to the output. While a binding really runs, `ParallelStepContext.Current` holds the snapshot taken when it was queued.
+Parallel step definitions are started without waiting. Before the next step definition that is not parallel, the binding
+invoker waits for them, writes every result to the output and keeps the failures; the scenario goes on. After the last
+step, one generated call waits for the rest and, when a parallel step failed and the scenario is still passing, runs a
+step *the parallel steps are completed* that fails with their names, lines, durations and errors. While a binding really
+runs, `ParallelStepContext.Current` holds the snapshot taken when it was queued.
 
 Run: `dotnet build src/Parallel` and then `dotnet test tests/ParallelTests/ParallelNUnitTests` (N scenarios fail on purpose).
 
@@ -23,17 +24,13 @@ Run: `dotnet build src/Parallel` and then `dotnet test tests/ParallelTests/Paral
 - A binding can be invoked later from a chain link: three 600 ms steps take about 610 ms.
 - It needs a second link on `IBindingDelegateInvoker`, registered in the **global** container: Reqnroll runs every binding
   in the scenario's `ExecutionContextHolder`, which concurrent steps would share. Each deferred call gets its own copy.
-- The generated join works, and results are not lost when a step fails while the group is running (scenario N3).
-- The generator cannot see binding attributes, so the group boundaries come from the `#parallel` hashtag.
+- Cucumber messages keep every step under its own name; the failure is on the step added at the end, as with the soft
+  flush. Parallel steps themselves are reported passed.
+- Results are not lost when a step fails while others are running (scenario N3).
+- The attribute needs nothing from the generator, which cannot see bindings; the hashtag is marked by generated code.
 
-## Open problem
-
-A join step injected **in the middle** of a scenario breaks the Cucumber messages mapping: Reqnroll records it under the
-next step of the feature (N1: *the next step runs* is reported FAILED, though it never ran) and the real step as an extra
-skipped one. At the end of a scenario it is recorded as an additional step, as the soft flush is.
-
-Options: report parallel failures only at the end of the scenario (later steps still run), or keep failing at the group
-boundary and fix the messages file afterwards.
+A join step injected between steps was tried and dropped: Cucumber messages recorded it under the next step of the
+feature, which then showed as failed without having run. Because of that a failed group does not stop the steps after it.
 
 ## Not covered
 

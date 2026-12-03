@@ -49,32 +49,22 @@ namespace Ohirok.Parallel
         }
     }
 
-    // Adjacent #parallel steps are a group. The group is joined before the next step without the marker, or after the
-    // last step. Prototype: scenario steps only, not Background.
+    // The only generated pieces: the mark before a #parallel step (a binding with [ParallelStep] needs none) and one call
+    // after the last step. Waiting between steps is the invoker's. Prototype: scenario steps only, not Background.
     internal sealed class ParallelGeneratorInterceptor : FluentInterceptor
     {
         private const string Marker = "parallel";
 
         public override int Order => 200;
 
-        protected override IReadOnlyList<string> TagPrefixes => [Marker];
+        protected override IReadOnlyList<string> TagPrefixes => [];
 
         protected override void OnScenario(ScenarioBlock scenario)
         {
             var steps = scenario.Steps;
-            var inGroup = false;
-            for (var i = 0; i < steps.Count; i++)
-            {
-                var step = steps[i];
-                var parallel = step.HasHashtag(Marker);
-                if (parallel)
-                    step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {Literal(step.Text)}, {step.Line});");
-                else if (inGroup)
-                    step.InjectBefore("await Ohirok.Parallel.Manager.JoinAsync(testRunner);");
-                inGroup = parallel;
-            }
-            if (inGroup)
-                steps.Last.InjectAfter("await Ohirok.Parallel.Manager.JoinAsync(testRunner);");
+            foreach (var step in steps.Where(s => s.HasHashtag(Marker)))
+                step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {Literal(step.Text)}, {step.Line});");
+            steps.Last.InjectAfter("await Ohirok.Parallel.Manager.ReportAsync(testRunner);");
         }
 
         private static string Literal(string value)

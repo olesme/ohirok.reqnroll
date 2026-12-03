@@ -6,6 +6,10 @@ using Reqnroll.Tracing;
 
 namespace Ohirok.Parallel
 {
+    /// <summary>The step only reads, so it may run concurrently with the other parallel steps next to it.</summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class ParallelStepAttribute : Attribute;
+
     /// <summary>
     /// A snapshot of a parallel step taken when it was queued. <see cref="Current"/> is set while the step's binding
     /// really runs, when Reqnroll's own step context already belongs to another step or to none.
@@ -39,7 +43,24 @@ namespace Ohirok.Parallel
     {
         public (string Text, int Line)? Marker;
         public readonly List<(ParallelStepContext Step, Task Run)> Running = [];
-        public IReadOnlyList<ParallelStepContext> Failed = [];
+        public readonly List<ParallelStepContext> Failed = [];
+
+        /// <summary>Waits for the running steps, writes their results to the output and keeps the failed ones.</summary>
+        public async Task CompleteAsync(ScenarioContext scenario)
+        {
+            if (Running.Count == 0)
+                return;
+
+            await Task.WhenAll(Running.Select(r => r.Run));
+            var output = scenario.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
+            foreach (var (step, _) in Running)
+            {
+                output.WriteLine(Manager.Describe(step));
+                if (step.Error is not null)
+                    Failed.Add(step);
+            }
+            Running.Clear();
+        }
 
         public static ParallelState Of(ScenarioContext scenario)
         {
@@ -60,32 +81,23 @@ namespace Ohirok.Parallel
             => ParallelState.Of(testRunner.ScenarioContext).Marker = (text, line);
 
         /// <summary>
-        /// Waits for the running parallel steps. When one failed and the scenario is still passing, runs a real step that
-        /// fails with them; a scenario that already failed keeps its error and gets the results in its output only.
+        /// Generated after the last step. Waits for what still runs; when a parallel step failed and the scenario is still
+        /// passing, runs a real step that fails with them. A scenario that already failed keeps its error and has the
+        /// results in its output only.
         /// </summary>
-        public static async Task JoinAsync(ITestRunner testRunner)
+        public static async Task ReportAsync(ITestRunner testRunner)
         {
             var scenario = testRunner.ScenarioContext;
-            var state = ParallelState.Of(scenario);
-            state.Marker = null; // a skipped step never consumed it
-            if (state.Running.Count == 0)
+            if (!scenario.TryGetValue<ParallelState>(out var state))
                 return;
 
-            await Task.WhenAll(state.Running.Select(r => r.Run));
-            var steps = state.Running.Select(r => r.Step).ToList();
-            state.Running.Clear();
-
-            var output = scenario.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
-            foreach (var step in steps)
-                output.WriteLine(Describe(step));
-
-            state.Failed = steps.Where(s => s.Error is not null).ToList();
+            state.Marker = null; // a skipped step never consumed it
+            await state.CompleteAsync(scenario);
             if (state.Failed.Count > 0 && scenario.ScenarioExecutionStatus == ScenarioExecutionStatus.OK)
                 await testRunner.AndAsync(JoinStepText, null, null);
         }
-
         internal static string Describe(ParallelStepContext s)
-            => $"[PARALLEL] line {s.Line} '{s.Text}': " + (s.Error is null
+            => $"[PARALLEL] {(s.Line > 0 ? $"line {s.Line} " : "")}'{s.Text}': " + (s.Error is null
                 ? $"passed in {s.Duration.TotalMilliseconds:0} ms"
                 : $"FAILED in {s.Duration.TotalMilliseconds:0} ms: {s.Error.Message}");
     }
@@ -117,16 +129,33 @@ namespace Ohirok.Parallel
     // A chain link around the binding invoker: a marked step definition is started and not awaited.
     internal sealed class ParallelBindingInvoker(IAsyncBindingInvoker inner) : IAsyncBindingInvoker
     {
-        public Task<object> InvokeBindingAsync(IBinding binding, IContextManager contextManager, object[] arguments,
+        public async Task<object> InvokeBindingAsync(IBinding binding, IContextManager contextManager, object[] arguments,
             ITestTracer testTracer, DurationHolder durationHolder)
         {
-            // Hooks go through the same invoker; only a marked step definition is deferred.
-            if (binding is not IStepDefinitionBinding
-                || !contextManager.ScenarioContext.TryGetValue<ParallelState>(out var state)
-                || state.Marker is not { } marker)
-                return inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
+            // Hooks go through the same invoker as steps; only step definitions run in parallel or wait.
+            if (binding is not IStepDefinitionBinding step || contextManager.ScenarioContext is not { } scenario)
+                return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
 
+            var state = ParallelState.Of(scenario);
+            var marker = state.Marker;
             state.Marker = null;
+            if (marker is null && !HasParallelAttribute(binding))
+            {
+                await state.CompleteAsync(scenario);
+                return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
+            }
+
+            var info = contextManager.StepContext.StepInfo;
+            return Queue(state, marker ?? (info.Text, 0), step, contextManager, arguments, testTracer);
+        }
+
+        private static bool HasParallelAttribute(IBinding binding)
+            => binding is IStepDefinitionBinding { Method: Reqnroll.Bindings.Reflection.RuntimeBindingMethod method }
+                && method.MethodInfo.IsDefined(typeof(ParallelStepAttribute), false);
+
+        private object Queue(ParallelState state, (string Text, int Line) marker, IBinding binding,
+            IContextManager contextManager, object[] arguments, ITestTracer testTracer)
+        {
             // The container is not thread-safe: the step class is created here, on the scenario's thread.
             if (!binding.Method.Type.FullName.StartsWith("<", StringComparison.Ordinal))
                 ResolveBindingInstance(binding, contextManager);
@@ -156,7 +185,7 @@ namespace Ohirok.Parallel
                 }
             });
             state.Running.Add((step, run));
-            return Task.FromResult<object>(null!);
+            return null!;
         }
 
         private static ExecutionContextHolder OwnContext(IContextManager contextManager, ParallelStepContext step)

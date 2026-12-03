@@ -30,3 +30,8 @@ Scenario: N3 a step fails while the group is still running
     Then result beta arrives after 99999999999 ms
     #parallel
     Then result gamma arrives after 100 ms
+
+Scenario: N4 steps marked by attribute only
+    Then attribute check slow fails after 200 ms
+    Then attribute check quick fails after 50 ms
+    Then the next step runs

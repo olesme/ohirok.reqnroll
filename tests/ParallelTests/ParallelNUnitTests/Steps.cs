@@ -24,6 +24,13 @@ public sealed class Steps(IReqnrollOutputHelper output)
         output.WriteLine($"{name} arrived (snapshot: {running})");
     }
 
+    [Then("attribute check {word} fails after {int} ms"), ParallelStep]
+    public async Task AttributeFails(string name, int ms)
+    {
+        await Task.Delay(ms);
+        throw new InvalidOperationException($"{name} is wrong");
+    }
+
     [Then("check {word} fails after {int} ms")]
     public async Task Fails(string name, int ms)
     {
