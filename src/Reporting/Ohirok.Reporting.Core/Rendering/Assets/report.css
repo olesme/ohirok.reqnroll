@@ -180,6 +180,11 @@ button, input, select, textarea {
     line-height: 1.2;
 }
 
+.title-wide .report-title {
+    flex: 1 0 100%;
+    max-width: 100%;
+}
+
 .report-title-clickable {
     cursor: pointer;
 }
