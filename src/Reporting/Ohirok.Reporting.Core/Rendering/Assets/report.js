@@ -68,6 +68,18 @@
     function isOtherMatch(m) { return !!m && otherLabelByGroup[m.group] === m.label; }
     var treeEl = document.getElementById('ohirok-report-tree');
     var headerTitleRow = document.getElementById('ohirok-report-header-title-row');
+
+    // A title that would take three lines or more gets the row up to the buttons, with the search under it.
+    // Measured without the class each time, so the decision does not depend on the previous one.
+    function fitHeaderTitle() {
+        var title = headerTitleRow && headerTitleRow.querySelector('.report-title');
+        if (!title) return;
+        headerTitleRow.classList.remove('title-wide');
+        var lines = Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight));
+        headerTitleRow.classList.toggle('title-wide', lines >= 3);
+    }
+    window.addEventListener('resize', fitHeaderTitle);
+    requestAnimationFrame(fitHeaderTitle);
     var headerMetaRow = document.getElementById('ohirok-report-header-meta-row');
     var toolbar = document.getElementById('ohirok-report-toolbar');
 

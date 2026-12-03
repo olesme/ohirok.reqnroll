@@ -180,6 +180,17 @@ button, input, select, textarea {
     line-height: 1.2;
 }
 
+/* The title shares its row with the buttons only; the search takes the row below. */
+.title-wide .report-title {
+    flex: 1 1 0;
+    max-width: none;
+}
+
+#ohirok-report-header-title-row.title-wide #ohirok-report-toolbar {
+    order: 1;
+    flex-basis: 100%;
+}
+
 .report-title-clickable {
     cursor: pointer;
 }
