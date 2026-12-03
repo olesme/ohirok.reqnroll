@@ -75,7 +75,7 @@ namespace Ohirok.Reporting.Combine.Tests
             Assert.That(flaky.Attempts[0].AttemptNumber, Is.EqualTo(1));
             Assert.That(flaky.Attempts[1].AttemptNumber, Is.EqualTo(2), "Rerun's attempt must be renumbered to continue after the base's last attempt, not restart at its own process-local 1.");
             Assert.That(flaky.FinalAttempt!.Status, Is.EqualTo(ReportStatus.Passed));
-            Assert.That(flaky.Status, Is.EqualTo(ReportStatus.PassWithIssues), "A scenario that failed then passed on rerun must escalate via DeriveScenarioStatus's attemptCount>1 rule.");
+            Assert.That(flaky.Status, Is.EqualTo(ReportStatus.PassedWithWarnings), "A scenario that failed then passed on rerun must escalate via DeriveScenarioStatus's attemptCount>1 rule.");
         }
 
         /// <summary>A rerun filtered to the failed tests still describes the other scenarios of their features, with no
@@ -98,7 +98,7 @@ namespace Ohirok.Reporting.Combine.Tests
 
             var flaky = scenarios.Single(s => s.Name == "Flaky");
             Assert.That(flaky.Attempts.Select(a => a.Rerun), Is.EqualTo(new[] { 0, 1 }));
-            Assert.That(flaky.Status, Is.EqualTo(ReportStatus.PassWithIssues));
+            Assert.That(flaky.Status, Is.EqualTo(ReportStatus.PassedWithWarnings));
         }
 
         [Test]

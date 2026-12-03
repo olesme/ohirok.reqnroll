@@ -273,7 +273,7 @@ namespace Ohirok.Reporting.ReqnrollPlugin
             return result;
         }
 
-        /// <summary>PassWithIssues/Skipped/Ambiguous map to their own distinct RunOutcome values (the "W-full"
+        /// <summary>PassedWithWarnings/Skipped/Ambiguous map to their own distinct RunOutcome values (the "W-full"
         /// outcome granularity) rather than folding into Passed/Incomplete as before - see RunOutcome's own doc
         /// comment for why this is safe for every already-persisted history row and for ReportHealthAnalyzer.
         /// Unknown/Undefined/Pending/NotRun remain Incomplete - genuine "never produced a verdict" states with
@@ -283,7 +283,7 @@ namespace Ohirok.Reporting.ReqnrollPlugin
             return status switch
             {
                 ReportStatus.Passed => RunOutcome.Passed,
-                ReportStatus.PassWithIssues => RunOutcome.PassWithIssues,
+                ReportStatus.PassedWithWarnings => RunOutcome.PassedWithWarnings,
                 ReportStatus.Skipped => RunOutcome.Skipped,
                 ReportStatus.Ambiguous => RunOutcome.Ambiguous,
                 ReportStatus.Unknown or ReportStatus.Undefined or ReportStatus.Pending or ReportStatus.NotRun => RunOutcome.Incomplete,

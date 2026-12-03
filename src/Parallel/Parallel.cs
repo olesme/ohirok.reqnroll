@@ -127,6 +127,13 @@ namespace Ohirok.Parallel
         public static void MarkParallel(ITestRunner testRunner, int line)
             => ParallelState.Of(testRunner.ScenarioContext).MarkedLine = line;
 
+        /// <summary>Generated before the first step of a #parallelblock.</summary>
+        public static Task WaitAsync(ITestRunner testRunner)
+        {
+            var scenario = testRunner.ScenarioContext;
+            return scenario.TryGetValue<ParallelState>(out var state) ? state.CompleteAsync(scenario) : Task.CompletedTask;
+        }
+
         /// <summary>
         /// Generated after the last step and before a step marked #flushparallel. Waits for what runs; when a parallel step failed and the scenario is still
         /// passing, runs a real step that fails with them. A scenario that already failed keeps its error and has the

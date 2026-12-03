@@ -105,9 +105,9 @@ Two settings decide how SoftAssert is placed relative to Retry. The defaults are
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
 | --- | --- | --- | --- |
 | Soft failures (default) | failed | failed, on the added step *the soft assertion failures are reported* | failed, with a `SoftAssertUnflushed` issue |
-| Soft failures with a `FlushAction` that only reports | passed | passed; the failures in the output | *pass with issues* (`SoftAssertUnflushed`) |
+| Soft failures with a `FlushAction` that only reports | passed | passed; the failures in the output | *passed with warnings* (`SoftAssertUnflushed`) |
 
-*Pass with issues* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
+*Passed with warnings* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
 
 ## See also
 

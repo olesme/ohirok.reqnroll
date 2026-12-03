@@ -812,7 +812,7 @@ namespace Ohirok.Reporting.Parsing
         /// every step is Skipped/Unknown (never actually ran) reports as a real Skipped/Unknown; otherwise Passed.
         /// A failed hook fails the attempt like a failed step does: a broken cleanup, a failing Before hook (which
         /// leaves every step skipped) or a soft-assertion flush in an After hook must never look green.
-        /// Never PassWithIssues - that escalation is a scenario-level concept, applied by <see cref="DeriveScenarioStatus"/>.
+        /// Never PassedWithWarnings - that escalation is a scenario-level concept, applied by <see cref="DeriveScenarioStatus"/>.
         /// </summary>
         private static ReportStatus DeriveAttemptStatus(List<ReportStep> steps, List<ReportHook> hooks)
         {
@@ -834,7 +834,7 @@ namespace Ohirok.Reporting.Parsing
         /// <summary>
         /// Scenario-level status is never a flat "worst step wins" (that would report a scenario as Skipped just
         /// because one #ignore'd step among otherwise-passing steps sets its own status to Skipped). The final attempt's true-failure/Skipped/Unknown status always passes straight
-        /// through unchanged - a final attempt that Passed escalates to PassWithIssues when it was retried, has an
+        /// through unchanged - a final attempt that Passed escalates to PassedWithWarnings when it was retried, has an
         /// associated <see cref="ReportIssueSummary"/>, or still has some Skipped steps of its own.
         /// </summary>
         internal static ReportStatus DeriveScenarioStatus(ReportAttempt? finalAttempt, int attemptCount, List<ReportIssueSummary> issues)
@@ -845,11 +845,11 @@ namespace Ohirok.Reporting.Parsing
                 return ReportStatus.Failed;
             // A failure the scenario's @xfail / @afail tag expected: the test passed, so the report must not say failed.
             if (finalAttempt.Status != ReportStatus.Passed && issues.Any(i => i.Category == ReportIssueCategory.ExpectedFailure))
-                return ReportStatus.PassWithIssues;
+                return ReportStatus.PassedWithWarnings;
             if (finalAttempt.Status != ReportStatus.Passed) return finalAttempt.Status;
 
             var hasIssue = attemptCount > 1 || issues.Count > 0 || finalAttempt.Steps.Any(s => s.Status == ReportStatus.Skipped);
-            return hasIssue ? ReportStatus.PassWithIssues : ReportStatus.Passed;
+            return hasIssue ? ReportStatus.PassedWithWarnings : ReportStatus.Passed;
         }
     }
 }

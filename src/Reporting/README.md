@@ -114,7 +114,7 @@ The built-in `report-template.html` is the reference for where each token goes. 
 
 - a tree view for features, rules, outlines, examples, retries, and attempts;
 - searchable/filterable report content;
-- pass-with-issues states for retries, expected failures, skipped steps and reported hook failures (see
+- passed-with-warnings states for retries, expected failures, skipped steps and reported hook failures (see
   [Plugin outcomes in other reporters](#plugin-outcomes-in-other-reporters));
 - attachments and embeds for logs, screenshots and custom HTML;
 - built-in theme overrides and template overrides;
@@ -204,7 +204,7 @@ A scenario's status is the one the test runner reports. A failing hook fails the
 passed (a broken cleanup is a red test in NUnit, MSTest, xUnit and TUnit too); the report shows which hook failed.
 Steps a plugin adds to the generated test - for example Catchy's end-of-scenario soft-assertion flush (installed with SoftAssert), shown with the `*`
 keyword - count like any other step. A scenario that passed only after a retry, with a skipped step, or with a
-plugin-reported issue is shown as *pass with issues*. To have failing cleanup hooks reported instead of failing the
+plugin-reported issue is shown as *passed with warnings*. To have failing cleanup hooks reported instead of failing the
 test, use [HookFailure](https://github.com/olesme/ohirok.reqnroll/blob/main/src/HookFailure/README.md) with
 `"result": "report"`. How each plugin's outcomes look here and in other reporters:
 [Plugin outcomes in other reporters](#plugin-outcomes-in-other-reporters).
@@ -228,24 +228,24 @@ run that did not execute (`@ignore`, or excluded) are shown as *Not run*.
 
 ## Plugin outcomes in other reporters
 
-*Pass with issues* and the issues behind it are this report's: the Ohirok plugins write them as markers in the scenario's
+*Passed with warnings* and the issues behind it are this report's: the Ohirok plugins write them as markers in the scenario's
 output, which this report (and any tool built on the SDK's report signals) reads. The test runner and the other
 reporters (Reqnroll's HTML report, the Cucumber Messages file, ReportPortal, Allure) know only Reqnroll's statuses: they
 show such a scenario as plainly passed, with the plugin's notes, at best, as text in the output.
 
 | Plugin, outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
 | --- | --- | --- | --- |
-| [Retry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Retry/README.md): the scenario passed after a retry | passed | every attempt, the earlier ones as retried, the last one passed | *pass with issues* (`RetrySucceeded`), every attempt shown |
-| Retry: a step or block passed after a retry | passed | the step passed; the failed attempts in its output | *pass with issues* (`RetrySucceeded`) |
+| [Retry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Retry/README.md): the scenario passed after a retry | passed | every attempt, the earlier ones as retried, the last one passed | *passed with warnings* (`RetrySucceeded`), every attempt shown |
+| Retry: a step or block passed after a retry | passed | the step passed; the failed attempts in its output | *passed with warnings* (`RetrySucceeded`) |
 | Retry: the time budget ran out | failed | failed | failed, with a `RetryTimedOut` issue |
-| [XFail](https://github.com/olesme/ohirok.reqnroll/blob/main/src/XFail/README.md): a failure that was expected or allowed | passed | the step passed; the caught exception in its output | *pass with issues* (`ExpectedFailure`) |
+| [XFail](https://github.com/olesme/ohirok.reqnroll/blob/main/src/XFail/README.md): a failure that was expected or allowed | passed | the step passed; the caught exception in its output | *passed with warnings* (`ExpectedFailure`) |
 | XFail: an expected failure did not happen | failed | failed (`XFailUnexpectedPassException`) | failed, with an `XFailPassed` issue |
 | [SoftAssert](https://github.com/olesme/ohirok.reqnroll/blob/main/src/SoftAssert/README.md): soft failures (default) | failed | failed, on the added step *the soft assertion failures are reported* | failed, with a `SoftAssertUnflushed` issue |
-| SoftAssert: soft failures with a `FlushAction` that only reports | passed | passed; the failures in the output | *pass with issues* (`SoftAssertUnflushed`) |
-| [Ignore](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Ignore/README.md): a step skipped with `#ignore` | passed | the step passed, or skipped with `markSkippedInReport`; `-> skipped: <reason>` in its output | *pass with issues* (`StepSkipped`) |
+| SoftAssert: soft failures with a `FlushAction` that only reports | passed | passed; the failures in the output | *passed with warnings* (`SoftAssertUnflushed`) |
+| [Ignore](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Ignore/README.md): a step skipped with `#ignore` | passed | the step passed, or skipped with `markSkippedInReport`; `-> skipped: <reason>` in its output | *passed with warnings* (`StepSkipped`) |
 | Ignore: a scenario ignored with an alias | ignored, with the reason | not run | *Not run*, with its tags |
 | [HookFailure](https://github.com/olesme/ohirok.reqnroll/blob/main/src/HookFailure/README.md): cleanup hooks failed (default) | failed, naming every failed hook | failed, on the last hook; the earlier failed hooks as passed steps with their error in the output | failed, with a `HookFailed` issue per failed hook |
-| HookFailure: cleanup hooks failed, `"result": "report"` | passed | passed; the errors in the hooks' output | *pass with issues* (`HookFailed`) |
+| HookFailure: cleanup hooks failed, `"result": "report"` | passed | passed; the errors in the hooks' output | *passed with warnings* (`HookFailed`) |
 
 ## History and health
 
@@ -303,7 +303,7 @@ This is independent of `Ohirok.Reporting.Combine`: `pipelineRunId` keeps the his
 To see a build and its reruns in **one report**, pass the base run's `.ndjson` and each rerun's `.ndjson` to
 `Ohirok.Reporting.Combine` under the same `--name` (oldest first). The rerun attempts are merged into their scenarios
 and labelled *rerun 1*, *rerun 2*, ..., shown next to the first attempts the same way retries are, so a scenario that
-passed only on a rerun reads as such (and counts as *pass with issues*). Results of different test projects or builds are
+passed only on a rerun reads as such (and counts as *passed with warnings*). Results of different test projects or builds are
 combined differently - each with its own `--name`, as separate top-level nodes. Both are described in the
 [Combine README](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/Ohirok.Reporting.Combine/README.md).
 
@@ -401,5 +401,5 @@ The actual implementation is split across the package set:
 - [StepHashtags](https://github.com/olesme/ohirok.reqnroll/blob/main/src/StepHashtags/README.md): step-level metadata shown in the report
 - [XFail](https://github.com/olesme/ohirok.reqnroll/blob/main/src/XFail/README.md): expected-failure semantics
 - [Retry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Retry/README.md): retry-aware report states and scenarios
-- [SoftAssert](https://github.com/olesme/ohirok.reqnroll/blob/main/src/SoftAssert/README.md): soft failures fail the scenario on an added step; with a `FlushAction` that only reports, "pass with issues"
+- [SoftAssert](https://github.com/olesme/ohirok.reqnroll/blob/main/src/SoftAssert/README.md): soft failures fail the scenario on an added step; with a `FlushAction` that only reports, "passed with warnings"
 - [PersistentCleanup](https://github.com/olesme/ohirok.reqnroll/blob/main/src/PersistentCleanup/README.md): durable cleanup model that complements the history model

@@ -9,6 +9,29 @@ Scenario: parallel steps run at the same time
     Then gamma meets 2 others
     Then the next step runs
 
+Scenario: synchronous steps run at the same time
+    #parallel
+    Then alpha blocks until all three run
+    #parallel
+    Then beta blocks until all three run
+    #parallel
+    Then gamma blocks until all three run
+    Then the next step runs
+
+Scenario: a parallel block ends with its Given/When/Then block
+    # The three sources do not depend on each other, load them at once #parallelblock
+    Given alpha meets 2 others
+    And beta meets 2 others
+    And gamma meets 2 others
+    Then this step is not parallel
+
+Scenario: a parallel block ends where it is closed
+    #parallelblock
+    Then alpha meets 1 others
+    And beta meets 1 others
+    # Both sources answered, from here on one step at a time #endparallel
+    And this step is not parallel
+
 @hooked
 Scenario: hooks run around the real invocation
     #parallel

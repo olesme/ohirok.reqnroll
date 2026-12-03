@@ -4,7 +4,7 @@ namespace Ohirok.Reporting.Model
     {
         Unknown,
         Passed,
-        PassWithIssues,
+        PassedWithWarnings,
         Skipped,
         Pending,
         Undefined,

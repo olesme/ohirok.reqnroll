@@ -27,7 +27,7 @@ namespace Ohirok.SoftAssert.Execution
             asserter.Soft.SoftState.OnFlush = [.. asserter.Soft.SoftState.OnFlush, (Func<AggregateAssertionException, Task>)(agg =>
             {
                 // Fires before Catchy decides whether to rethrow the aggregate; whether this ultimately
-                // becomes a "pass with issues" signal (vs. context on an already-failed scenario) is
+                // becomes a "passed with warnings" signal (vs. context on an already-failed scenario) is
                 // derived later by the reporting formatter from the scenario's final outcome, not here.
                 output.ReportIssue(ReportIssueCategory.SoftAssertUnflushed, "Ohirok.SoftAssert", agg.Message, tags: sc.ScenarioInfo.Tags);
 

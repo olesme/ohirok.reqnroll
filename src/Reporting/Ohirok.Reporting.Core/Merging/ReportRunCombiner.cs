@@ -136,7 +136,7 @@ namespace Ohirok.Reporting.Merging
             switch (status)
             {
                 case ReportStatus.Passed: return RunOutcome.Passed;
-                case ReportStatus.PassWithIssues: return RunOutcome.PassWithIssues;
+                case ReportStatus.PassedWithWarnings: return RunOutcome.PassedWithWarnings;
                 case ReportStatus.Skipped: return RunOutcome.Skipped;
                 case ReportStatus.Ambiguous: return RunOutcome.Ambiguous;
                 case ReportStatus.Unknown:

@@ -61,10 +61,10 @@ namespace Ohirok.Reporting.History
         private static bool IsReal(RunOutcome outcome) =>
             outcome != RunOutcome.Incomplete && outcome != RunOutcome.Skipped && outcome != RunOutcome.Ambiguous;
 
-        /// <summary>Pass-like bucket for transition counting - Passed and PassWithIssues both count as "the
-        /// scenario came out green", matching the pre-widening behavior where PassWithIssues didn't exist
+        /// <summary>Pass-like bucket for transition counting - Passed and PassedWithWarnings both count as "the
+        /// scenario came out green", matching the pre-widening behavior where PassedWithWarnings didn't exist
         /// as a distinct value and was folded into Passed.</summary>
         private static bool IsPassLike(RunOutcome outcome) =>
-            outcome == RunOutcome.Passed || outcome == RunOutcome.PassWithIssues;
+            outcome == RunOutcome.Passed || outcome == RunOutcome.PassedWithWarnings;
     }
 }

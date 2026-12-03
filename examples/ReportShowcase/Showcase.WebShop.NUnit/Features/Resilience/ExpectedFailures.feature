@@ -1,8 +1,8 @@
 @resilience
 Feature: Expected and allowed failures, skipped steps
-  A step marked #xfail is expected to fail (a known bug): the scenario passes with issues while the bug is there and
+  A step marked #xfail is expected to fail (a known bug): the scenario passes with warnings while the bug is there and
   turns red the day the step passes, so the fix is noticed. A step marked #afail may fail or pass; when it fails, the
-  scenario also passes with issues. #ignore skips a step. Scenarios with steps that are undefined, ambiguous or
+  scenario also passes with warnings. #ignore skips a step. Scenarios with steps that are undefined, ambiguous or
   pending show up as incomplete. (A description line must not start with "#": Gherkin reads it as a comment.)
 
   @bug:412

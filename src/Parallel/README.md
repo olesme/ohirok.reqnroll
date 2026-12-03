@@ -27,9 +27,36 @@ Then the order is closed
 public async Task AuditAsync() => await _audit.WaitForEntryAsync();
 ```
 
+`#parallelblock` marks a group at once, from the step under it to the end of its Given/When/Then block (And and But
+continue it). Put `#endparallel` where the group has to end earlier; the step under that comment is not part of it.
+
+```gherkin
+# The three sources do not depend on each other, load them at once #parallelblock
+Given the customer is loaded
+And the catalogue is loaded
+And the prices are loaded
+When the customer places an order
+```
+
+The plugin waits for one block before it starts the next. `#retry` and `#retryblock` are not supported on parallel steps.
+
+### Comments that document themselves
+
+A hashtag sits in an ordinary Gherkin comment, so say in the same comment what runs together and why:
+
+```gherkin
+# Neither notification waits for the other #parallelblock
+Then an email is sent to the customer
+And a message is posted to the warehouse
+# Both are out; the order may be closed now #endparallel
+And the order is closed
+```
+
+Put the hashtag last, with a space before it and no punctuation after it: `#parallel.` is a different hashtag.
+
 A parallel step is started and not awaited. Before the next step that is not parallel, the plugin waits for all of them,
-so there is no queue to manage. The step method must be asynchronous to run concurrently: a method that blocks holds the
-scenario until it returns.
+so there is no queue to manage. Asynchronous and synchronous step methods both run concurrently; a synchronous one holds a
+thread-pool thread while it blocks.
 
 ## Failures
 
@@ -41,7 +68,7 @@ To stop on failures earlier:
 
 | | |
 |---|---|
-| `#flushparallel` above a step | reports before that step, only when something failed |
+| `#flushparallel` in a comment | reports at that place in the scenario, only when something failed |
 | `Then the parallel steps are completed` | an explicit step |
 | `ParallelSteps.FlushAsync()` | from step code; inject `ParallelSteps` |
 

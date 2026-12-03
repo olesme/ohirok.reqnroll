@@ -95,7 +95,7 @@
     // normalizeSnapshot() makes the snapshot look like a live scenario node (camelCase keys, string enums) so the
     // regular renderers (renderStep, renderHooksBlock, renderAttachmentsBlock, ...) can be reused unchanged.
     // Already-camelCase input passes through untouched, so fixing the serializer later is harmless.
-    var STATUS_BY_NUMBER = ['Unknown', 'Passed', 'PassWithIssues', 'Skipped', 'Pending', 'Undefined', 'Ambiguous', 'Failed', 'NotRun'];
+    var STATUS_BY_NUMBER = ['Unknown', 'Passed', 'PassedWithWarnings', 'Skipped', 'Pending', 'Undefined', 'Ambiguous', 'Failed', 'NotRun'];
     var ISSUE_CATEGORY_BY_NUMBER = ['RetrySucceeded', 'SoftAssertUnflushed', 'XFailPassed', 'StepSkipped', 'Custom', 'RetryTimedOut', 'ExpectedFailure', 'HookFailed'];
     // Dictionaries keyed by user data (Examples-row parameter names) - their keys must never be re-cased.
     var VERBATIM_KEYS = { argumentValues: true, ArgumentValues: true };
@@ -320,7 +320,7 @@
     var STATUS_ICON_SVG = {
         Passed: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M5 8.2 L7.2 10.4 L11.2 5.8" fill="none" stroke="var(--bg-color)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         Failed: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M5.5 5.5 L10.5 10.5 M10.5 5.5 L5.5 10.5" stroke="var(--bg-color)" stroke-width="1.5" stroke-linecap="round"/></svg>',
-        PassWithIssues: '<svg viewBox="0 0 16 16"><path d="M8 2.2 L14 13 H2 Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><line x1="8" y1="6.6" x2="8" y2="9.4" stroke="var(--bg-color)" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.2" r="0.7" fill="var(--bg-color)"/></svg>',
+        PassedWithWarnings: '<svg viewBox="0 0 16 16"><path d="M8 2.2 L14 13 H2 Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><line x1="8" y1="6.6" x2="8" y2="9.4" stroke="var(--bg-color)" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.2" r="0.7" fill="var(--bg-color)"/></svg>',
         Skipped: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M5.5 5 L8.2 8 L5.5 11" fill="none" stroke="var(--bg-color)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 5 L11.7 8 L9 11" fill="none" stroke="var(--bg-color)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         Pending: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M8 4.5 V8 L10.5 9.8" fill="none" stroke="var(--bg-color)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         Undefined: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="currentColor"/><path d="M6.2 6.3 A1.9 1.7 0 1 1 8.6 8.7 C8.1 9 8 9.3 8 9.9" fill="none" stroke="var(--bg-color)" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="11.6" r="0.65" fill="var(--bg-color)"/></svg>',
@@ -332,7 +332,7 @@
     function statusIcon(status) {
         var icon = el('span', 'status-icon status-' + status);
         icon.innerHTML = STATUS_ICON_SVG[status] || STATUS_ICON_SVG.Unknown;
-        icon.title = status;
+        icon.title = statusLabel(status);
         return icon;
     }
 
@@ -1347,7 +1347,7 @@
     // shows at a glance whether anything under it needs attention - not just its own name. NotRun/Unknown (nothing
     // under this container ever ran) sits at the bottom of the priority order: it still propagates upward when a
     // container's descendants are *all* NotRun/Unknown, but any genuine run outcome (even a plain Passed) wins over it.
-    var AGGREGATE_STATUS_PRIORITY = ['Failed', 'Ambiguous', 'Undefined', 'Pending', 'Skipped', 'PassWithIssues', 'Passed', 'NotRun', 'Unknown'];
+    var AGGREGATE_STATUS_PRIORITY = ['Failed', 'Ambiguous', 'Undefined', 'Pending', 'Skipped', 'PassedWithWarnings', 'Passed', 'NotRun', 'Unknown'];
 
     function worseStatus(a, b) {
         var ia = AGGREGATE_STATUS_PRIORITY.indexOf(a);
@@ -1808,7 +1808,7 @@
         var outcome = run.outcome || (selection.snapshot && selection.snapshot.status) || 'Unknown';
         var outcomeEl = el('span', 'context-banner-outcome');
         outcomeEl.appendChild(statusIcon(outcome));
-        outcomeEl.appendChild(el('span', null, outcome));
+        outcomeEl.appendChild(el('span', null, statusLabel(outcome)));
         text.appendChild(outcomeEl);
         banner.appendChild(text);
         var actions = el('span', 'context-banner-actions');
@@ -2482,7 +2482,7 @@
                     var retried = real && runRetriedToPass(r);
                     var dot = el('span', 'history-matrix-dot' + (real ? '' : ' is-unreal') + (retried ? ' is-retry' : ''));
                     dot.style.setProperty('--dot-color', statusColor(r.outcome));
-                    dot.title = r.outcome + ' — ' + formatRunTimestamp(r.runAt) + (real ? '' : ' (did not really run - not counted)') + (retried ? ' (passed only after a retry)' : '');
+                    dot.title = statusLabel(r.outcome) + ' — ' + formatRunTimestamp(r.runAt) + (real ? '' : ' (did not really run - not counted)') + (retried ? ' (passed only after a retry)' : '');
                     td.appendChild(dot);
                 }
                 tr.appendChild(td);
@@ -2958,7 +2958,7 @@
 
     function refreshRowStatus(row, status) {
         var old = row.querySelector('.tree-status-icon');
-        if (!old || old.title === status) return;
+        if (!old || old.title === statusLabel(status)) return;
         var icon = statusIcon(status);
         icon.classList.add('tree-status-icon');
         old.replaceWith(icon);
@@ -3338,7 +3338,7 @@
         var allPills = [];
 
         STATUS_ORDER.forEach(function (status) {
-            var pill = el('button', 'filter-pill neutral', status);
+            var pill = el('button', 'filter-pill neutral', statusLabel(status));
             pill.type = 'button';
             pill.style.setProperty('--pill-bg', statusColor(status));
             pill.style.setProperty('--pill-fg', '#ffffff');
@@ -3558,14 +3558,19 @@
     }
     // ---------------------------------------------------------------- charts (D7) - live in the detail pane (I3),
     // scoped to whatever node is currently focused.
-    var STATUS_ORDER = ['Passed', 'PassWithIssues', 'Failed', 'Skipped', 'Pending', 'Undefined', 'Ambiguous', 'NotRun', 'Unknown'];
+    var STATUS_ORDER = ['Passed', 'PassedWithWarnings', 'Failed', 'Skipped', 'Pending', 'Undefined', 'Ambiguous', 'NotRun', 'Unknown'];
 
     // recentRuns.outcome is one of these 6 RunOutcome values (the "W-full" outcome granularity widened this from the
-    // original 3 - PassWithIssues/Skipped/Ambiguous now map to their own distinct value instead of folding
+    // original 3 - PassedWithWarnings/Skipped/Ambiguous now map to their own distinct value instead of folding
     // into Passed/Incomplete) - distinct from STATUS_ORDER's 9-value ReportStatus vocabulary, which is what
     // scenario/attempt .status actually is. The two vocabularies deliberately reuse the same string names
     // where they overlap, so statusColor()/statusIcon() work unchanged for either one.
-    var RUN_OUTCOME_ORDER = ['Passed', 'PassWithIssues', 'Failed', 'Skipped', 'Ambiguous', 'Incomplete'];
+    var RUN_OUTCOME_ORDER = ['Passed', 'PassedWithWarnings', 'Failed', 'Skipped', 'Ambiguous', 'Incomplete'];
+
+    // What a reader sees for a status or run outcome name: 'PassedWithWarnings' -> 'Passed with warnings'.
+    function statusLabel(status) {
+        return String(status).replace(/([a-z])([A-Z])/g, function (m, a, b) { return a + ' ' + b.toLowerCase(); });
+    }
 
     function statusColor(status) {
         var suffix = status.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -3590,7 +3595,7 @@
     }
 
     function isPassLikeOutcome(outcome) {
-        return outcome === 'Passed' || outcome === 'PassWithIssues';
+        return outcome === 'Passed' || outcome === 'PassedWithWarnings';
     }
 
     function runKey(r) { return r.runId || r.runAt; }
@@ -3802,7 +3807,7 @@
             var dot = el('span', 'donut-legend-dot');
             dot.style.background = statusColor(status);
             item.appendChild(dot);
-            item.appendChild(document.createTextNode(status + ': ' + count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusLabel(status) + ': ' + count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
             legend.appendChild(item);
         });
         body.appendChild(legend);
@@ -3863,7 +3868,7 @@
 
             var button = el('button', 'scenario-history-mark-button' + (isSelected ? ' is-selected' : ''));
             button.type = 'button';
-            var label = outcome + ' — ' + when;
+            var label = statusLabel(outcome) + ' — ' + when;
             button.title = label;
             button.setAttribute('aria-label', label);
             button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
@@ -4017,7 +4022,7 @@
                 dot.setAttribute('class', 'run-trend-chart-dot');
                 dot.style.fill = statusColor(status);
                 var t = document.createElementNS(svgNS, 'title');
-                t.textContent = status + ': ' + count + ' — ' + formatRunTimestamp(runMeta[k].runAt);
+                t.textContent = statusLabel(status) + ': ' + count + ' — ' + formatRunTimestamp(runMeta[k].runAt);
                 dot.appendChild(t);
                 svg.appendChild(dot);
             });
@@ -4025,7 +4030,7 @@
             var legendDot = el('span', 'donut-legend-dot');
             legendDot.style.background = statusColor(status);
             item.appendChild(legendDot);
-            item.appendChild(document.createTextNode(status));
+            item.appendChild(document.createTextNode(statusLabel(status)));
             legend.appendChild(item);
         });
         wrap.appendChild(svg);

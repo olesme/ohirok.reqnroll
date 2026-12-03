@@ -19,6 +19,19 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
         await _everyoneArrived.Task.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
+    // Synchronous on purpose: each blocks its thread until the others are running too.
+    private readonly CountdownEvent _blocking = new(3);
+
+    [Then("{word} blocks until all three run")]
+    public void Blocks(string name)
+    {
+        _blocking.Signal();
+        _blocking.Wait(TimeSpan.FromSeconds(10)).ShouldBeTrue($"{name} ran alone");
+    }
+
+    [StepDefinition("this step is not parallel")]
+    public void NotParallel() => ParallelStepContext.Current.ShouldBeNull();
+
     [StepDefinition("result {word} arrives after {int} ms")]
     public async Task Arrives(string name, int ms)
     {

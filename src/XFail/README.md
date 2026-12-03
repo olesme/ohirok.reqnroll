@@ -39,7 +39,7 @@ Scenario: Known bug in validation
     Then the error is logged
 ```
 
-If the step throws a matching exception, the exception is caught, the step is reported as **passed**, the scenario continues, and an `ExpectedFailure` issue makes the report show the scenario as *pass with issues*: a failure that was expected or allowed is acceptable, not fine (the caught exception is shown in the step output, see [Output](#output)). If the step passes, the step fails with `XFailUnexpectedPassException` (and an `XFailPassed` issue is added to the report). If it throws an exception that does not match, the test fails with `XFailWrongException` (the original exception is attached as the inner exception).
+If the step throws a matching exception, the exception is caught, the step is reported as **passed**, the scenario continues, and an `ExpectedFailure` issue makes the report show the scenario as *passed with warnings*: a failure that was expected or allowed is acceptable, not fine (the caught exception is shown in the step output, see [Output](#output)). If the step passes, the step fails with `XFailUnexpectedPassException` (and an `XFailPassed` issue is added to the report). If it throws an exception that does not match, the test fails with `XFailWrongException` (the original exception is attached as the inner exception).
 
 ### `#afail`: the step may fail or pass
 
@@ -111,7 +111,7 @@ Scenario: Soft failures are reported at the end of the scenario
 
 | Outcome of the test method | `@xfail` | `@afail` |
 | --- | --- | --- |
-| Fails with a matching exception | passes - *pass with issues* in the report | passes - *pass with issues* in the report |
+| Fails with a matching exception | passes - *passed with warnings* in the report | passes - *passed with warnings* in the report |
 | Passes | fails (`XFailUnexpectedPassException`) | passes |
 | Fails with another exception | fails (`XFailWrongException`) | fails (`XFailWrongException`) |
 
@@ -234,11 +234,11 @@ XFailOptions.ExceptionFactory = new MyExceptionFactory();
 
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
 | --- | --- | --- | --- |
-| A failure that was expected or allowed | passed | the step passed; the caught exception in its output | *pass with issues* (`ExpectedFailure`) |
+| A failure that was expected or allowed | passed | the step passed; the caught exception in its output | *passed with warnings* (`ExpectedFailure`) |
 | An expected failure did not happen | failed | failed (`XFailUnexpectedPassException`) | failed, with an `XFailPassed` issue |
 | A failure that does not match | failed | failed (`XFailWrongException`) | failed |
 
-*Pass with issues* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
+*Passed with warnings* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
 
 ## See also
 

@@ -125,10 +125,10 @@ A hook that is not run writes `-> skipped: an earlier [AfterScenario] hook faile
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) |
 | --- | --- | --- | --- |
 | Hooks failed, `result: fail` (default) | failed, with the `AggregateException` | failed; the failure is on the last hook (usually the SDK's output flush) and names every failed hook; the earlier failed hooks are passed steps with their error in their output | failed; each failed hook as a `HookFailed` issue |
-| Hooks failed, `result: report` | passed | passed; the errors only in the hooks' output | *pass with issues* (`HookFailed`) |
+| Hooks failed, `result: report` | passed | passed; the errors only in the hooks' output | *passed with warnings* (`HookFailed`) |
 | A hook skipped after a failure | as above | a passed hook step, `-> skipped: ...` in its output | as above |
 
-*Pass with issues* is a status of the Ohirok report and of tools built on the SDK's report signals. Other reporters know
+*Passed with warnings* is a status of the Ohirok report and of tools built on the SDK's report signals. Other reporters know
 only Reqnroll's statuses, so with `result: report` they show the scenario as plainly passed. The earlier failed hooks
 look passed in them for a technical reason: Reqnroll records a hook as failed only when its exception reaches
 Reqnroll, and keeping it from Reqnroll is what lets the next hook run.

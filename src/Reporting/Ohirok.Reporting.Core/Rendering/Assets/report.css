@@ -1,6 +1,6 @@
 :root {
     --color-passed: #2e7d32;
-    --color-pass-with-issues: #ff8f00;
+    --color-passed-with-warnings: #ff8f00;
     --color-failed: #c62828;
     --color-skipped: #757575;
     --color-pending: #b28900;
@@ -45,7 +45,7 @@
 
 [data-theme="dark"] {
     --color-passed: #66bb6a;
-    --color-pass-with-issues: #ffb74d;
+    --color-passed-with-warnings: #ffb74d;
     --color-failed: #ef5350;
     --color-skipped: #9e9e9e;
     --color-pending: #fff176;
@@ -700,8 +700,8 @@ details[open] > summary::before {
         color: var(--color-passed);
     }
 
-    .status-icon.status-PassWithIssues {
-        color: var(--color-pass-with-issues);
+    .status-icon.status-PassedWithWarnings {
+        color: var(--color-passed-with-warnings);
     }
 
     .status-icon.status-Failed {
@@ -979,7 +979,7 @@ details[open] > summary::before {
 
 .issue-item {
     padding: 0.05rem 0.35rem;
-    border-left: 3px solid var(--color-pass-with-issues);
+    border-left: 3px solid var(--color-passed-with-warnings);
     font-size: 0.8rem;
     color: var(--muted-text-color);
 }
@@ -989,7 +989,7 @@ details[open] > summary::before {
     margin-right: 0.35rem;
     text-transform: uppercase;
     font-size: 0.7rem;
-    color: var(--color-pass-with-issues);
+    color: var(--color-passed-with-warnings);
 }
 
 .issue-severity {

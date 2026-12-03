@@ -1,7 +1,7 @@
 namespace Ohirok.PluginChains.Common.Reporting
 {
     /// <summary>
-    /// Why a scenario that otherwise passed still deserves a "Pass With Issues" signal in a future reporting formatter.
+    /// Why a scenario that otherwise passed still deserves a "Passed with warnings" signal in a future reporting formatter.
     /// </summary>
     public enum ReportIssueCategory
     {

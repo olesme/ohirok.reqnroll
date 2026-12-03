@@ -317,11 +317,11 @@ All settings are optional; omitted ones use the defaults below. Settings are rea
 
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
 | --- | --- | --- | --- |
-| The scenario passed after a retry | passed | every attempt, the earlier ones as retried, the last one passed | *pass with issues* (`RetrySucceeded`), every attempt shown |
-| A step or block passed after a retry | passed | the step passed; the failed attempts in its output | *pass with issues* (`RetrySucceeded`) |
+| The scenario passed after a retry | passed | every attempt, the earlier ones as retried, the last one passed | *passed with warnings* (`RetrySucceeded`), every attempt shown |
+| A step or block passed after a retry | passed | the step passed; the failed attempts in its output | *passed with warnings* (`RetrySucceeded`) |
 | The time budget ran out | failed | failed | failed, with a `RetryTimedOut` issue |
 
-*Pass with issues* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
+*Passed with warnings* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
 
 ## See also
 

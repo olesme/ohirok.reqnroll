@@ -103,7 +103,7 @@ A step with `#ignore`, or with a configured hashtag alias, is not executed, and 
 The skipped step is traced as skipped, a `StepSkipped` event is published, `-> skipped: <reason>` is written to the step
 output (`#ignore`, or the alias's reason) and a `StepSkipped` issue goes to the report. The comment next to the hashtag
 explains it to the reader. A test runner cannot skip a single step, so the test itself passes (the Ohirok report shows it
-as *pass with issues*).
+as *passed with warnings*).
 
 ### Your own skip logic
 
@@ -151,10 +151,10 @@ The common alternative is to comment the step out. Comments in Gherkin exist to 
 
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
 | --- | --- | --- | --- |
-| A step skipped with `#ignore` or an alias | passed | the step passed, or skipped with `markSkippedInReport`; `-> skipped: <reason>` in its output | *pass with issues* (`StepSkipped`) |
+| A step skipped with `#ignore` or an alias | passed | the step passed, or skipped with `markSkippedInReport`; `-> skipped: <reason>` in its output | *passed with warnings* (`StepSkipped`) |
 | A scenario ignored with an alias | ignored, with the reason | not run | *Not run*, with its tags |
 
-*Pass with issues* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
+*Passed with warnings* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).
 
 ## See also
 

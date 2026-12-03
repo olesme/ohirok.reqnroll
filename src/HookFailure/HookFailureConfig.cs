@@ -13,7 +13,7 @@ namespace Ohirok.HookFailure
         public string AfterFailure { get; set; } = "continue";
 
         /// <summary><c>fail</c>: the test fails with the hooks' errors, as in Reqnroll; <c>report</c>: it does not, and the
-        /// failures are reported as issues (the Ohirok report shows a passed scenario as passed with issues).</summary>
+        /// failures are reported as issues (the Ohirok report shows a passed scenario as passed with warnings).</summary>
         [JsonPropertyName("result")]
         public string Result { get; set; } = "fail";
     }

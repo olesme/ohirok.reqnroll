@@ -8,6 +8,7 @@ using Reqnroll.Bindings;
 using Reqnroll.Events;
 using Reqnroll.Generator.Plugins;
 using Reqnroll.Infrastructure;
+using Reqnroll.Parser;
 using Reqnroll.Plugins;
 using Reqnroll.UnitTestProvider;
 
@@ -60,6 +61,8 @@ namespace Ohirok.Parallel
     {
         private const string Marker = "parallel";
         private const string FlushMarker = "flushparallel";
+        private const string BlockMarker = "parallelblock";
+        private const string BlockEndMarker = "endparallel";
 
         public override int Order => 200;
 
@@ -67,7 +70,7 @@ namespace Ohirok.Parallel
 
         private const string Report = "await Ohirok.Parallel.Manager.ReportAsync(testRunner);";
 
-        protected override void OnScenario(ScenarioBlock scenario)
+        protected override void OnScenario(Ohirok.GenerationInterceptor.Fluent.ScenarioBlock scenario)
         {
             Mark(scenario.Steps);
             if (scenario.Steps.Count > 0)
@@ -83,12 +86,30 @@ namespace Ohirok.Parallel
             // Like every step hashtag, #flushparallel belongs to the step under it: the report comes before that step.
             foreach (var step in steps.Where(s => s.HasHashtag(FlushMarker)))
                 step.InjectBefore(Report);
-            // Retry keeps one retry state per scenario, so retries running at once would share it.
-            foreach (var step in steps.Where(s => s.HasHashtag(Marker) && s.HasHashtagStartingWith("retry")))
-                throw new InvalidOperationException(
-                    $"Line {step.Line}: #parallel and #retry on one step are not supported. Poll or retry inside the step definition instead.");
-            foreach (var step in steps.Where(s => s.HasHashtag(Marker)))
+            // A block runs from the step under #parallelblock to the end of its Given/When/Then block (And and But keep
+            // it). #endparallel closes it earlier: like every closing hashtag, after the step above it.
+            Reqnroll.Parser.ScenarioBlock? open = null;
+            foreach (var step in steps.Where(_ => true))
+            {
+                var keywordBlock = ((ReqnrollStep)step.Step).ScenarioBlock;
+                if (step.HasHashtag(BlockEndMarker) || keywordBlock != open)
+                    open = null;
+                if (step.HasHashtag(BlockMarker))
+                {
+                    open = keywordBlock;
+                    // Two blocks next to each other do not run as one.
+                    step.InjectBefore("await Ohirok.Parallel.Manager.WaitAsync(testRunner);");
+                }
+
+                if (open is null && !step.HasHashtag(Marker))
+                    continue;
+
+                // Retry keeps one retry state per scenario, so retries running at once would share it.
+                if (step.HasHashtagStartingWith("retry"))
+                    throw new InvalidOperationException(
+                        $"Line {step.Line}: #retry on a parallel step is not supported. Poll or retry inside the step definition instead.");
                 step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {step.Line});", order: 1);
+            }
         }
     }
 }

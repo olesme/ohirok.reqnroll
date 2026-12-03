@@ -41,7 +41,7 @@ namespace Ohirok.XFail.ReqnrollPlugin
                 if (MatchesByPatterns(real, expectedExceptions))
                 {
                     // A failure that was expected or allowed is acceptable, not fine: the report shows the scenario as
-                    // "pass with issues", the same as for a scenario-level @xfail / @afail.
+                    // "passed with warnings", the same as for a scenario-level @xfail / @afail.
                     sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().ReportIssue(
                         ReportIssueCategory.ExpectedFailure, "Ohirok.XFail",
                         $"{(mode == FailType.XFail ? "Expected" : "Allowed")} failure: {real.GetType().Name}: {real.Message}",

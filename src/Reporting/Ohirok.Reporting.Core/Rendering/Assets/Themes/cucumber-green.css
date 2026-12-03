@@ -16,7 +16,7 @@
 
 :root {
   --color-passed: #2fa83e;
-  --color-pass-with-issues: #f2a30f;
+  --color-passed-with-warnings: #f2a30f;
   --color-failed: #c22924;
   --color-skipped: #72909c;
   --color-pending: #a9bb1f;
@@ -46,7 +46,7 @@
 
 [data-theme="dark"] {
   --color-passed: #6fe07a;
-  --color-pass-with-issues: #ffd54f;
+  --color-passed-with-warnings: #ffd54f;
   --color-failed: #f2897f;
   --color-skipped: #90a4ae;
   --color-pending: #e9f24f;
