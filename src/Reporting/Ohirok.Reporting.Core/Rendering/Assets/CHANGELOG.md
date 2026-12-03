@@ -12,6 +12,16 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-03 — Background sections, scenario context, quiet hooks
+
+- Payload: `steps[].background` is `"feature"` or `"rule"` for a step run from that Background.
+- `report.js`: a scenario with such steps shows them in sections (`renderScenarioSteps`, new `.step-section*` styles), and
+  a line above the title names its feature, rule, outline and examples row (`renderScenarioContext`, `.scenario-context`).
+  `renderAttempt` and `renderHistoricalScenarioSnapshot` take the scenario's tree node.
+- `report.js`: hook blocks count their hooks and those with output; quiet hooks (passed, nothing left behind) are held
+  back behind *show all* when others have something to show and none failed (`isInformativeHook`, `.hook-quiet`,
+  `.hold-quiet`, `.hooks-show-all`, `.hook-position`). A step's hooks badge says when they left output (`has-output`).
+
 ## 2026-11-29 — failed hooks shown open; feature and test-run hooks
 
 - `report.js`: `renderHooksBlock` opens the *Before hooks* / *After hooks* block when a hook in it failed, so the reason a

@@ -5,6 +5,9 @@ namespace Ohirok.Reporting.Model
         public string Keyword { get; set; } = "";
         public string Text { get; set; } = "";
         public ReportStatus Status { get; set; } = ReportStatus.Unknown;
+
+        /// <summary>"feature" or "rule" when the step is run from that Background; null for the scenario's own step.</summary>
+        public string? Background { get; set; }
         public double DurationMs { get; set; }
         public string? ErrorMessage { get; set; }
 

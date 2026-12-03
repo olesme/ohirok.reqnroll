@@ -222,6 +222,11 @@ a failed `[AfterFeature]` or `[AfterTestRun]` leaves the tests passed (the runne
 scenarios stay passed. Reqnroll reports feature hooks as test-run hooks; the report tells them apart by when they ran, and
 an untagged After hook in a run of a single feature, which could be either, is labelled *AfterFeature or AfterTestRun*.
 
+Steps run from a `Background` are shown in their own *Feature background* and *Rule background* sections, with the
+keywords as written, and a line above the scenario's name tells its feature, rule, outline and examples row. A block of
+hooks says how many ran and how many left output; when some did, the quiet ones wait behind *show all*, and each keeps
+its number in the run order. A block with a failed hook shows all of them.
+
 Steps that did not run keep their place in the scenario with their own status: the steps after a failure as
 *skipped*, a step without a binding as *undefined*, one that threw `PendingStepException` as *pending*. Scenarios of the
 run that did not execute (`@ignore`, or excluded) are shown as *Not run*.

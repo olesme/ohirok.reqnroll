@@ -1137,9 +1137,11 @@
         var count = before.length + after.length;
         if (count === 0) return null;
 
-        var anyIssue = before.concat(after).some(function (h) { return h.errorMessage; });
-        var hookLabel = count + (count === 1 ? ' hook' : ' hooks');
-        var badge = el('button', 'step-hooks-badge' + (anyIssue ? ' has-issue' : ''), hookLabel);
+        var all = before.concat(after);
+        var anyIssue = all.some(function (h) { return h.errorMessage; });
+        var anyOutput = all.some(isInformativeHook);
+        var hookLabel = count + (count === 1 ? ' hook' : ' hooks') + (anyOutput && !anyIssue ? ' · output' : '');
+        var badge = el('button', 'step-hooks-badge' + (anyIssue ? ' has-issue' : anyOutput ? ' has-output' : ''), hookLabel);
         badge.type = 'button';
         badge.title = hookLabel;
 
@@ -1235,8 +1237,88 @@
         container.appendChild(details);
     }
 
-    function renderHook(list, hook) {
+    // A hook worth looking at: it did not simply pass, or it left something behind. The others are "quiet".
+    function isInformativeHook(h) {
+        return !!(h.errorMessage || (h.attachments && h.attachments.length) || (h.status !== 'Passed' && h.status !== 'Skipped'));
+    }
+
+    // The feature, rule, outline and examples a scenario tree node sits in.
+    function scenarioContext(node) {
+        var context = {};
+        for (var n = node; n; n = n.parent) {
+            if (n.kind === 'feature' || n.kind === 'rule' || n.kind === 'scenarioOutline' || n.kind === 'exampleSet') context[n.kind] = n;
+        }
+        return context;
+    }
+
+    function renderScenarioContext(container, scenario, node) {
+        var context = scenarioContext(node);
+        var parts = [['feature', 'Feature'], ['rule', 'Rule'], ['scenarioOutline', 'Scenario Outline'], ['exampleSet', 'Examples']]
+            .filter(function (p) { return context[p[0]]; });
+        if (!parts.length) return;
+        var line = el('div', 'scenario-context');
+        parts.forEach(function (p, i) {
+            var target = context[p[0]];
+            if (i) line.appendChild(el('span', 'breadcrumb-sep', '›'));
+            var name = target.data.name || '';
+            if (p[0] === 'exampleSet') {
+                var rows = target.data.scenarios || [];
+                var row = rows.indexOf(scenario) + 1;
+                if (row) name += (name ? ', ' : '') + 'row ' + row + ' of ' + rows.length;
+            }
+            line.appendChild(el('span', 'scenario-context-kind', p[1] + ':'));
+            var link = el('a', 'breadcrumb-link', name);
+            link.href = '#';
+            link.addEventListener('click', function (e) { e.preventDefault(); focusNode(target); });
+            line.appendChild(link);
+        });
+        container.appendChild(line);
+    }
+
+    // Steps run from a Background are grouped under its name, apart from the scenario's own steps; keywords stay as
+    // written. Without a Background there is one plain list.
+    function renderScenarioSteps(container, steps, node) {
+        steps = steps || [];
+        if (!steps.some(function (s) { return s.background; })) {
+            var plain = el('ul', 'step-list');
+            steps.forEach(function (s) { renderStep(plain, s); });
+            container.appendChild(plain);
+            return;
+        }
+
+        var context = scenarioContext(node);
+        var groups = [];
+        steps.forEach(function (s) {
+            var origin = s.background || '';
+            var last = groups[groups.length - 1];
+            if (!last || last.origin !== origin) groups.push(last = { origin: origin, steps: [] });
+            last.steps.push(s);
+        });
+
+        groups.forEach(function (group) {
+            var details = document.createElement('details');
+            details.className = 'step-section' + (group.origin ? ' step-section-background' : '');
+            details.open = true;
+            var summary = el('summary', 'step-section-summary');
+            var title = group.origin === 'feature' ? 'Feature background'
+                : group.origin === 'rule' ? 'Rule background'
+                : context.scenarioOutline ? 'Example' : 'Scenario';
+            summary.appendChild(el('span', 'step-section-title', title));
+            var owner = group.origin && context[group.origin] ? context[group.origin].data : null;
+            if (owner && owner.backgroundName) summary.appendChild(el('span', 'background-name', owner.backgroundName));
+            if (group.steps.some(function (s) { return s.status === 'Failed'; })) summary.appendChild(statusIcon('Failed'));
+            details.appendChild(summary);
+            if (owner) renderDescription(details, owner.backgroundDescription);
+            var list = el('ul', 'step-list');
+            group.steps.forEach(function (s) { renderStep(list, s); });
+            details.appendChild(list);
+            container.appendChild(details);
+        });
+    }
+
+    function renderHook(list, hook, position) {
         var li = el('li', 'hook-item hook-status-' + hook.status);
+        if (position) li.appendChild(el('span', 'hook-position', position));
         li.appendChild(statusIcon(hook.status));
         li.appendChild(el('span', 'hook-type', hook.type));
         if (hook.sourceReference) li.appendChild(el('span', 'hook-source', hook.sourceReference));
@@ -1262,11 +1344,35 @@
         // A failed hook is why the scenario failed (a broken cleanup, a failing BeforeFeature hook that kept every step
         // from running): show it open instead of behind a fold.
         if (hooks.some(function (h) { return h.status === 'Failed'; })) details.open = true;
-        var summary = el('summary', 'hooks-block-summary', label || 'Hooks');
+        var failed = hooks.filter(function (h) { return h.status === 'Failed'; }).length;
+        var informative = hooks.filter(isInformativeHook).length;
+        var withOutput = hooks.filter(function (h) { return h.status !== 'Failed' && isInformativeHook(h); }).length;
+        // The summary says whether opening is worth it.
+        var summary = el('summary', 'hooks-block-summary', (label || 'Hooks') + ' · ' + hooks.length);
+        if (failed) summary.appendChild(el('span', 'hooks-count-failed', failed + ' failed'));
+        if (withOutput) summary.appendChild(el('span', 'hooks-count-output', withOutput + ' with output'));
         details.appendChild(summary);
-        var list = el('ul', 'hook-list');
-        hooks.forEach(function (h) { renderHook(list, h); });
+
+        // Quiet hooks are held back only when there is something else to show, and never next to a failure, where
+        // what ran before and after matters. Each row keeps its place in the run order.
+        var holdQuiet = !failed && informative > 0 && informative < hooks.length;
+        var list = el('ul', 'hook-list' + (holdQuiet ? ' hold-quiet' : ''));
+        hooks.forEach(function (h, i) {
+            var quiet = !isInformativeHook(h);
+            var first = list.childNodes.length;
+            renderHook(list, h, informative > 0 && hooks.length > 1 ? (i + 1) + ' of ' + hooks.length : null);
+            if (quiet) list.childNodes[first].classList.add('hook-quiet');
+        });
         details.appendChild(list);
+        if (holdQuiet) {
+            var toggle = el('button', 'hooks-show-all', 'show all ' + hooks.length);
+            toggle.type = 'button';
+            toggle.addEventListener('click', function () {
+                var held = list.classList.toggle('hold-quiet');
+                toggle.textContent = held ? 'show all ' + hooks.length : 'hide quiet';
+            });
+            details.appendChild(toggle);
+        }
         container.appendChild(details);
     }
 
@@ -1320,7 +1426,7 @@
         container.appendChild(wrap);
     }
 
-    function renderAttempt(container, attempt, defaultOpen) {
+    function renderAttempt(container, attempt, defaultOpen, node) {
         var details = document.createElement('details');
         details.id = 'attempt-block-' + attempt.attemptNumber;
         details.open = !!defaultOpen;
@@ -1333,9 +1439,7 @@
         var attemptHookPhases = splitHooksByPhase(attempt.hooks);
         renderHooksBlock(details, attemptHookPhases.before, 'Before hooks');
 
-        var steps = el('ul', 'step-list');
-        (attempt.steps || []).forEach(function (s) { renderStep(steps, s); });
-        details.appendChild(steps);
+        renderScenarioSteps(details, attempt.steps, node);
         renderAttachmentsBlock(details, attempt.attachments);
         renderHooksBlock(details, attemptHookPhases.after, 'After hooks');
 
@@ -1768,7 +1872,7 @@
 
     // Historical rendering reuses the live renderers on a normalized snapshot (see normalizeSnapshot above), so a
     // past run looks exactly like the current one: arguments, comment, description, issues, hooks, steps, attachments.
-    function renderHistoricalScenarioSnapshot(container, snapshot) {
+    function renderHistoricalScenarioSnapshot(container, snapshot, node) {
         if (!snapshot) {
             container.appendChild(el('div', 'detail-empty', 'Historical data for this run is unavailable or malformed.'));
             return;
@@ -1781,9 +1885,7 @@
         var phases = splitHooksByPhase(snapshot.hooks || []);
         renderHooksBlock(container, phases.before, 'Before hooks');
 
-        var steps = el('ul', 'step-list');
-        (snapshot.steps || []).forEach(function (s) { renderStep(steps, s); });
-        container.appendChild(steps);
+        renderScenarioSteps(container, snapshot.steps, node);
 
         var stepHasError = (snapshot.steps || []).some(function (s) { return s.errorMessage; });
         if (!stepHasError) renderErrorBlock(container, 'step-error', snapshot.errorMessage, snapshot.stackTrace);
@@ -1846,6 +1948,8 @@
             header.appendChild(tagsRow);
         }
 
+        renderScenarioContext(header, scenario, node);
+
         var titleRow = el('div', 'detail-header-title-row');
         titleRow.appendChild(statusIcon(viewing ? ((viewing.snapshot && viewing.snapshot.status) || 'Unknown') : scenario.status));
         var titleSpan = el('span', 'scenario-name detail-title');
@@ -1861,7 +1965,7 @@
         container.appendChild(header);
 
         if (viewing) {
-            renderHistoricalScenarioSnapshot(container, viewing.snapshot || historicalSnapshotForRunSummary(viewing.runSummary));
+            renderHistoricalScenarioSnapshot(container, viewing.snapshot || historicalSnapshotForRunSummary(viewing.runSummary), node);
             return;
         }
 
@@ -1873,14 +1977,12 @@
         var attempts = scenario.attempts || [];
         if (attempts.length > 1) {
             renderRetrySummary(container, attempts);
-            attempts.forEach(function (a, idx) { renderAttempt(container, a, idx === attempts.length - 1); });
+            attempts.forEach(function (a, idx) { renderAttempt(container, a, idx === attempts.length - 1, node); });
         } else {
             var scenarioHookPhases = splitHooksByPhase(scenario.hooks);
             renderHooksBlock(container, scenarioHookPhases.before, 'Before hooks');
 
-            var steps = el('ul', 'step-list');
-            (scenario.steps || []).forEach(function (s) { renderStep(steps, s); });
-            container.appendChild(steps);
+            renderScenarioSteps(container, scenario.steps, node);
             renderAttachmentsBlock(container, scenario.attachments, null, scenario.comment);
             renderHooksBlock(container, scenarioHookPhases.after, 'After hooks');
         }
@@ -1899,7 +2001,8 @@
         titleSpan.appendChild(document.createTextNode(' ' + scenario.name));
         header.appendChild(titleSpan);
         container.appendChild(header);
-        renderAttempt(container, attempt, true);
+        renderScenarioContext(header, scenario, node.parent);
+        renderAttempt(container, attempt, true, node);
     }
 
     function childDetailLabel(node) {

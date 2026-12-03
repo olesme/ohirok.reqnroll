@@ -243,6 +243,7 @@ namespace Ohirok.Reporting.Rendering
             WriteProp(sb, "errorMessage", step.ErrorMessage);
             WriteProp(sb, "stackTrace", step.StackTrace);
             WriteProp(sb, "pattern", step.Pattern);
+            WriteProp(sb, "background", step.Background);
             WriteProp(sb, "comment", step.Comment);
             WriteStringArrayProp(sb, "hashtags", step.Hashtags);
             WriteArrayProp(sb, "attachments", step.Attachments, WriteAttachment);
