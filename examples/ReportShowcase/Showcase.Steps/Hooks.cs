@@ -1,4 +1,4 @@
-using Ohirok.PluginChains.Common.Reporting;
+﻿using Ohirok.PluginChains.Common.Reporting;
 using Ohirok.Retry.Attributes;
 using Ohirok.Retry.Core;
 using Reqnroll;
@@ -11,6 +11,38 @@ public sealed class Hooks(ScenarioContext scenario, IReqnrollOutputHelper output
 {
     [BeforeScenario(Order = 0)]
     public void Environment() => output.WriteLine($"Running against build {ShowcaseBuild.Number} of tea-shop.example");
+
+    // Several hooks around each scenario of one feature, most of them leaving nothing behind: the report names how
+    // many ran and shows the ones worth reading, each at its place in the run order.
+    [BeforeScenario("gherkin", Order = 10)]
+    public void OpenSession() { }
+
+    [BeforeScenario("gherkin", Order = 20)]
+    public void SeedCatalogue() { }
+
+    [AfterScenario("gherkin", Order = 10)]
+    public void CloseSession() { }
+
+    [AfterScenario("gherkin", Order = 20)]
+    public void ClearCart() { }
+
+    [AfterScenario("gherkin", Order = 30)]
+    public void ReleaseStock() { }
+
+    [AfterScenario("gherkin", Order = 40)]
+    public void DumpAuditLog() => output.WriteLine("Audit log: 3 entries written for this scenario");
+
+    [AfterScenario("gherkin", Order = 50)]
+    public void ResetClock() { }
+
+    [AfterScenario("gherkin", Order = 60)]
+    public void ReturnToPool() { }
+
+    [BeforeStep("gherkin")]
+    public void StartStepTimer() { }
+
+    [AfterStep("outline")]
+    public void TraceStep() => output.WriteLine($"Step finished: {scenario.StepContext.StepInfo.Text}");
 
     /// <summary>A teardown that fails: the report shows the failing After hook on a scenario whose steps all passed.</summary>
     [AfterScenario("teardown-bug")]

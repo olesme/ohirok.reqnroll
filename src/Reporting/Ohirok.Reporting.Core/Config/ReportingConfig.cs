@@ -1,4 +1,6 @@
 using Ohirok.PluginChains.Common;
+using Ohirok.Reporting.Model;
+using System.Linq;
 
 namespace Ohirok.Reporting.Config
 {
@@ -18,5 +20,14 @@ namespace Ohirok.Reporting.Config
         public static string Locale => string.IsNullOrWhiteSpace(Section.Locale) ? "en-GB" : Section.Locale!.Trim();
         // Callouts are one-line messages: folded, their summary line would repeat the whole text anyway.
         public static IReadOnlyList<string> ExpandAttachments => Section.ExpandAttachments ?? ["info", "warning", "error"];
+
+        public static IReadOnlyList<ReportStatus> ExcludeFromStatistics =>
+            Section.ExcludeFromStatistics?.Select(ParseStatus).ToList() ?? [ReportStatus.NotRun];
+
+        private static ReportStatus ParseStatus(string name) =>
+            System.Enum.TryParse<ReportStatus>(name?.Trim(), ignoreCase: true, out var status) && System.Enum.IsDefined(typeof(ReportStatus), status)
+                ? status
+                : throw new System.InvalidOperationException(
+                    $"reporting.excludeFromStatistics: unknown status '{name}'. Statuses: {string.Join(", ", System.Enum.GetNames(typeof(ReportStatus)))}.");
     }
 }

@@ -77,6 +77,7 @@ The look and content of the report are configured in the `reporting` section of 
 | `timeFormat` | `24h` | `24h` or `12h`. Applies to every date and time in the report (generation time, run start and finish, history entries), so they never mix clock styles. |
 | `locale` | `en-GB` | BCP 47 locale for month and day names and date order, e.g. `en-US` or `uk-UA`. The clock style still follows `timeFormat`. |
 | `expandAttachments` | `["info", "warning", "error"]` | Attachment kinds shown open, with no disclosure around them: `info`, `warning`, `error` (callouts), `image`, `html`, `log` (`WriteLine` text), `text` (text files such as `.log` or `.json`), `media` (video and audio), `file`, or `all`. `[]` folds everything. An embed's own `expanded: true/false` wins. |
+| `excludeFromStatistics` | `["NotRun"]` | Statuses left out of totals and percentages; they stay listed with their count. The reader can change it under *Count in statistics* in the status filters. `[]` counts everything. |
 | `filters` | `[]` | Tag-based filter groups shown in the report; see [Custom filters](#custom-filters). |
 
 ### Themes and overrides
@@ -106,7 +107,7 @@ A `template` replacement is a plain HTML file. The generator replaces these toke
 | `{{ohirok:css}}` | The built-in `report.css`. |
 | `{{ohirok:themeCss}}` | The content resolved from `css`, or an empty string. |
 | `{{ohirok:js}}` | The built-in `report.js`, or the content resolved from `js`. |
-| `{{ohirok:json}}` | The report data as JSON. The built-in script reads it from `<script type="application/json" id="ohirok-report-data">`. |
+| `{{ohirok:json}}` | The report data: JSON, gzipped and base64-encoded. The built-in script reads it from `<script type="application/gzip+base64" id="ohirok-report-data">`. |
 
 The built-in `report-template.html` is the reference for where each token goes. A template that leaves out `{{ohirok:themeCss}}` ignores `css`; one that leaves out `{{ohirok:defaultTheme}}` ignores `defaultTheme`. `examples/ReportShowcase/Customization/` contains a sample template and a sample theme, both loaded by file path.
 
@@ -221,6 +222,11 @@ fails every test, and Reqnroll then writes no scenario at all, so the run is sho
 a failed `[AfterFeature]` or `[AfterTestRun]` leaves the tests passed (the runner reports a teardown error), so the
 scenarios stay passed. Reqnroll reports feature hooks as test-run hooks; the report tells them apart by when they ran, and
 an untagged After hook in a run of a single feature, which could be either, is labelled *AfterFeature or AfterTestRun*.
+
+Steps run from a `Background` are shown in their own *Feature background* and *Rule background* sections, with the
+keywords as written, and a line above the scenario's name tells its feature, rule, outline and examples row. A block of
+hooks says how many ran and how many left output; when some did, the quiet ones wait behind *show all*, and each keeps
+its number in the run order. A block with a failed hook shows all of them.
 
 Steps that did not run keep their place in the scenario with their own status: the steps after a failure as
 *skipped*, a step without a binding as *undefined*, one that threw `PendingStepException` as *pending*. Scenarios of the
@@ -360,6 +366,8 @@ The report has no built-in mapping from tags such as `@bug:1337` or `@pbi:4821` 
 [`EvidenceSteps.cs`](https://github.com/olesme/ohirok.reqnroll/blob/main/examples/ReportShowcase/Showcase.Steps/EvidenceSteps.cs) in the report showcase is a complete example, and the embed API is described in the [PluginChains SDK README](https://github.com/olesme/ohirok.reqnroll/blob/main/src/PluginChains.Sdk/README.md#reporting-signals).
 
 ## Viewing reports in CI
+
+The report data is stored compressed and unpacked by the browser: Chrome or Edge 80, Firefox 113, Safari 16.4 or later.
 
 The report is one self-contained HTML file, so any CI system that can keep a file can show it. When it is shown inside a
 frame (a pipeline tab, Jenkins HTML Publisher, ...), the report gets an extra button in its header that reopens it in a

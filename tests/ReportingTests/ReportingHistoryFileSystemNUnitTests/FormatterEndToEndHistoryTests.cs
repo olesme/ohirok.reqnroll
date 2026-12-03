@@ -379,9 +379,12 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
 
         private static string ExtractEmbeddedJson(string html)
         {
-            var match = Regex.Match(html, "<script type=\"application/json\" id=\"ohirok-report-data\">(.*?)</script>", RegexOptions.Singleline);
+            var match = Regex.Match(html, "<script type=\"application/gzip\\+base64\" id=\"ohirok-report-data\">(.*?)</script>", RegexOptions.Singleline);
             Assert.That(match.Success, "Expected to find the embedded #ohirok-report-data JSON payload in the generated report HTML.");
-            return match.Groups[1].Value;
+            using var gzip = new System.IO.Compression.GZipStream(
+                new MemoryStream(Convert.FromBase64String(match.Groups[1].Value.Trim())), System.IO.Compression.CompressionMode.Decompress);
+            using var reader = new StreamReader(gzip);
+            return reader.ReadToEnd();
         }
 
         /// <summary>No full JSON parser needed - just locates the scenario object by its unique "name" and

@@ -1,5 +1,33 @@
-(function () {
-    var payload = JSON.parse(document.getElementById('ohirok-report-data').textContent);
+(async function () {
+    var payload = await readPayload();
+
+    // The data is embedded gzipped and base64-encoded. A scenario's steps, attachments and hooks are written once, in
+    // its last attempt.
+    async function readPayload() {
+        var text = document.getElementById('ohirok-report-data').textContent.trim();
+        if (typeof DecompressionStream === 'undefined') {
+            document.body.textContent = 'This report needs a newer browser: Chrome or Edge 80, Firefox 113, Safari 16.4 or later.';
+            throw new Error('DecompressionStream is not available');
+        }
+        var binary = atob(text);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        var data = JSON.parse(await new Response(stream).text());
+        pointToFinalAttempts(data);
+        return data;
+    }
+
+    function pointToFinalAttempts(value) {
+        if (!value || typeof value !== 'object') return;
+        if (Array.isArray(value)) { value.forEach(pointToFinalAttempts); return; }
+        Object.keys(value).forEach(function (key) { pointToFinalAttempts(value[key]); });
+        if (!Array.isArray(value.attempts)) return;
+        var last = value.attempts[value.attempts.length - 1] || {};
+        value.steps = last.steps || [];
+        value.attachments = last.attachments || [];
+        value.hooks = last.hooks || [];
+    }
 
     // Shown inside a frame (an Azure DevOps extension tab, Jenkins HTML Publisher, ...), the report only gets the
     // frame's space. Keep the page as it arrived, so it can be reopened in a window of its own - before the script
@@ -1137,9 +1165,11 @@
         var count = before.length + after.length;
         if (count === 0) return null;
 
-        var anyIssue = before.concat(after).some(function (h) { return h.errorMessage; });
-        var hookLabel = count + (count === 1 ? ' hook' : ' hooks');
-        var badge = el('button', 'step-hooks-badge' + (anyIssue ? ' has-issue' : ''), hookLabel);
+        var all = before.concat(after);
+        var anyIssue = all.some(function (h) { return h.errorMessage; });
+        var anyOutput = all.some(isInformativeHook);
+        var hookLabel = count + (count === 1 ? ' hook' : ' hooks') + (anyOutput && !anyIssue ? ' · output' : '');
+        var badge = el('button', 'step-hooks-badge' + (anyIssue ? ' has-issue' : anyOutput ? ' has-output' : ''), hookLabel);
         badge.type = 'button';
         badge.title = hookLabel;
 
@@ -1235,8 +1265,88 @@
         container.appendChild(details);
     }
 
-    function renderHook(list, hook) {
+    // A hook worth looking at: it did not simply pass, or it left something behind. The others are "quiet".
+    function isInformativeHook(h) {
+        return !!(h.errorMessage || (h.attachments && h.attachments.length) || (h.status !== 'Passed' && h.status !== 'Skipped'));
+    }
+
+    // The feature, rule, outline and examples a scenario tree node sits in.
+    function scenarioContext(node) {
+        var context = {};
+        for (var n = node; n; n = n.parent) {
+            if (n.kind === 'feature' || n.kind === 'rule' || n.kind === 'scenarioOutline' || n.kind === 'exampleSet') context[n.kind] = n;
+        }
+        return context;
+    }
+
+    function renderScenarioContext(container, scenario, node) {
+        var context = scenarioContext(node);
+        var parts = [['feature', 'Feature'], ['rule', 'Rule'], ['scenarioOutline', 'Scenario Outline'], ['exampleSet', 'Examples']]
+            .filter(function (p) { return context[p[0]]; });
+        if (!parts.length) return;
+        var line = el('div', 'scenario-context');
+        parts.forEach(function (p, i) {
+            var target = context[p[0]];
+            if (i) line.appendChild(el('span', 'breadcrumb-sep', '›'));
+            var name = target.data.name || '';
+            if (p[0] === 'exampleSet') {
+                var rows = target.data.scenarios || [];
+                var row = rows.indexOf(scenario) + 1;
+                if (row) name += (name ? ', ' : '') + 'row ' + row + ' of ' + rows.length;
+            }
+            line.appendChild(el('span', 'scenario-context-kind', p[1] + ':'));
+            var link = el('a', 'breadcrumb-link', name);
+            link.href = '#';
+            link.addEventListener('click', function (e) { e.preventDefault(); openInTree(target); });
+            line.appendChild(link);
+        });
+        container.appendChild(line);
+    }
+
+    // Steps run from a Background are grouped under its name, apart from the scenario's own steps; keywords stay as
+    // written. Without a Background there is one plain list.
+    function renderScenarioSteps(container, steps, node) {
+        steps = steps || [];
+        if (!steps.some(function (s) { return s.background; })) {
+            var plain = el('ul', 'step-list');
+            steps.forEach(function (s) { renderStep(plain, s); });
+            container.appendChild(plain);
+            return;
+        }
+
+        var context = scenarioContext(node);
+        var groups = [];
+        steps.forEach(function (s) {
+            var origin = s.background || '';
+            var last = groups[groups.length - 1];
+            if (!last || last.origin !== origin) groups.push(last = { origin: origin, steps: [] });
+            last.steps.push(s);
+        });
+
+        groups.forEach(function (group) {
+            var details = document.createElement('details');
+            details.className = 'step-section' + (group.origin ? ' step-section-background' : '');
+            details.open = true;
+            var summary = el('summary', 'step-section-summary');
+            var title = group.origin === 'feature' ? 'Feature background'
+                : group.origin === 'rule' ? 'Rule background'
+                : context.scenarioOutline ? 'Example' : 'Scenario';
+            summary.appendChild(el('span', 'step-section-title', title));
+            var owner = group.origin && context[group.origin] ? context[group.origin].data : null;
+            if (owner && owner.backgroundName) summary.appendChild(el('span', 'background-name', owner.backgroundName));
+            if (group.steps.some(function (s) { return s.status === 'Failed'; })) summary.appendChild(statusIcon('Failed'));
+            details.appendChild(summary);
+            if (owner) renderDescription(details, owner.backgroundDescription);
+            var list = el('ul', 'step-list');
+            group.steps.forEach(function (s) { renderStep(list, s); });
+            details.appendChild(list);
+            container.appendChild(details);
+        });
+    }
+
+    function renderHook(list, hook, position) {
         var li = el('li', 'hook-item hook-status-' + hook.status);
+        if (position) li.appendChild(el('span', 'hook-position', position));
         li.appendChild(statusIcon(hook.status));
         li.appendChild(el('span', 'hook-type', hook.type));
         if (hook.sourceReference) li.appendChild(el('span', 'hook-source', hook.sourceReference));
@@ -1262,11 +1372,35 @@
         // A failed hook is why the scenario failed (a broken cleanup, a failing BeforeFeature hook that kept every step
         // from running): show it open instead of behind a fold.
         if (hooks.some(function (h) { return h.status === 'Failed'; })) details.open = true;
-        var summary = el('summary', 'hooks-block-summary', label || 'Hooks');
+        var failed = hooks.filter(function (h) { return h.status === 'Failed'; }).length;
+        var informative = hooks.filter(isInformativeHook).length;
+        var withOutput = hooks.filter(function (h) { return h.status !== 'Failed' && isInformativeHook(h); }).length;
+        // The summary says whether opening is worth it.
+        var summary = el('summary', 'hooks-block-summary', (label || 'Hooks') + ' · ' + hooks.length);
+        if (failed) summary.appendChild(el('span', 'hooks-count-failed', failed + ' failed'));
+        if (withOutput) summary.appendChild(el('span', 'hooks-count-output', withOutput + ' with output'));
         details.appendChild(summary);
-        var list = el('ul', 'hook-list');
-        hooks.forEach(function (h) { renderHook(list, h); });
+
+        // Quiet hooks are held back only when there is something else to show, and never next to a failure, where
+        // what ran before and after matters. Each row keeps its place in the run order.
+        var holdQuiet = !failed && informative > 0 && informative < hooks.length;
+        var list = el('ul', 'hook-list' + (holdQuiet ? ' hold-quiet' : ''));
+        hooks.forEach(function (h, i) {
+            var quiet = !isInformativeHook(h);
+            var first = list.childNodes.length;
+            renderHook(list, h, informative > 0 && hooks.length > 1 ? (i + 1) + ' of ' + hooks.length : null);
+            if (quiet) list.childNodes[first].classList.add('hook-quiet');
+        });
         details.appendChild(list);
+        if (holdQuiet) {
+            var toggle = el('button', 'hooks-show-all', 'show all ' + hooks.length);
+            toggle.type = 'button';
+            toggle.addEventListener('click', function () {
+                var held = list.classList.toggle('hold-quiet');
+                toggle.textContent = held ? 'show all ' + hooks.length : 'hide quiet';
+            });
+            details.appendChild(toggle);
+        }
         container.appendChild(details);
     }
 
@@ -1320,7 +1454,7 @@
         container.appendChild(wrap);
     }
 
-    function renderAttempt(container, attempt, defaultOpen) {
+    function renderAttempt(container, attempt, defaultOpen, node) {
         var details = document.createElement('details');
         details.id = 'attempt-block-' + attempt.attemptNumber;
         details.open = !!defaultOpen;
@@ -1333,9 +1467,7 @@
         var attemptHookPhases = splitHooksByPhase(attempt.hooks);
         renderHooksBlock(details, attemptHookPhases.before, 'Before hooks');
 
-        var steps = el('ul', 'step-list');
-        (attempt.steps || []).forEach(function (s) { renderStep(steps, s); });
-        details.appendChild(steps);
+        renderScenarioSteps(details, attempt.steps, node);
         renderAttachmentsBlock(details, attempt.attachments);
         renderHooksBlock(details, attemptHookPhases.after, 'After hooks');
 
@@ -1412,6 +1544,13 @@
         var icon = statusIcon(status);
         icon.classList.add('tree-status-icon');
         rowInfo.row.insertBefore(icon, rowInfo.icon || rowInfo.nameBlock);
+    }
+
+    // Focuses a node and makes its row visible in the tree: for links that jump there from the detail pane.
+    function openInTree(node) {
+        for (var n = node.parent; n; n = n.parent) { if (n.setExpanded) n.setExpanded(true); }
+        focusNode(node);
+        if (node.row) node.row.scrollIntoView({ block: 'nearest' });
     }
 
     function focusNode(node) {
@@ -1768,7 +1907,7 @@
 
     // Historical rendering reuses the live renderers on a normalized snapshot (see normalizeSnapshot above), so a
     // past run looks exactly like the current one: arguments, comment, description, issues, hooks, steps, attachments.
-    function renderHistoricalScenarioSnapshot(container, snapshot) {
+    function renderHistoricalScenarioSnapshot(container, snapshot, node) {
         if (!snapshot) {
             container.appendChild(el('div', 'detail-empty', 'Historical data for this run is unavailable or malformed.'));
             return;
@@ -1781,9 +1920,7 @@
         var phases = splitHooksByPhase(snapshot.hooks || []);
         renderHooksBlock(container, phases.before, 'Before hooks');
 
-        var steps = el('ul', 'step-list');
-        (snapshot.steps || []).forEach(function (s) { renderStep(steps, s); });
-        container.appendChild(steps);
+        renderScenarioSteps(container, snapshot.steps, node);
 
         var stepHasError = (snapshot.steps || []).some(function (s) { return s.errorMessage; });
         if (!stepHasError) renderErrorBlock(container, 'step-error', snapshot.errorMessage, snapshot.stackTrace);
@@ -1846,6 +1983,8 @@
             header.appendChild(tagsRow);
         }
 
+        renderScenarioContext(header, scenario, node);
+
         var titleRow = el('div', 'detail-header-title-row');
         titleRow.appendChild(statusIcon(viewing ? ((viewing.snapshot && viewing.snapshot.status) || 'Unknown') : scenario.status));
         var titleSpan = el('span', 'scenario-name detail-title');
@@ -1861,7 +2000,7 @@
         container.appendChild(header);
 
         if (viewing) {
-            renderHistoricalScenarioSnapshot(container, viewing.snapshot || historicalSnapshotForRunSummary(viewing.runSummary));
+            renderHistoricalScenarioSnapshot(container, viewing.snapshot || historicalSnapshotForRunSummary(viewing.runSummary), node);
             return;
         }
 
@@ -1873,14 +2012,12 @@
         var attempts = scenario.attempts || [];
         if (attempts.length > 1) {
             renderRetrySummary(container, attempts);
-            attempts.forEach(function (a, idx) { renderAttempt(container, a, idx === attempts.length - 1); });
+            attempts.forEach(function (a, idx) { renderAttempt(container, a, idx === attempts.length - 1, node); });
         } else {
             var scenarioHookPhases = splitHooksByPhase(scenario.hooks);
             renderHooksBlock(container, scenarioHookPhases.before, 'Before hooks');
 
-            var steps = el('ul', 'step-list');
-            (scenario.steps || []).forEach(function (s) { renderStep(steps, s); });
-            container.appendChild(steps);
+            renderScenarioSteps(container, scenario.steps, node);
             renderAttachmentsBlock(container, scenario.attachments, null, scenario.comment);
             renderHooksBlock(container, scenarioHookPhases.after, 'After hooks');
         }
@@ -1899,7 +2036,8 @@
         titleSpan.appendChild(document.createTextNode(' ' + scenario.name));
         header.appendChild(titleSpan);
         container.appendChild(header);
-        renderAttempt(container, attempt, true);
+        renderScenarioContext(header, scenario, node.parent);
+        renderAttempt(container, attempt, true, node);
     }
 
     function childDetailLabel(node) {
@@ -2044,7 +2182,7 @@
                 });
                 var counts = computeStatusCounts(n, true);
                 var total = 0;
-                for (var s in counts) total += counts[s];
+                total = countedTotal(counts);
                 var name = nodeDisplayName(n);
                 var f = byName[name] || (byName[name] = { name: name, failed: 0, total: 0, runsFailed: 0, runsSeen: 0, node: null });
                 if (!f.node) order.push(f);
@@ -2064,8 +2202,8 @@
         side.appendChild(el('div', 'root-summary-title', features.length ? 'Features with the most failures' : 'No failed scenarios'));
         if (features.length) {
             var list = el('ol', 'root-summary-list');
-            features.slice(0, ROOT_SUMMARY_TOP).forEach(function (f) {
-                var li = el('li', 'root-summary-item');
+            features.forEach(function (f, index) {
+                var li = el('li', 'root-summary-item' + (index < ROOT_SUMMARY_TOP ? '' : ' root-summary-extra'));
                 var link = el('button', 'root-summary-link');
                 link.type = 'button';
                 link.title = 'Open ' + f.name + (runs.length > 1 ? ' (latest run)' : '');
@@ -2073,13 +2211,23 @@
                 link.appendChild(el('span', 'root-summary-name', f.name));
                 link.appendChild(el('span', 'root-summary-count', f.failed + ' of ' + f.total +
                     (runs.length > 1 ? ' · in ' + f.runsFailed + ' of ' + f.runsSeen + ' runs' : '')));
-                link.addEventListener('click', function () { focusNode(f.node); });
+                link.addEventListener('click', function () { openInTree(f.node); });
                 li.appendChild(link);
                 list.appendChild(li);
             });
             side.appendChild(list);
-            if (features.length > ROOT_SUMMARY_TOP)
-                side.appendChild(el('div', 'root-summary-more', '+ ' + (features.length - ROOT_SUMMARY_TOP) + ' more features with failures'));
+            if (features.length > ROOT_SUMMARY_TOP) {
+                var moreText = '+ ' + (features.length - ROOT_SUMMARY_TOP) + ' more features with failures';
+                var more = el('button', 'root-summary-more', moreText);
+                more.type = 'button';
+                more.setAttribute('aria-expanded', 'false');
+                more.addEventListener('click', function () {
+                    var all = list.classList.toggle('show-all');
+                    more.setAttribute('aria-expanded', String(all));
+                    more.textContent = all ? 'Show fewer' : moreText;
+                });
+                side.appendChild(more);
+            }
         }
         if (failedHooks.length) {
             side.appendChild(el('div', 'root-summary-title root-summary-hooks-title', 'Hooks that failed outside scenarios'));
@@ -2090,7 +2238,7 @@
                 if (fh.node) {
                     row.type = 'button';
                     row.title = 'Open ' + fh.where;
-                    row.addEventListener('click', function () { focusNode(fh.node); });
+                    row.addEventListener('click', function () { openInTree(fh.node); });
                 }
                 row.appendChild(statusIcon('Failed'));
                 row.appendChild(el('span', 'root-summary-name', fh.hook.type + (fh.hook.sourceReference ? ' ' + fh.hook.sourceReference : '')));
@@ -2102,6 +2250,8 @@
             side.appendChild(hookList);
         }
         wrap.appendChild(side);
+        // Beside a long list the chart grows, with its legend under it, so the two columns balance.
+        if (Math.min(features.length, ROOT_SUMMARY_TOP) + failedHooks.length * 3 >= 5) wrap.classList.add('root-summary-tall');
         return wrap;
     }
     // Every level - including scenario/attempt leaves - expands in place under its own row; the
@@ -2132,6 +2282,13 @@
         row.appendChild(chevron);
         row.appendChild(statusIcon(child.visibleStatus || computeAggregateStatus(child)));
         row.appendChild(el('span', 'detail-children-label', childDetailLabel(child)));
+        // The row unfolds the node here; the arrow goes to it.
+        var open = el('button', 'detail-children-open', '→');
+        open.type = 'button';
+        open.title = 'Open in the tree';
+        open.setAttribute('aria-label', 'Open ' + childDetailLabel(child) + ' in the tree');
+        open.addEventListener('click', function (e) { e.stopPropagation(); openInTree(child); });
+        row.appendChild(open);
         li.appendChild(row);
 
         var expandedWrap = el('div', 'detail-children-expanded collapsed');
@@ -2195,8 +2352,33 @@
         (node.children || []).forEach(function (c) { collectFeatureNodes(c, out); });
     }
 
+    // Rounding never turns "almost all" into 100% nor "a few" into 0%.
     function pctLabel(n) {
-        return isFinite(n) ? Math.round(n) + '%' : '—';
+        if (!isFinite(n)) return '—';
+        if (n > 0 && n < 1) return '<1%';
+        if (n > 99 && n < 100) return '>99%';
+        return Math.round(n) + '%';
+    }
+
+    // Statuses left out of totals and percentages. They are still listed, with their count.
+    function defaultExcludedStatuses() {
+        var set = {};
+        (DISPLAY.excludeFromStatistics || []).forEach(function (s) { set[s] = true; });
+        return set;
+    }
+
+    var excludedStatuses = defaultExcludedStatuses();
+
+    function isCounted(status) { return !excludedStatuses[status]; }
+
+    function countedTotal(counts) {
+        return STATUS_ORDER.reduce(function (sum, s) { return sum + (isCounted(s) ? counts[s] || 0 : 0); }, 0);
+    }
+
+    function statusShare(counts, status) {
+        var count = counts[status] || 0;
+        var total = countedTotal(counts);
+        return isCounted(status) ? count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')' : count + ' (not counted)';
     }
 
     // Generic click-header-to-sort table - shared by the Features/Scenarios/Steps catalogs so sorting logic
@@ -2263,21 +2445,22 @@
         var rows = features.map(function (fn) {
             var scenarios = [];
             collectScenarioNodes(fn, scenarios);
-            var total = scenarios.length;
-            var failed = scenarios.filter(function (s) { return s.scenario.status === 'Failed'; }).length;
-            var passed = scenarios.filter(function (s) { return s.scenario.status === 'Passed'; }).length;
-            var flaky = scenarios.filter(function (s) { return analyzeScenarioHealth(filterExcludedRuns(s.scenario.recentRuns), historyAnalysisWindow) === 'Flaky'; }).length;
+            var counted = scenarios.filter(function (s) { return isCounted(s.scenario.status); });
+            var total = counted.length;
+            var failed = counted.filter(function (s) { return s.scenario.status === 'Failed'; }).length;
+            var passed = counted.filter(function (s) { return s.scenario.status === 'Passed'; }).length;
+            var flaky = counted.filter(function (s) { return analyzeScenarioHealth(filterExcludedRuns(s.scenario.recentRuns), historyAnalysisWindow) === 'Flaky'; }).length;
             // "Coverage" has no dedicated payload field - approximated as the share of this feature's scenarios that
             // have actually run at least once (any status beyond NotRun/Unknown), vs. ones only ever defined.
             var covered = scenarios.filter(function (s) { return s.scenario.status !== 'NotRun' && s.scenario.status !== 'Unknown'; }).length;
             return {
                 name: fn.data.name,
                 node: fn,
-                usedCount: total,
+                usedCount: scenarios.length,
                 failurePct: total ? (failed / total) * 100 : 0,
                 passRate: total ? (passed / total) * 100 : 0,
                 flakyRate: total ? (flaky / total) * 100 : 0,
-                coverage: total ? (covered / total) * 100 : 0
+                coverage: scenarios.length ? (covered / scenarios.length) * 100 : 0
             };
         });
 
@@ -2348,7 +2531,7 @@
         // Catalog keyed by the step's definition pattern when known (so every instantiated occurrence of the same
         // step definition collapses into one row), falling back to the literal text for steps with no pattern.
         var catalog = {};
-        nodes.forEach(function (n) {
+        nodes.filter(function (n) { return isCounted(n.scenario.status); }).forEach(function (n) {
             (n.scenario.steps || []).forEach(function (s) {
                 var key = s.pattern || s.text;
                 var entry = catalog[key];
@@ -3355,8 +3538,28 @@
 
         panel.appendChild(groupDiv);
 
+        var countGroup = el('div', 'filter-group statistics-group');
+        countGroup.appendChild(el('span', 'filter-panel-title', 'Count in statistics'));
+        var boxes = STATUS_ORDER.map(function (status) {
+            var label = el('label', 'statistics-option');
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = isCounted(status);
+            box.addEventListener('change', function () {
+                if (box.checked) delete excludedStatuses[status]; else excludedStatuses[status] = true;
+                applyFiltersAndSearch();
+            });
+            label.appendChild(box);
+            label.appendChild(document.createTextNode(' ' + statusLabel(status)));
+            countGroup.appendChild(label);
+            return { status: status, box: box };
+        });
+        panel.appendChild(countGroup);
+
         resetAllBtn.addEventListener('click', function () {
             activeStatusFilters = {};
+            excludedStatuses = defaultExcludedStatuses();
+            boxes.forEach(function (b) { b.box.checked = isCounted(b.status); });
             allPills.forEach(function (pill) { pill.className = 'filter-pill neutral'; });
             applyFiltersAndSearch();
         });
@@ -3744,8 +3947,7 @@
     }
 
     function buildDonut(counts, title) {
-        var total = 0;
-        STATUS_ORDER.forEach(function (s) { total += counts[s] || 0; });
+        var total = countedTotal(counts);
 
         var wrap = el('div', 'donut-wrap');
         wrap.appendChild(el('div', 'donut-title', title));
@@ -3766,7 +3968,7 @@
         var offset = 0;
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
-            if (count === 0 || total === 0) return;
+            if (count === 0 || total === 0 || !isCounted(status)) return;
             var len = (count / total) * circumference;
             var seg = document.createElementNS(svgNS, 'circle');
             seg.setAttribute('cx', cx); seg.setAttribute('cy', cy); seg.setAttribute('r', radius);
@@ -3782,7 +3984,7 @@
         // A bare unlabeled total in the center read as meaningless out of context; show
         // passed/total (the two numbers that actually matter at a glance) plus a small "passed" caption,
         // instead of one ambiguous digit.
-        var passed = counts['Passed'] || 0;
+        var passed = isCounted('Passed') ? counts['Passed'] || 0 : 0;
 
         var totalLabel = document.createElementNS(svgNS, 'text');
         totalLabel.setAttribute('x', cx); totalLabel.setAttribute('y', cy - 7);
@@ -3803,11 +4005,11 @@
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
             if (count === 0) return;
-            var item = el('span', 'donut-legend-item');
+            var item = el('span', 'donut-legend-item' + (isCounted(status) ? '' : ' not-counted'));
             var dot = el('span', 'donut-legend-dot');
             dot.style.background = statusColor(status);
             item.appendChild(dot);
-            item.appendChild(document.createTextNode(statusLabel(status) + ': ' + count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusLabel(status) + ': ' + statusShare(counts, status)));
             legend.appendChild(item);
         });
         body.appendChild(legend);
@@ -4042,18 +4244,15 @@
     // information, just as a compact inline row instead of a chart, since a full chart is more weight than a
     // single focused node's breakdown needs; the chart is reserved for analytics mode's whole-tree view.
     function buildInlineStatusCounts(counts) {
-        var total = 0;
-        STATUS_ORDER.forEach(function (s) { total += counts[s] || 0; });
-
         var wrap = el('div', 'inline-status-counts');
         var any = false;
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
             if (count === 0) return;
             any = true;
-            var item = el('span', 'inline-status-count-item');
+            var item = el('span', 'inline-status-count-item' + (isCounted(status) ? '' : ' not-counted'));
             item.appendChild(statusIcon(status));
-            item.appendChild(document.createTextNode(count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusShare(counts, status)));
             wrap.appendChild(item);
         });
         if (!any) wrap.appendChild(el('span', 'inline-status-count-item muted', 'No scenarios'));
@@ -4115,9 +4314,9 @@
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
             if (count === 0) return;
-            var item = el('span', 'header-status-item');
+            var item = el('span', 'header-status-item' + (isCounted(status) ? '' : ' not-counted'));
             item.appendChild(statusIcon(status));
-            item.appendChild(document.createTextNode(count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusShare(counts, status)));
             strip.appendChild(item);
         });
     }

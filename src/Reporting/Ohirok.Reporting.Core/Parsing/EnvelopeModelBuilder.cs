@@ -120,6 +120,7 @@ namespace Ohirok.Reporting.Parsing
                 kv => kv.Key,
                 kv => kv.Value.Where(h => h.Type == "BeforeFeature" && h.Status == ReportStatus.Failed).ToList());
 
+            var backgroundByStepId = new Dictionary<string, string>();
             var stepsById = new Dictionary<string, Step>();
             var scenarioByAstId = new Dictionary<string, ReportScenario>();
             var root = new ReportFolder { Name = "" };
@@ -171,11 +172,17 @@ namespace Ohirok.Reporting.Parsing
                 return list;
             }
 
-            void RegisterSteps(IEnumerable<Step> steps)
+            void RegisterSteps(IEnumerable<Step> steps, string? background = null)
             {
                 foreach (var step in steps)
+                {
                     stepsById[step.Id] = step;
+                    if (background != null)
+                        backgroundByStepId[step.Id] = background;
+                }
             }
+
+            string? BackgroundOf(Step? step) => step != null && backgroundByStepId.TryGetValue(step.Id, out var b) ? b : null;
 
             List<string> Tags(IEnumerable<Tag> tags) => tags?.Select(t => t.Name).ToList() ?? [];
 
@@ -191,6 +198,7 @@ namespace Ohirok.Reporting.Parsing
                         Hashtags = astStep != null && hashtagsByStepId.TryGetValue(astStep.Id, out var h) ? [.. h] : [],
                         Comment = astStep != null && commentsByAnchorId.TryGetValue(astStep.Id, out var c) ? c : null,
                         Argument = ToArgument(astStep),
+                        Background = BackgroundOf(astStep),
                         Status = ReportStatus.Skipped
                     };
                 })];
@@ -332,7 +340,7 @@ namespace Ohirok.Reporting.Parsing
                 {
                     if (child.Background != null)
                     {
-                        RegisterSteps(child.Background.Steps);
+                        RegisterSteps(child.Background.Steps, "feature");
                         reportFeature.Background = StaticSteps(child.Background.Steps);
                         reportFeature.BackgroundName = child.Background.Name;
                         reportFeature.BackgroundDescription = child.Background.Description;
@@ -353,7 +361,7 @@ namespace Ohirok.Reporting.Parsing
                         {
                             if (ruleChild.Background != null)
                             {
-                                RegisterSteps(ruleChild.Background.Steps);
+                                RegisterSteps(ruleChild.Background.Steps, "rule");
                                 reportRule.Background = StaticSteps(ruleChild.Background.Steps);
                                 reportRule.BackgroundName = ruleChild.Background.Name;
                                 reportRule.BackgroundDescription = ruleChild.Background.Description;
@@ -509,6 +517,7 @@ namespace Ohirok.Reporting.Parsing
                                 ? stepComment
                                 : null,
                             Argument = ToArgument(astStep),
+                            Background = BackgroundOf(astStep),
                             Pattern = pattern
                         };
 

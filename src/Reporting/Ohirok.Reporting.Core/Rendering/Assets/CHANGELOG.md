@@ -12,6 +12,34 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-03 - front page and in-pane tree
+
+- `report.js`: *+ N more features with failures* unfolds them; a long list makes the chart larger with the legend under it
+  (`.root-summary-tall`). Rows in the detail pane have an arrow (`.detail-children-open`) that selects the node in the
+  tree (`openInTree`, also used by the front page and the scenario context links).
+
+## 2026-12-03 — compressed data, final attempt written once, statuses counted in statistics
+
+A custom `reporting.js` or `reporting.template` fork has to follow the first two.
+
+- The embedded data is gzipped and base64-encoded; the element is `type="application/gzip+base64"`. `report.js` reads it
+  with `DecompressionStream` and boots asynchronously (`readPayload`).
+- Payload: scenarios no longer carry `steps`, `attachments` and `hooks`; they are those of the last of `attempts`
+  (`pointToFinalAttempts` sets them).
+- Payload: `display.excludeFromStatistics`. `report.js` leaves those statuses out of totals and percentages
+  (`isCounted`, `countedTotal`, `statusShare`), with checkboxes in the status filter panel; new `.not-counted`,
+  `.statistics-group`, `.statistics-option` styles. `pctLabel` shows `<1%` and `>99%`.
+
+## 2026-12-03 — Background sections, scenario context, quiet hooks
+
+- Payload: `steps[].background` is `"feature"` or `"rule"` for a step run from that Background.
+- `report.js`: a scenario with such steps shows them in sections (`renderScenarioSteps`, new `.step-section*` styles), and
+  a line above the title names its feature, rule, outline and examples row (`renderScenarioContext`, `.scenario-context`).
+  `renderAttempt` and `renderHistoricalScenarioSnapshot` take the scenario's tree node.
+- `report.js`: hook blocks count their hooks and those with output; quiet hooks (passed, nothing left behind) are held
+  back behind *show all* when others have something to show and none failed (`isInformativeHook`, `.hook-quiet`,
+  `.hold-quiet`, `.hooks-show-all`, `.hook-position`). A step's hooks badge says when they left output (`has-output`).
+
 ## 2026-11-29 — failed hooks shown open; feature and test-run hooks
 
 - `report.js`: `renderHooksBlock` opens the *Before hooks* / *After hooks* block when a hook in it failed, so the reason a

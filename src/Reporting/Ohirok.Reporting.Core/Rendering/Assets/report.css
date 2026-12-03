@@ -1686,9 +1686,62 @@ details[open] > summary::before {
 
 .root-summary-more {
     margin-top: 0.3rem;
+    padding: 0 0.35rem;
+    border: 0;
+    background: transparent;
     color: var(--muted-text-color);
+    font: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.root-summary-list:not(.show-all) .root-summary-extra {
+    display: none;
+}
+
+.root-summary-tall .donut-wrap {
+    flex: 0 1 18rem;
+    margin: 0 auto;
+}
+
+.root-summary-tall .donut-title {
+    font-size: 0.95rem;
+}
+
+.root-summary-tall .donut-body {
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.root-summary-tall .donut-chart {
+    width: 11.5rem;
+    height: 11.5rem;
+    max-width: 100%;
+}
+
+.root-summary-tall .donut-legend {
+    margin-left: 0;
+    gap: 0.25rem;
     font-size: 0.85rem;
 }
+
+.detail-children-open {
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted-text-color);
+    font: inherit;
+    line-height: 1;
+    padding: 0.1rem 0.35rem;
+    cursor: pointer;
+}
+
+    .detail-children-open:hover,
+    .detail-children-open:focus-visible {
+        background: var(--hover-color);
+        color: var(--gh-keyword-color);
+    }
 .donut-wrap {
     display: flex;
     flex-direction: column;
@@ -2057,6 +2110,105 @@ details[open] > summary::before {
     color: var(--muted-text-color);
     text-transform: uppercase;
     margin: 0.2rem 0 0.1rem 0;
+}
+
+.step-hooks-badge.has-output {
+    border-color: var(--muted-text-color);
+    color: var(--text-color);
+}
+
+.hooks-count-failed {
+    color: var(--color-failed);
+    font-size: 0.75rem;
+}
+
+.hooks-count-output {
+    font-size: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 0 0.4rem;
+}
+
+.hook-position {
+    color: var(--muted-text-color);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+    min-width: 3.2rem;
+}
+
+.hook-quiet {
+    opacity: 0.6;
+}
+
+.hold-quiet .hook-quiet {
+    display: none;
+}
+
+.hooks-show-all {
+    border: 0;
+    background: transparent;
+    color: var(--muted-text-color);
+    font-size: 0.75rem;
+    text-decoration: underline;
+    cursor: pointer;
+    margin: 0 0 0.5rem 1.25rem;
+    padding: 0;
+}
+
+.not-counted {
+    opacity: 0.6;
+}
+
+.statistics-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    margin-top: 0.5rem;
+}
+
+.statistics-group .filter-panel-title {
+    flex-basis: 100%;
+}
+
+.statistics-option {
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+/* Scenario view: where the scenario sits, and which Background each step comes from. */
+.scenario-context {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    align-items: baseline;
+    font-size: 0.75rem;
+}
+
+.scenario-context-kind {
+    color: var(--muted-text-color);
+}
+
+.step-section {
+    margin: 0.5rem 0;
+}
+
+.step-section-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.15rem;
+    cursor: pointer;
+}
+
+.step-section-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-text-color);
 }
 
 /* attempt-level Before/After hooks block - plain leading disclosure marker (the details
