@@ -2,9 +2,6 @@
 
 Runs marked steps of a Reqnroll scenario concurrently and reports their failures together.
 
-**Experimental.** The plugin sets an internal Reqnroll property (`ScenarioInfo.PickleStepSequence`) around the step it
-adds. Verified with Reqnroll 3.3.4 on NUnit, MSTest, xUnit v3 and TUnit.
-
 ```shell
 dotnet add package Ohirok.Parallel.ReqnrollPlugin
 ```
@@ -103,12 +100,6 @@ pwsh Apply-ParallelResults.ps1 messages.ndjson messages.parallel.ndjson
 - Read the step's own text from `ParallelStepContext.Current`; `ScenarioStepContext` has moved on to a later step.
 - A parallel step cannot return a value to a nested step or call `ParallelSteps.FlushAsync()`.
 - Output and attachments of a parallel step are written after the scenario's last step, with its result.
-
-## With other plugins
-
-- **SoftAssert:** `#softassert` works on a parallel step; failures are reported by SoftAssert's flush.
-- **XFail and Ignore:** `#xfail`, `#afail` and `#ignore` work on parallel steps.
-- **Retry:** scenario, step and block retries work. Each parallel step retries on its own, with its own
   `GetRetryContext()`; a retried block waits for its parallel steps and repeats all of them. When a retried scenario passes,
   an added report step of an earlier attempt can show as *unknown*.
 
