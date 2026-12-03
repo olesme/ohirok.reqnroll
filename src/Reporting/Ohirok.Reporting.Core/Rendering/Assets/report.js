@@ -69,7 +69,7 @@
     var treeEl = document.getElementById('ohirok-report-tree');
     var headerTitleRow = document.getElementById('ohirok-report-header-title-row');
 
-    // A title that would take three lines or more gets the whole width, with the search and the buttons under it.
+    // A title that would take three lines or more gets the row up to the buttons, with the search under it.
     // Measured without the class each time, so the decision does not depend on the previous one.
     function fitHeaderTitle() {
         var title = headerTitleRow && headerTitleRow.querySelector('.report-title');

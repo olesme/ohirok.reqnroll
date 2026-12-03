@@ -14,7 +14,7 @@ affects your fork. Entries start 2026-11-02; earlier changes are not individuall
 
 ## 2026-12-04 - title of three lines or more
 
-- `fitHeaderTitle` sets `.title-wide` on the header row: the title takes the whole width, the rest goes under it.
+- `fitHeaderTitle` sets `.title-wide` on the header row: the title takes the row up to the buttons, the search goes under it.
 
 ## 2026-12-04 — Markdown descriptions, feature content open, expand to features
 
