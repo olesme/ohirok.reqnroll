@@ -107,5 +107,6 @@ pwsh Apply-ParallelResults.ps1 messages.ndjson messages.parallel.ndjson
 ## With other plugins
 
 - **SoftAssert:** `#softassert` works on a parallel step; failures are reported by SoftAssert's flush.
+- **XFail and Ignore:** `#xfail`, `#afail` and `#ignore` work on parallel steps.
 - **Retry:** scenario retry (`@retry`) works. `#parallel` with `#retry` on one step is a build error: retry inside the
   step instead. When a retried scenario passes, an added report step of an earlier attempt can show as *unknown*.

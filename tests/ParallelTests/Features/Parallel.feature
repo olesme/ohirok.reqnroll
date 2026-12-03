@@ -32,6 +32,28 @@ Scenario: a parallel block ends where it is closed
     # Both sources answered, from here on one step at a time #endparallel
     And this step is not parallel
 
+Scenario: ignore on the step after a parallel one still applies
+    #parallel
+    Then result alpha arrives after 300 ms
+    #ignore
+    Then a step that fails at once
+
+@skipFromCode
+Scenario: a step skipped from code after a parallel one stays skipped
+    #parallel
+    Then result alpha arrives after 300 ms
+    Then a step that fails at once
+
+Scenario: expected failures on parallel steps
+    #parallel
+    #xfail
+    Then check basket fails after 200 ms
+    #parallel
+    #ignore
+    Then a step that fails at once
+    #xfail
+    Then a step that fails at once
+
 @hooked
 Scenario: hooks run around the real invocation
     #parallel

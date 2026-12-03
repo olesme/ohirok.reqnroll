@@ -4,7 +4,7 @@ An SDK for building Reqnroll plugins that cooperate instead of replacing each ot
 
 Reqnroll lets a plugin take over a runtime or generator extension point, but not share it. This SDK adds the missing composition layer: chained generator interceptors and runtime wrappers with a defined order, attribute-driven custom hooks, shared configuration, and report signals. It does not depend on any particular plugin.
 
-Part of [Ohirok Project](https://github.com/olesme/ohirok.reqnroll/blob/main/README.md): this SDK and a set of Reqnroll plugins built on it (StepHashtags, XFail, Retry, SoftAssert, Variants, AutoTags, Ignore, PersistentCleanup, Reporting). Those plugins are complete tools you can use on their own, and their source is a working reference for writing plugins of your own; the examples below point to them.
+Part of [Ohirok Project](https://github.com/olesme/ohirok.reqnroll/blob/main/README.md): this SDK and a set of Reqnroll plugins built on it (StepHashtags, XFail, Retry, SoftAssert, Parallel, Variants, AutoTags, Ignore, PersistentCleanup, Reporting). Those plugins are complete tools you can use on their own, and their source is a working reference for writing plugins of your own; the examples below point to them.
 
 Use the SDK when you need to:
 
@@ -208,7 +208,8 @@ replacement alike.
 
 | Service | Chain it in | Used by | Ohirok plugins that do |
 | --- | --- | --- | --- |
-| `IAsyncBindingInvoker` | test thread | `TestExecutionEngine`, `StepArgumentTypeConverter` | Retry, XFail, SoftAssert, Ignore, OpenTelemetry, HookFailure |
+| `IAsyncBindingInvoker` | test thread | `TestExecutionEngine`, `StepArgumentTypeConverter` | Retry, XFail, SoftAssert, Ignore, OpenTelemetry, HookFailure, Parallel |
+| `IBindingDelegateInvoker` | global (`BindingInvoker` takes it there) | `BindingInvoker` | Parallel |
 | `IUnitTestRuntimeProvider` (the runner's, an instance in the global container) | test thread | `TestExecutionEngine` (`TestIgnore`, `TestPending`, `TestInconclusive`) | Ignore |
 
 Any other global service follows the same rule, for the objects of the test-thread container and below. An object
@@ -246,12 +247,13 @@ To observe rather than change, prefer Reqnroll's execution events: they need no 
 [OpenTelemetry](https://github.com/olesme/ohirok.reqnroll/blob/main/src/OpenTelemetry/README.md) records its spans
 from them and uses a binding-invoker link only to make a span current while a step runs.
 
-For reference, the defaults of the Ohirok plugins (all of them are configurable in the plugin's section):
+For reference, the defaults of the Ohirok plugins (configurable in the plugin's section unless noted):
 
 | Plugin | `generationInterceptorOrder` | `bindingInvokerOrder` |
 | --- | ---: | ---: |
 | XFail | none (no generator interceptor) | 2000 |
 | SoftAssert | 100 | -1000 |
+| Parallel | 200 (not configurable) | -2000 (not configurable) |
 | Retry | 50 | 0 |
 | StepHashtags | -1000000000 | - |
 | Ignore | 600 | 1000 |

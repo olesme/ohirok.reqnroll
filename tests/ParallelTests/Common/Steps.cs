@@ -29,6 +29,13 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
         _blocking.Wait(TimeSpan.FromSeconds(10)).ShouldBeTrue($"{name} ran alone");
     }
 
+    [BeforeStep("@skipFromCode")]
+    public void SkipFromCode(ScenarioContext scenario, Ohirok.Ignore.StepIgnore ignore)
+    {
+        if (scenario.StepContext.StepInfo.Text == "a step that fails at once")
+            ignore.Skip("not wanted here");
+    }
+
     [StepDefinition("this step is not parallel")]
     public void NotParallel() => ParallelStepContext.Current.ShouldBeNull();
 

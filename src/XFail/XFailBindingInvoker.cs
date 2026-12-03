@@ -29,6 +29,8 @@ namespace Ohirok.XFail.ReqnrollPlugin
             if (!TryGetFailExpectation(sec, out FailType mode, out string[] expectedExceptions))
                 return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
 
+            // Read before the call: a step awaited later (parallel steps) would see a later step's hashtags.
+            var hashtags = sec.Hashtags;
             object result;
             try
             {
@@ -45,9 +47,9 @@ namespace Ohirok.XFail.ReqnrollPlugin
                     sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().ReportIssue(
                         ReportIssueCategory.ExpectedFailure, "Ohirok.XFail",
                         $"{(mode == FailType.XFail ? "Expected" : "Allowed")} failure: {real.GetType().Name}: {real.Message}",
-                        tags: sc.ScenarioInfo.Tags, hashtags: sec.Hashtags);
+                        tags: sc.ScenarioInfo.Tags, hashtags: hashtags);
                     OutputExpectedFailure(sc, mode, real);
-                    await DispatchHookAsync(sc, mode, real, sec.Hashtags);
+                    await DispatchHookAsync(sc, mode, real, hashtags);
                     return null;
                 }
 
@@ -67,7 +69,7 @@ namespace Ohirok.XFail.ReqnrollPlugin
                 const string message = "Expected failure but step passed.";
                 sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().ReportIssue(
                     ReportIssueCategory.XFailPassed, "Ohirok.XFail", message,
-                    tags: sc.ScenarioInfo.Tags, hashtags: sec.Hashtags);
+                    tags: sc.ScenarioInfo.Tags, hashtags: hashtags);
                 throw XFailOptions.ExceptionFactory.UnexpectedPass(message);
             }
 
@@ -77,7 +79,7 @@ namespace Ohirok.XFail.ReqnrollPlugin
                     .WriteLine("Allowed failure but step passed.");
             }
 
-            await DispatchHookAsync(sc, mode, null, sec.Hashtags);
+            await DispatchHookAsync(sc, mode, null, hashtags);
             return result;
         }
 

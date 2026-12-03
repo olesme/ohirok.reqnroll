@@ -1,4 +1,4 @@
-﻿using Ohirok.PluginChains.Common.Reporting;
+using Ohirok.PluginChains.Common.Reporting;
 using Reqnroll;
 using Reqnroll.Bindings;
 using Reqnroll.Events;
@@ -23,11 +23,13 @@ namespace Ohirok.Ignore
 
             var sc = contextManager.ScenarioContext;
             var ignore = sc.ScenarioContainer.Resolve<StepIgnore>();
+            // A step that runs leaves the ignore state alone: it may be awaited later (parallel steps), when the state
+            // is already the next step's.
+            if (!ignore.ShouldSkip(out var reason))
+                return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
+
             try
             {
-                if (!ignore.ShouldSkip(out var reason))
-                    return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
-
                 testTracer.TraceStepSkipped(new Exception(reason));
                 var publisher = sc.ScenarioContainer.Resolve<ITestThreadExecutionEventPublisher>();
                 await publisher.PublishEventAsync(new StepSkippedEvent());
