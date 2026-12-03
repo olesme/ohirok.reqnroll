@@ -2378,7 +2378,7 @@
     function statusShare(counts, status) {
         var count = counts[status] || 0;
         var total = countedTotal(counts);
-        return isCounted(status) ? count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')' : count + ' not counted';
+        return isCounted(status) ? count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')' : count + ' (not counted)';
     }
 
     // Generic click-header-to-sort table - shared by the Features/Scenarios/Steps catalogs so sorting logic

@@ -1715,8 +1715,8 @@ details[open] > summary::before {
 }
 
 .root-summary-tall .donut-chart {
-    width: 15rem;
-    height: 15rem;
+    width: 11.5rem;
+    height: 11.5rem;
     max-width: 100%;
 }
 
