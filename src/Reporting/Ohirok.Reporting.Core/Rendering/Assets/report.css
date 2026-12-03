@@ -1686,9 +1686,62 @@ details[open] > summary::before {
 
 .root-summary-more {
     margin-top: 0.3rem;
+    padding: 0 0.35rem;
+    border: 0;
+    background: transparent;
     color: var(--muted-text-color);
+    font: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.root-summary-list:not(.show-all) .root-summary-extra {
+    display: none;
+}
+
+.root-summary-tall .donut-wrap {
+    flex: 0 1 18rem;
+    margin: 0 auto;
+}
+
+.root-summary-tall .donut-title {
+    font-size: 0.95rem;
+}
+
+.root-summary-tall .donut-body {
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.root-summary-tall .donut-chart {
+    width: 15rem;
+    height: 15rem;
+    max-width: 100%;
+}
+
+.root-summary-tall .donut-legend {
+    margin-left: 0;
+    gap: 0.25rem;
     font-size: 0.85rem;
 }
+
+.detail-children-open {
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted-text-color);
+    font: inherit;
+    line-height: 1;
+    padding: 0.1rem 0.35rem;
+    cursor: pointer;
+}
+
+    .detail-children-open:hover,
+    .detail-children-open:focus-visible {
+        background: var(--hover-color);
+        color: var(--gh-keyword-color);
+    }
 .donut-wrap {
     display: flex;
     flex-direction: column;

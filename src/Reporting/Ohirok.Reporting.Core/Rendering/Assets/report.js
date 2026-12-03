@@ -1297,7 +1297,7 @@
             line.appendChild(el('span', 'scenario-context-kind', p[1] + ':'));
             var link = el('a', 'breadcrumb-link', name);
             link.href = '#';
-            link.addEventListener('click', function (e) { e.preventDefault(); focusNode(target); });
+            link.addEventListener('click', function (e) { e.preventDefault(); openInTree(target); });
             line.appendChild(link);
         });
         container.appendChild(line);
@@ -1544,6 +1544,13 @@
         var icon = statusIcon(status);
         icon.classList.add('tree-status-icon');
         rowInfo.row.insertBefore(icon, rowInfo.icon || rowInfo.nameBlock);
+    }
+
+    // Focuses a node and makes its row visible in the tree: for links that jump there from the detail pane.
+    function openInTree(node) {
+        for (var n = node.parent; n; n = n.parent) { if (n.setExpanded) n.setExpanded(true); }
+        focusNode(node);
+        if (node.row) node.row.scrollIntoView({ block: 'nearest' });
     }
 
     function focusNode(node) {
@@ -2195,8 +2202,8 @@
         side.appendChild(el('div', 'root-summary-title', features.length ? 'Features with the most failures' : 'No failed scenarios'));
         if (features.length) {
             var list = el('ol', 'root-summary-list');
-            features.slice(0, ROOT_SUMMARY_TOP).forEach(function (f) {
-                var li = el('li', 'root-summary-item');
+            features.forEach(function (f, index) {
+                var li = el('li', 'root-summary-item' + (index < ROOT_SUMMARY_TOP ? '' : ' root-summary-extra'));
                 var link = el('button', 'root-summary-link');
                 link.type = 'button';
                 link.title = 'Open ' + f.name + (runs.length > 1 ? ' (latest run)' : '');
@@ -2204,13 +2211,23 @@
                 link.appendChild(el('span', 'root-summary-name', f.name));
                 link.appendChild(el('span', 'root-summary-count', f.failed + ' of ' + f.total +
                     (runs.length > 1 ? ' · in ' + f.runsFailed + ' of ' + f.runsSeen + ' runs' : '')));
-                link.addEventListener('click', function () { focusNode(f.node); });
+                link.addEventListener('click', function () { openInTree(f.node); });
                 li.appendChild(link);
                 list.appendChild(li);
             });
             side.appendChild(list);
-            if (features.length > ROOT_SUMMARY_TOP)
-                side.appendChild(el('div', 'root-summary-more', '+ ' + (features.length - ROOT_SUMMARY_TOP) + ' more features with failures'));
+            if (features.length > ROOT_SUMMARY_TOP) {
+                var moreText = '+ ' + (features.length - ROOT_SUMMARY_TOP) + ' more features with failures';
+                var more = el('button', 'root-summary-more', moreText);
+                more.type = 'button';
+                more.setAttribute('aria-expanded', 'false');
+                more.addEventListener('click', function () {
+                    var all = list.classList.toggle('show-all');
+                    more.setAttribute('aria-expanded', String(all));
+                    more.textContent = all ? 'Show fewer' : moreText;
+                });
+                side.appendChild(more);
+            }
         }
         if (failedHooks.length) {
             side.appendChild(el('div', 'root-summary-title root-summary-hooks-title', 'Hooks that failed outside scenarios'));
@@ -2221,7 +2238,7 @@
                 if (fh.node) {
                     row.type = 'button';
                     row.title = 'Open ' + fh.where;
-                    row.addEventListener('click', function () { focusNode(fh.node); });
+                    row.addEventListener('click', function () { openInTree(fh.node); });
                 }
                 row.appendChild(statusIcon('Failed'));
                 row.appendChild(el('span', 'root-summary-name', fh.hook.type + (fh.hook.sourceReference ? ' ' + fh.hook.sourceReference : '')));
@@ -2233,6 +2250,8 @@
             side.appendChild(hookList);
         }
         wrap.appendChild(side);
+        // Beside a long list the chart grows, with its legend under it, so the two columns balance.
+        if (Math.min(features.length, ROOT_SUMMARY_TOP) + failedHooks.length * 3 >= 5) wrap.classList.add('root-summary-tall');
         return wrap;
     }
     // Every level - including scenario/attempt leaves - expands in place under its own row; the
@@ -2263,6 +2282,13 @@
         row.appendChild(chevron);
         row.appendChild(statusIcon(child.visibleStatus || computeAggregateStatus(child)));
         row.appendChild(el('span', 'detail-children-label', childDetailLabel(child)));
+        // The row unfolds the node here; the arrow goes to it.
+        var open = el('button', 'detail-children-open', '→');
+        open.type = 'button';
+        open.title = 'Open in the tree';
+        open.setAttribute('aria-label', 'Open ' + childDetailLabel(child) + ' in the tree');
+        open.addEventListener('click', function (e) { e.stopPropagation(); openInTree(child); });
+        row.appendChild(open);
         li.appendChild(row);
 
         var expandedWrap = el('div', 'detail-children-expanded collapsed');

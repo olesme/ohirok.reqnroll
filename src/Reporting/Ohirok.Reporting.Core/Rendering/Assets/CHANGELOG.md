@@ -12,6 +12,12 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-03 - front page and in-pane tree
+
+- `report.js`: *+ N more features with failures* unfolds them; a long list makes the chart larger with the legend under it
+  (`.root-summary-tall`). Rows in the detail pane have an arrow (`.detail-children-open`) that selects the node in the
+  tree (`openInTree`, also used by the front page and the scenario context links).
+
 ## 2026-12-03 — compressed data, final attempt written once, statuses counted in statistics
 
 A custom `reporting.js` or `reporting.template` fork has to follow the first two.
