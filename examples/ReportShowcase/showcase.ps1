@@ -76,6 +76,8 @@ function Invoke-Project($key, [int]$build, [switch]$Rerun, [string]$Filter, [str
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $stem = Join-Path $dir $(if ($Stem) { $Stem } else { $key + $(if ($Rerun) { '-rerun' }) })
     Copy-Item $ndjson "$stem.ndjson" -Force
+    $images = [IO.Path]::ChangeExtension($ndjson, '.images.json')
+    if (Test-Path $images) { Copy-Item $images "$stem.images.json" -Force }
     Copy-Item (Join-Path $bin 'report/ohirok-report.html') "$stem.html" -Force
     # The history dots of a build's own report link to the archived reports of earlier builds, next to it.
     $archive = Join-Path $bin 'report/history-archive'
@@ -137,6 +139,7 @@ finally { Set-Content $minimalCfg $originalCfg -NoNewline }
 function Invoke-Combine([string]$theme, [string]$title, [string[]]$inputArgs, [string]$target, [switch]$Plain) {
     $cfg = Get-Content (Join-Path $root 'Showcase.WebShop.NUnit/reqnroll.json') -Raw | ConvertFrom-Json
     $cfg.reporting.title = $title
+    $cfg.reporting.PSObject.Properties.Remove('embedImagesFrom')
     if ($Plain) { $cfg.reporting.PSObject.Properties.Remove('filters'); $cfg.PSObject.Properties.Remove('reportingHistory') }
     if ($theme -eq 'custom') {
         $cfg.reporting | Add-Member -NotePropertyName css -NotePropertyValue (Join-Path $root 'Customization/tea-house.css') -Force

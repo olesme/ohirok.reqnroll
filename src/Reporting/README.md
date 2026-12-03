@@ -78,6 +78,9 @@ The look and content of the report are configured in the `reporting` section of 
 | `locale` | `en-GB` | BCP 47 locale for month and day names and date order, e.g. `en-US` or `uk-UA`. The clock style still follows `timeFormat`. |
 | `expandAttachments` | `["info", "warning", "error"]` | Attachment kinds shown open, with no disclosure around them: `info`, `warning`, `error` (callouts), `image`, `html`, `log` (`WriteLine` text), `text` (text files such as `.log` or `.json`), `media` (video and audio), `file`, or `all`. `[]` folds everything. An embed's own `expanded: true/false` wins. |
 | `excludeFromStatistics` | `["NotRun"]` | Statuses left out of totals and percentages; they stay listed with their count. The reader can change it under *Count in statistics* in the status filters. `[]` counts everything. |
+| `descriptions` | `"markdown"` | `"text"` shows feature-file descriptions as written. See [Descriptions](#descriptions). |
+| `imageBase` | none | What relative image and link paths of descriptions are appended to. `${ENV_VAR}` is substituted. |
+| `embedImagesFrom` | none | The folder feature paths start from. Embeds the description images in the report. `${ENV_VAR}` is substituted. |
 | `filters` | `[]` | Tag-based filter groups shown in the report; see [Custom filters](#custom-filters). |
 
 ### Themes and overrides
@@ -104,6 +107,7 @@ A `template` replacement is a plain HTML file. The generator replaces these toke
 | `{{ohirok:title}}` | The resolved `title`, HTML-encoded. |
 | `{{ohirok:generatedDate}}` | The generation timestamp, HTML-encoded. |
 | `{{ohirok:defaultTheme}}` | `light`, `dark`, or an empty string when `defaultTheme` is not set to one of them. Meant for a JavaScript string literal. |
+| `{{ohirok:imageBase}}` | The resolved `imageBase`, HTML-encoded, for `<meta name="ohirok-image-base">`. |
 | `{{ohirok:css}}` | The built-in `report.css`. |
 | `{{ohirok:themeCss}}` | The content resolved from `css`, or an empty string. |
 | `{{ohirok:js}}` | The built-in `report.js`, or the content resolved from `js`. |
@@ -163,6 +167,58 @@ for the others):
 Several test projects become one document with [`Ohirok.Reporting.Combine`](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/Ohirok.Reporting.Combine/README.md)
 (one top-level node per project), and a history plugin adds how each scenario behaved over the last runs. The document
 is built from a run: features excluded from it (by a test filter, say) are not in it.
+
+## Descriptions
+
+Descriptions of features, rules, backgrounds, scenarios, outlines and examples are rendered as Markdown. Line breaks are
+kept, the common indentation is removed and HTML is shown as text. The syntax has to be Gherkin too:
+
+```gherkin
+Feature: Create order
+
+  Business requirements
+  =====================
+
+  The order **must** have:
+
+  - a customer
+  - an available product
+
+  Workflow
+  --------
+
+  ![Order workflow](Images/order-workflow.png)
+```
+
+| Write | Not | Because Gherkin |
+| --- | --- | --- |
+| a heading underlined with `===` or `---` | `# Heading` | reads the line as a comment, and editors on older Gherkin mark the text after it as an error |
+| lists with `-`, `+` or `1.` | `*` | reads `*` as a step in a background or scenario |
+| tables outside `Examples` | a table in an `Examples` description | takes it for the examples table |
+| lines starting with other characters or words | `@` or a step keyword | reads tags and steps |
+
+Bold, italics, `code`, fenced blocks, quotes, tables, links and images are supported.
+
+### Images
+
+A relative path starts at the feature file's folder.
+
+- **Linked** (default): the report points at the path, relative to the report file. `imageBase` puts something before it,
+  for images published elsewhere: `https://account.blob.core.windows.net/docs/${BUILD_ID}`, or with a `{path}`
+  placeholder for a signed URL, `https://host/docs/{path}?sig=${SIGNATURE}`. It is written to
+  `<meta name="ohirok-image-base" content="…">`, which a pipeline can also rewrite in the finished file.
+- **Embedded**: set `embedImagesFrom` to the test project folder (relative to the directory the tests run in, for example
+  `"../../.."`). PNG, JPEG, GIF, SVG and WebP files under that folder are put into the report, each content once. A file
+  that is missing or outside the folder is reported on the error output and left linked.
+
+With `embedImagesFrom` set, a run also writes `<name>.images.json` beside its `.ndjson`. Keep the two together:
+`ohirok-report-combine` reads it, so combining needs no sources. For an `.ndjson` without it, give the sources of that
+run:
+
+```bash
+ohirok-report-combine --name "Smoke" --ndjson smoke.ndjson --source-root tests/Smoke \
+                      --name "Regression" --ndjson regression.ndjson --source-root tests/Regression --out all.html
+```
 
 ## Attachments
 

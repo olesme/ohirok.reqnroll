@@ -1,3 +1,5 @@
+﻿using Ohirok.Reporting.Config;
+using Ohirok.Reporting.Rendering;
 using Io.Cucumber.Messages.Types;
 using Ohirok.Reporting.History;
 using Ohirok.Reporting.Model;
@@ -45,13 +47,16 @@ namespace Ohirok.Reporting.Merging
         /// (the base run) first, with any further entries being rerun-of-failures passes merged onto it
         /// (see ScenarioAttemptMerger). A single-path source is the pre-existing, unchanged
         /// behavior.</summary>
-        public static CombineResult Combine(IReadOnlyList<(string Name, IReadOnlyList<string> NdjsonPaths)> sources)
+        public static CombineResult Combine(IReadOnlyList<(string Name, IReadOnlyList<string> NdjsonPaths)> sources,
+            IReadOnlyList<string?>? sourceRoots = null)
         {
             var project = new ReportProject();
             var mergeInfos = new List<RunMergeInfo>();
 
-            foreach (var source in sources)
+            for (var index = 0; index < sources.Count; index++)
             {
+                var source = sources[index];
+                var root = sourceRoots?[index] ?? ReportHtmlGenerator.SubstituteEnvVars(ReportingConfig.EmbedImagesFrom ?? string.Empty);
                 var chain = new List<ReportRun>();
                 foreach (var ndjsonPath in source.NdjsonPaths)
                 {
@@ -62,7 +67,10 @@ namespace Ohirok.Reporting.Merging
                         envelopes.Add(NdjsonSerializer.Deserialize(line));
                     }
 
-                    chain.Add(EnvelopeModelBuilder.Build(envelopes));
+                    var run = EnvelopeModelBuilder.Build(envelopes);
+                    DescriptionImages.Load(run, ndjsonPath);
+                    if (!string.IsNullOrWhiteSpace(root)) DescriptionImages.Collect(run, root);
+                    chain.Add(run);
                 }
 
                 var mergeResult = ScenarioAttemptMerger.MergeChain(chain);

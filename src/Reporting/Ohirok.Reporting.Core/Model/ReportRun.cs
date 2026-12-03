@@ -5,6 +5,9 @@ namespace Ohirok.Reporting.Model
     public class ReportRun
     {
         public string Name { get; set; } = "";
+
+        /// <summary>Embedded description images of this run: path as report.js resolves it, to a data: URI.</summary>
+        public Dictionary<string, string> Images { get; set; } = new(StringComparer.Ordinal);
         public DateTimeOffset? StartedAt { get; set; }
         public DateTimeOffset? FinishedAt { get; set; }
         public double? DurationMs { get; set; }

@@ -1,6 +1,26 @@
 @shipping
 Feature: Shipping
-  Shipping is a zone base price plus a price per kilogram. Orders of 100 EUR or more ship free.
+  How shipping is priced
+  ======================
+
+  Shipping is a **zone base price** plus a price per _kilogram_.
+
+  - Orders of 100 EUR or more ship free
+  - Weight is rounded up to the next 0.25 kg
+    - the parcel itself counts
+
+  Zones
+  -----
+
+  | Zone  | Delivery         |
+  |-------|------------------|
+  | LOCAL | next day         |
+  | EU    | 2 to 4 days      |
+  | ASIA  | up to two weeks  |
+
+  ![How a shipping cost is built](Images/shipping-price.svg)
+
+  > Prices follow the carrier's published list: [price list](https://example.com/prices).
 
   Scenario Outline: Shipping to <zone>
     Then shipping to zone <zone> for <kg> kg costs <cost> EUR
@@ -14,6 +34,11 @@ Feature: Shipping
       | ASIA  | 3.0  | 27.20 |
 
   Rule: Free shipping from 100 EUR
+
+    The limit is **inclusive**:
+
+    1. the cart total is added up
+    2. at `100.00` or more shipping costs nothing
 
     Scenario: An order above 100 EUR ships free
       Given the customer ships to FR

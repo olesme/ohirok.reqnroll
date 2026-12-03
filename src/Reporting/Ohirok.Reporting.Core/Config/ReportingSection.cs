@@ -69,5 +69,19 @@ namespace Ohirok.Reporting.Config
         /// as in <c>ReportStatus</c>. Unset: "NotRun". An empty list counts everything.</summary>
         [JsonPropertyName("excludeFromStatistics")]
         public List<string>? ExcludeFromStatistics { get; set; }
+
+        /// <summary>"markdown" (default) renders feature-file descriptions as Markdown; "text" shows them as written.</summary>
+        [JsonPropertyName("descriptions")]
+        public string? Descriptions { get; set; }
+
+        /// <summary>What a relative image or link path in a description is appended to, or a URL with a "{path}"
+        /// placeholder. "${ENV_VAR_NAME}" is substituted. Unset: paths stay relative to the report file.</summary>
+        [JsonPropertyName("imageBase")]
+        public string? ImageBase { get; set; }
+
+        /// <summary>The folder feature paths start from (usually the test project). When set, the images descriptions
+        /// refer to are embedded in the report. "${ENV_VAR_NAME}" is substituted.</summary>
+        [JsonPropertyName("embedImagesFrom")]
+        public string? EmbedImagesFrom { get; set; }
     }
 }

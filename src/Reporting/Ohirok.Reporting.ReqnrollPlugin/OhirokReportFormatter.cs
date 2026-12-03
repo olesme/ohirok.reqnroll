@@ -65,6 +65,9 @@ namespace Ohirok.Reporting.ReqnrollPlugin
             run.Name = string.IsNullOrWhiteSpace(title) ? "Ohirok Report" : title;
             var htmlPath = Path.ChangeExtension(_ndjsonPath, ".html");
             var archiveDestinationPath = ApplyHistoryHealth(run, htmlPath);
+            var sourceRoot = ReportHtmlGenerator.SubstituteEnvVars(ReportingConfig.EmbedImagesFrom ?? string.Empty);
+            if (!string.IsNullOrWhiteSpace(sourceRoot)) DescriptionImages.Collect(run, sourceRoot);
+            DescriptionImages.Save(run, _ndjsonPath);
             var project = new ReportProject { Runs = { run } };
             var html = ReportHtmlGenerator.Generate(project);
 

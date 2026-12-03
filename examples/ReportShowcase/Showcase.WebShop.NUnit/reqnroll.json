@@ -14,6 +14,7 @@
   },
   "reporting": {
     "title": "Tea shop - build ${OHIROK_SHOWCASE_BUILD}",
+    "embedImagesFrom": "../../..",
     "expandAttachments": [ "info", "warning", "error", "text" ],
     "filters": [
       {
