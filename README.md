@@ -21,7 +21,7 @@ Plugins built on it:
 - [Retry](src/Retry/README.md): scenario, step, and block retry engine with hooks and state handling
 - [XFail](src/XFail/README.md): expected and allowed failure semantics for individual steps
 - [SoftAssert](src/SoftAssert/README.md): soft assertions that aggregate failures without aborting the scenario
-- [Parallel](src/Parallel/README.md) (experimental): marked steps of a scenario run concurrently, and their failures are reported together
+- [Parallel](src/Parallel/README.md): marked steps of a scenario run concurrently, and their failures are reported together
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
 - [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
@@ -170,9 +170,9 @@ Scenario: Multiple checks
 
 `[OnSoftFailure]`/`[OnSoftFlush]` hooks (the same custom-hook family the SDK registry provides to every plugin) let you react to each captured failure or to the final flush.
 
-### Parallel (experimental)
+### Parallel
 
-Mark steps with `#parallel` and they run concurrently; the plugin waits for them before the next ordinary step, and reports every failed one after the last step.
+Mark steps with `#parallel` hashtag or `ParallelStep` attribute and they run concurrently; the plugin waits for them before the next ordinary step, and reports every failed one after the last step.
 
 ```gherkin
 #parallel
@@ -252,7 +252,7 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | `Ohirok.Retry.ReqnrollPlugin` | Scenario, step and block retries |
 | `Ohirok.XFail.ReqnrollPlugin` | Expected and allowed step failures |
 | `Ohirok.SoftAssert.ReqnrollPlugin` | Soft assertions on marked steps |
-| `Ohirok.Parallel.ReqnrollPlugin` | Concurrent steps within a scenario (experimental) |
+| `Ohirok.Parallel.ReqnrollPlugin` | Concurrent steps within a scenario |
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |
 | `Ohirok.Ignore.ReqnrollPlugin` | Ignoring scenarios and steps with a reason |
