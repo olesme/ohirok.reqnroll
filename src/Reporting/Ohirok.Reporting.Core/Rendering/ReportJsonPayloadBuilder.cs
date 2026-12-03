@@ -47,6 +47,15 @@ namespace Ohirok.Reporting.Rendering
                 if (i > 0) sb.Append(',');
                 AppendJsonString(sb, kinds[i]?.Trim().ToLowerInvariant() ?? "");
             }
+            sb.Append("],");
+            AppendJsonString(sb, "excludeFromStatistics");
+            sb.Append(":[");
+            var excluded = ReportingConfig.ExcludeFromStatistics;
+            for (var i = 0; i < excluded.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                AppendJsonString(sb, excluded[i].ToString());
+            }
             sb.Append("]},");
             AppendJsonString(sb, "runs");
             sb.Append(":[");
@@ -186,9 +195,7 @@ namespace Ohirok.Reporting.Rendering
             WriteStringArrayProp(sb, "hashtags", scenario.Hashtags);
             WriteProp(sb, "status", scenario.Status.ToString());
             WriteArrayPropOrNull(sb, "recentRuns", scenario.RecentRuns, WriteHistoryRun);
-            WriteArrayProp(sb, "steps", scenario.Steps, WriteStep);
-            WriteArrayProp(sb, "attachments", scenario.Attachments, WriteAttachment);
-            WriteArrayProp(sb, "hooks", scenario.Hooks, WriteHook);
+            // The scenario's own steps, attachments and hooks are those of its last attempt; report.js points to them.
             WriteArrayProp(sb, "issues", scenario.Issues, WriteIssue);
             WriteArrayProp(sb, "attempts", scenario.Attempts, WriteAttempt);
             WriteArrayProp(sb, "filterMatches", scenario.FilterMatches, WriteFilterMatch);

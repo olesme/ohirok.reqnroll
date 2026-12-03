@@ -1,5 +1,33 @@
-(function () {
-    var payload = JSON.parse(document.getElementById('ohirok-report-data').textContent);
+(async function () {
+    var payload = await readPayload();
+
+    // The data is embedded gzipped and base64-encoded. A scenario's steps, attachments and hooks are written once, in
+    // its last attempt.
+    async function readPayload() {
+        var text = document.getElementById('ohirok-report-data').textContent.trim();
+        if (typeof DecompressionStream === 'undefined') {
+            document.body.textContent = 'This report needs a newer browser: Chrome or Edge 80, Firefox 113, Safari 16.4 or later.';
+            throw new Error('DecompressionStream is not available');
+        }
+        var binary = atob(text);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        var data = JSON.parse(await new Response(stream).text());
+        pointToFinalAttempts(data);
+        return data;
+    }
+
+    function pointToFinalAttempts(value) {
+        if (!value || typeof value !== 'object') return;
+        if (Array.isArray(value)) { value.forEach(pointToFinalAttempts); return; }
+        Object.keys(value).forEach(function (key) { pointToFinalAttempts(value[key]); });
+        if (!Array.isArray(value.attempts)) return;
+        var last = value.attempts[value.attempts.length - 1] || {};
+        value.steps = last.steps || [];
+        value.attachments = last.attachments || [];
+        value.hooks = last.hooks || [];
+    }
 
     // Shown inside a frame (an Azure DevOps extension tab, Jenkins HTML Publisher, ...), the report only gets the
     // frame's space. Keep the page as it arrived, so it can be reopened in a window of its own - before the script
@@ -2147,7 +2175,7 @@
                 });
                 var counts = computeStatusCounts(n, true);
                 var total = 0;
-                for (var s in counts) total += counts[s];
+                total = countedTotal(counts);
                 var name = nodeDisplayName(n);
                 var f = byName[name] || (byName[name] = { name: name, failed: 0, total: 0, runsFailed: 0, runsSeen: 0, node: null });
                 if (!f.node) order.push(f);
@@ -2298,8 +2326,33 @@
         (node.children || []).forEach(function (c) { collectFeatureNodes(c, out); });
     }
 
+    // Rounding never turns "almost all" into 100% nor "a few" into 0%.
     function pctLabel(n) {
-        return isFinite(n) ? Math.round(n) + '%' : '—';
+        if (!isFinite(n)) return '—';
+        if (n > 0 && n < 1) return '<1%';
+        if (n > 99 && n < 100) return '>99%';
+        return Math.round(n) + '%';
+    }
+
+    // Statuses left out of totals and percentages. They are still listed, with their count.
+    function defaultExcludedStatuses() {
+        var set = {};
+        (DISPLAY.excludeFromStatistics || []).forEach(function (s) { set[s] = true; });
+        return set;
+    }
+
+    var excludedStatuses = defaultExcludedStatuses();
+
+    function isCounted(status) { return !excludedStatuses[status]; }
+
+    function countedTotal(counts) {
+        return STATUS_ORDER.reduce(function (sum, s) { return sum + (isCounted(s) ? counts[s] || 0 : 0); }, 0);
+    }
+
+    function statusShare(counts, status) {
+        var count = counts[status] || 0;
+        var total = countedTotal(counts);
+        return isCounted(status) ? count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')' : count + ' not counted';
     }
 
     // Generic click-header-to-sort table - shared by the Features/Scenarios/Steps catalogs so sorting logic
@@ -2366,21 +2419,22 @@
         var rows = features.map(function (fn) {
             var scenarios = [];
             collectScenarioNodes(fn, scenarios);
-            var total = scenarios.length;
-            var failed = scenarios.filter(function (s) { return s.scenario.status === 'Failed'; }).length;
-            var passed = scenarios.filter(function (s) { return s.scenario.status === 'Passed'; }).length;
-            var flaky = scenarios.filter(function (s) { return analyzeScenarioHealth(filterExcludedRuns(s.scenario.recentRuns), historyAnalysisWindow) === 'Flaky'; }).length;
+            var counted = scenarios.filter(function (s) { return isCounted(s.scenario.status); });
+            var total = counted.length;
+            var failed = counted.filter(function (s) { return s.scenario.status === 'Failed'; }).length;
+            var passed = counted.filter(function (s) { return s.scenario.status === 'Passed'; }).length;
+            var flaky = counted.filter(function (s) { return analyzeScenarioHealth(filterExcludedRuns(s.scenario.recentRuns), historyAnalysisWindow) === 'Flaky'; }).length;
             // "Coverage" has no dedicated payload field - approximated as the share of this feature's scenarios that
             // have actually run at least once (any status beyond NotRun/Unknown), vs. ones only ever defined.
             var covered = scenarios.filter(function (s) { return s.scenario.status !== 'NotRun' && s.scenario.status !== 'Unknown'; }).length;
             return {
                 name: fn.data.name,
                 node: fn,
-                usedCount: total,
+                usedCount: scenarios.length,
                 failurePct: total ? (failed / total) * 100 : 0,
                 passRate: total ? (passed / total) * 100 : 0,
                 flakyRate: total ? (flaky / total) * 100 : 0,
-                coverage: total ? (covered / total) * 100 : 0
+                coverage: scenarios.length ? (covered / scenarios.length) * 100 : 0
             };
         });
 
@@ -2451,7 +2505,7 @@
         // Catalog keyed by the step's definition pattern when known (so every instantiated occurrence of the same
         // step definition collapses into one row), falling back to the literal text for steps with no pattern.
         var catalog = {};
-        nodes.forEach(function (n) {
+        nodes.filter(function (n) { return isCounted(n.scenario.status); }).forEach(function (n) {
             (n.scenario.steps || []).forEach(function (s) {
                 var key = s.pattern || s.text;
                 var entry = catalog[key];
@@ -3458,8 +3512,28 @@
 
         panel.appendChild(groupDiv);
 
+        var countGroup = el('div', 'filter-group statistics-group');
+        countGroup.appendChild(el('span', 'filter-panel-title', 'Count in statistics'));
+        var boxes = STATUS_ORDER.map(function (status) {
+            var label = el('label', 'statistics-option');
+            var box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = isCounted(status);
+            box.addEventListener('change', function () {
+                if (box.checked) delete excludedStatuses[status]; else excludedStatuses[status] = true;
+                applyFiltersAndSearch();
+            });
+            label.appendChild(box);
+            label.appendChild(document.createTextNode(' ' + statusLabel(status)));
+            countGroup.appendChild(label);
+            return { status: status, box: box };
+        });
+        panel.appendChild(countGroup);
+
         resetAllBtn.addEventListener('click', function () {
             activeStatusFilters = {};
+            excludedStatuses = defaultExcludedStatuses();
+            boxes.forEach(function (b) { b.box.checked = isCounted(b.status); });
             allPills.forEach(function (pill) { pill.className = 'filter-pill neutral'; });
             applyFiltersAndSearch();
         });
@@ -3847,8 +3921,7 @@
     }
 
     function buildDonut(counts, title) {
-        var total = 0;
-        STATUS_ORDER.forEach(function (s) { total += counts[s] || 0; });
+        var total = countedTotal(counts);
 
         var wrap = el('div', 'donut-wrap');
         wrap.appendChild(el('div', 'donut-title', title));
@@ -3869,7 +3942,7 @@
         var offset = 0;
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
-            if (count === 0 || total === 0) return;
+            if (count === 0 || total === 0 || !isCounted(status)) return;
             var len = (count / total) * circumference;
             var seg = document.createElementNS(svgNS, 'circle');
             seg.setAttribute('cx', cx); seg.setAttribute('cy', cy); seg.setAttribute('r', radius);
@@ -3885,7 +3958,7 @@
         // A bare unlabeled total in the center read as meaningless out of context; show
         // passed/total (the two numbers that actually matter at a glance) plus a small "passed" caption,
         // instead of one ambiguous digit.
-        var passed = counts['Passed'] || 0;
+        var passed = isCounted('Passed') ? counts['Passed'] || 0 : 0;
 
         var totalLabel = document.createElementNS(svgNS, 'text');
         totalLabel.setAttribute('x', cx); totalLabel.setAttribute('y', cy - 7);
@@ -3906,11 +3979,11 @@
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
             if (count === 0) return;
-            var item = el('span', 'donut-legend-item');
+            var item = el('span', 'donut-legend-item' + (isCounted(status) ? '' : ' not-counted'));
             var dot = el('span', 'donut-legend-dot');
             dot.style.background = statusColor(status);
             item.appendChild(dot);
-            item.appendChild(document.createTextNode(statusLabel(status) + ': ' + count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusLabel(status) + ': ' + statusShare(counts, status)));
             legend.appendChild(item);
         });
         body.appendChild(legend);
@@ -4145,18 +4218,15 @@
     // information, just as a compact inline row instead of a chart, since a full chart is more weight than a
     // single focused node's breakdown needs; the chart is reserved for analytics mode's whole-tree view.
     function buildInlineStatusCounts(counts) {
-        var total = 0;
-        STATUS_ORDER.forEach(function (s) { total += counts[s] || 0; });
-
         var wrap = el('div', 'inline-status-counts');
         var any = false;
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
             if (count === 0) return;
             any = true;
-            var item = el('span', 'inline-status-count-item');
+            var item = el('span', 'inline-status-count-item' + (isCounted(status) ? '' : ' not-counted'));
             item.appendChild(statusIcon(status));
-            item.appendChild(document.createTextNode(count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusShare(counts, status)));
             wrap.appendChild(item);
         });
         if (!any) wrap.appendChild(el('span', 'inline-status-count-item muted', 'No scenarios'));
@@ -4218,9 +4288,9 @@
         STATUS_ORDER.forEach(function (status) {
             var count = counts[status] || 0;
             if (count === 0) return;
-            var item = el('span', 'header-status-item');
+            var item = el('span', 'header-status-item' + (isCounted(status) ? '' : ' not-counted'));
             item.appendChild(statusIcon(status));
-            item.appendChild(document.createTextNode(count + ' (' + pctLabel(total ? (count / total) * 100 : 0) + ')'));
+            item.appendChild(document.createTextNode(statusShare(counts, status)));
             strip.appendChild(item);
         });
     }

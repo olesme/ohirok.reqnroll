@@ -2103,6 +2103,27 @@ details[open] > summary::before {
     padding: 0;
 }
 
+.not-counted {
+    opacity: 0.6;
+}
+
+.statistics-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    margin-top: 0.5rem;
+}
+
+.statistics-group .filter-panel-title {
+    flex-basis: 100%;
+}
+
+.statistics-option {
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
 /* Scenario view: where the scenario sits, and which Background each step comes from. */
 .scenario-context {
     display: flex;

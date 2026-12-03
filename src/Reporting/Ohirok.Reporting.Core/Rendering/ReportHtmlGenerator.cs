@@ -1,3 +1,5 @@
+﻿using System.IO.Compression;
+using System.IO;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -62,7 +64,17 @@ namespace Ohirok.Reporting.Rendering
                 .Replace("{{ohirok:css}}", css)
                 .Replace("{{ohirok:themeCss}}", themeCss)
                 .Replace("{{ohirok:js}}", js)
-                .Replace("{{ohirok:json}}", json);
+                .Replace("{{ohirok:json}}", Compress(json));
+        }
+
+        // The data is mostly repetitive text: gzip takes it to a few percent. Base64 keeps it safe inside the page.
+        private static string Compress(string json)
+        {
+            using var bytes = new MemoryStream();
+            using (var gzip = new GZipStream(bytes, CompressionLevel.Optimal, leaveOpen: true))
+            using (var writer = new StreamWriter(gzip, new UTF8Encoding(false)))
+                writer.Write(json);
+            return Convert.ToBase64String(bytes.GetBuffer(), 0, (int)bytes.Length);
         }
 
         /// <summary>Substitutes "${ENV_VAR_NAME}" occurrences in the configured title with the

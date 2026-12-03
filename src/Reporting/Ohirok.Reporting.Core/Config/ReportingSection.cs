@@ -64,5 +64,10 @@ namespace Ohirok.Reporting.Config
         /// callout levels. An explicit expanded="true"/"false" on an embed always wins.</summary>
         [JsonPropertyName("expandAttachments")]
         public List<string>? ExpandAttachments { get; set; }
+
+        /// <summary>Statuses the report leaves out of totals and percentages until the reader ticks them: status names
+        /// as in <c>ReportStatus</c>. Unset: "NotRun". An empty list counts everything.</summary>
+        [JsonPropertyName("excludeFromStatistics")]
+        public List<string>? ExcludeFromStatistics { get; set; }
     }
 }

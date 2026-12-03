@@ -12,6 +12,18 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-03 — compressed data, final attempt written once, statuses counted in statistics
+
+A custom `reporting.js` or `reporting.template` fork has to follow the first two.
+
+- The embedded data is gzipped and base64-encoded; the element is `type="application/gzip+base64"`. `report.js` reads it
+  with `DecompressionStream` and boots asynchronously (`readPayload`).
+- Payload: scenarios no longer carry `steps`, `attachments` and `hooks`; they are those of the last of `attempts`
+  (`pointToFinalAttempts` sets them).
+- Payload: `display.excludeFromStatistics`. `report.js` leaves those statuses out of totals and percentages
+  (`isCounted`, `countedTotal`, `statusShare`), with checkboxes in the status filter panel; new `.not-counted`,
+  `.statistics-group`, `.statistics-option` styles. `pctLabel` shows `<1%` and `>99%`.
+
 ## 2026-12-03 — Background sections, scenario context, quiet hooks
 
 - Payload: `steps[].background` is `"feature"` or `"rule"` for a step run from that Background.
