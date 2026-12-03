@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # The landing page only: nothing here to build or test; showcase-pages.yml publishes it.
+    paths-ignore: ['site/**']
   pull_request:
   schedule:
     # Weekly: catches Reqnroll upstream drift in the SDK's shadow copies and newly broken dependencies.
@@ -102,7 +104,9 @@ jobs:
 
   report-showcase:
     # Runs the showcase projects over several simulated builds and publishes every report as an artifact, so the
-    # current report can be looked at without running anything locally.
+    # current report can be looked at without running anything locally. Not on push: showcase-pages.yml runs the same
+    # script there and publishes the result.
+    if: github.event_name != 'push'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7

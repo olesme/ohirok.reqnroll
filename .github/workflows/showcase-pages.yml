@@ -11,6 +11,9 @@ on:
       - 'examples/ReportShowcase/**'
       - 'site/**'
       - 'assets/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'GeneratorPluginPackaging.targets'
       - '.github/workflows/showcase-pages.yml'
   workflow_dispatch:
 
