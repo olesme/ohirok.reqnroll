@@ -2583,18 +2583,27 @@ details[open] > summary::before {
     display: block;
     padding: 0;
     border: 0;
-    background: repeating-conic-gradient(var(--hover-color) 0 25%, transparent 0 50%) 0 0 / 14px 14px;
+    background: transparent;
     cursor: zoom-in;
     line-height: 0;
 }
 
+/* Fixed limits, not percentages: the frame takes its width from the image as shown, not from the image's own size.
+   The checkerboard sits on the image, so it shows through transparency only. */
 .media-frame .embed-image, .media-frame .attachment-image {
     display: block;
-    max-width: min(480px, 100%);
+    max-width: 480px;
     max-height: 320px;
-    margin: 0;
+    margin: 0 auto;
     border: 0;
     border-radius: 0;
+    background: repeating-conic-gradient(var(--hover-color) 0 25%, transparent 0 50%) 0 0 / 14px 14px;
+}
+
+@media (max-width: 900px) {
+    .media-frame .embed-image, .media-frame .attachment-image {
+        max-width: min(480px, 60vw);
+    }
 }
 
 .media-frame-player {

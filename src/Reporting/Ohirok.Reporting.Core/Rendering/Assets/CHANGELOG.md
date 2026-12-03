@@ -21,6 +21,7 @@ affects your fork. Entries start 2026-11-02; earlier changes are not individuall
   `.detail-expand-bar`; items are boxed by `.kind-*` classes and have `setOpen`.
 - Tree rows above features have an *Expand to features* button (`.tree-subtree-features`).
 - `.report-title` wraps instead of squeezing the search box.
+- `.media-frame` images have fixed size limits and carry the checkerboard themselves, so the frame fits the image.
 
 ## 2026-12-03 - front page and in-pane tree
 
