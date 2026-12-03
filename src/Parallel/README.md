@@ -67,7 +67,7 @@ stops with that error, and the parallel results are still written to the output.
 To stop on failures earlier:
 
 | | |
-|---|---|
+| --- | --- |
 | `#flushparallel` in a comment | reports at that place in the scenario, only when something failed |
 | `Then the parallel steps are completed` | an explicit step |
 | `ParallelSteps.FlushAsync()` | from step code; inject `ParallelSteps` |
