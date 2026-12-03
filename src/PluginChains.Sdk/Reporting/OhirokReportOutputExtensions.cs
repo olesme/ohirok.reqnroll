@@ -36,6 +36,16 @@ namespace Ohirok.PluginChains.Common.Reporting
                 Severity = severity
             });
 
+        /// <summary>Names the current step, whose result will be reported later (see <see cref="ReportMarkers.WrapStep"/>).</summary>
+        public static void ReportDeferredStep(this IReqnrollOutputHelper output, string id, string message)
+            => output.WriteLine(ReportMarkers.WrapStep(id, message));
+
+        /// <summary>The result of a step named by <see cref="ReportDeferredStep"/> earlier in the same scenario.</summary>
+        public static void ReportDeferredStepResult(this IReqnrollOutputHelper output, string id, string message,
+            TimeSpan duration, Exception? error = null)
+            => output.WriteLine(ReportMarkers.WrapStep(id, message, error == null ? "passed" : "failed",
+                duration.TotalMilliseconds, error?.Message));
+
         /// <summary>
         /// Image bytes are embedded directly into the HTML report payload, so a copied single .html file remains
         /// self-contained; the API never leaves temp files next to test binaries.

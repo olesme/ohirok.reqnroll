@@ -125,9 +125,11 @@ namespace Ohirok.Reporting.Parsing
             var root = new ReportFolder { Name = "" };
             var issuesByStartedId = new Dictionary<string, List<ReportIssueSummary>>();
             var hashtagsByStepId = new Dictionary<string, string[]>();
+            // Steps that report their result later: the step each id names, and the results, per attempt.
+            var deferredByStartedId = new Dictionary<string, List<(IssueMarkerParser.StepMarker Marker, ReportStep? Owner)>>();
             var commentsByAnchorId = new Dictionary<string, string>();
 
-            List<ReportAttachment> BuildAttachments(IEnumerable<Attachment> atts, string testCaseStartedId)
+            List<ReportAttachment> BuildAttachments(IEnumerable<Attachment> atts, string testCaseStartedId, ReportStep? owner = null)
             {
                 var list = new List<ReportAttachment>();
                 foreach (var a in atts)
@@ -142,6 +144,13 @@ namespace Ohirok.Reporting.Parsing
                             if (!issuesByStartedId.TryGetValue(testCaseStartedId, out var bucket))
                                 issuesByStartedId[testCaseStartedId] = bucket = [];
                             bucket.AddRange(scan.Issues);
+                        }
+
+                        if (scan.Steps.Count > 0)
+                        {
+                            if (!deferredByStartedId.TryGetValue(testCaseStartedId, out var deferred))
+                                deferredByStartedId[testCaseStartedId] = deferred = [];
+                            deferred.AddRange(scan.Steps.Select(m => (m, owner)));
                         }
 
                         if (cleaned == null) continue;
@@ -514,7 +523,7 @@ namespace Ohirok.Reporting.Parsing
                         if (attachmentsByStartedId.TryGetValue(started.Id, out var stepAttachments))
                         {
                             reportStep.Attachments = BuildAttachments(
-                                stepAttachments.Where(a => a.TestStepId == testStep.Id), started.Id);
+                                stepAttachments.Where(a => a.TestStepId == testStep.Id), started.Id, reportStep);
                         }
 
                         if (pendingBeforeStepHooks.Count > 0)
@@ -537,6 +546,9 @@ namespace Ohirok.Reporting.Parsing
 
                     if (issuesByStartedId.TryGetValue(started.Id, out var attemptIssues))
                         scenarioIssues.AddRange(attemptIssues);
+
+                    if (deferredByStartedId.TryGetValue(started.Id, out var deferredSteps))
+                        ApplyDeferredResults(deferredSteps);
 
                     attempts.Add(new ReportAttempt
                     {
@@ -567,6 +579,23 @@ namespace Ohirok.Reporting.Parsing
                 FinishedAt = finishedAt,
                 DurationMs = startedAt != null && finishedAt != null ? (finishedAt.Value - startedAt.Value).TotalMilliseconds : (double?)null
             };
+        }
+
+        private static void ApplyDeferredResults(List<(IssueMarkerParser.StepMarker Marker, ReportStep? Owner)> markers)
+        {
+            var stepsByRef = markers.Where(m => m.Marker.Status == null && m.Owner != null)
+                .GroupBy(m => m.Marker.Ref).ToDictionary(g => g.Key, g => g.First().Owner!);
+
+            foreach (var (marker, _) in markers)
+            {
+                if (marker.Status == null || !stepsByRef.TryGetValue(marker.Ref, out var step)) continue;
+                if (marker.DurationMs is { } duration) step.DurationMs = duration;
+                if (marker.Status == "failed")
+                {
+                    step.Status = ReportStatus.Failed;
+                    step.ErrorMessage = marker.Error;
+                }
+            }
         }
 
         private static string StepKey(string testCaseStartedId, string testStepId) => testCaseStartedId + "|" + testStepId;

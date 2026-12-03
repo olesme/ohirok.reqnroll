@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Parallel\Ohirok.Parallel.ReqnrollPlugin.csproj" />
+    <ProjectReference Include="..\..\..\src\Reporting\Ohirok.Reporting.ReqnrollPlugin\Ohirok.Reporting.ReqnrollPlugin.csproj" />
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Parallel\bin\$(Configuration)\netstandard2.0\Ohirok.Parallel.ReqnrollPlugin.dll" />
     <None Update="reqnroll.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

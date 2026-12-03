@@ -18,12 +18,26 @@ namespace Ohirok.Reporting.Parsing
             $"<{ReportMarkers.IssueTag}(?<attrs>(?:\\s+[\\w-]+=\"[^\"]*\")*)\\s*>(?<message>.*?)</{ReportMarkers.IssueTag}>",
             RegexOptions.Singleline | RegexOptions.Compiled);
 
+        private static readonly Regex StepTagPattern = new Regex(
+            $"<{ReportMarkers.StepTag}(?<attrs>(?:\\s+[\\w-]+=\"[^\"]*\")*)\\s*>(?<message>.*?)</{ReportMarkers.StepTag}>",
+            RegexOptions.Singleline | RegexOptions.Compiled);
+
         private static readonly Regex AttributePattern = new Regex(
             "([\\w-]+)=\"([^\"]*)\"", RegexOptions.Compiled);
 
         public sealed class ScanResult
         {
             public List<ReportIssueSummary> Issues { get; } = [];
+            public List<StepMarker> Steps { get; } = [];
+        }
+
+        /// <summary>An <c>&lt;ohirok-step&gt;</c> tag (see <see cref="ReportMarkers.WrapStep"/>).</summary>
+        public sealed class StepMarker
+        {
+            public string Ref { get; set; } = "";
+            public string? Status { get; set; }
+            public double? DurationMs { get; set; }
+            public string? Error { get; set; }
         }
 
         /// <summary>
@@ -38,7 +52,18 @@ namespace Ohirok.Reporting.Parsing
 
             var afterIssues = StripTag(body!, IssueTagPattern, m => ApplyIssue(m.Groups["attrs"].Value, m.Groups["message"].Value, result));
 
-            var text = afterIssues.Trim();
+            // A step tag is replaced by its text: the step keeps showing what happened.
+            var position = 0;
+            var withSteps = new StringBuilder();
+            foreach (Match match in StepTagPattern.Matches(afterIssues))
+            {
+                withSteps.Append(afterIssues, position, match.Index - position).Append(Unescape(match.Groups["message"].Value));
+                position = match.Index + match.Length;
+                result.Steps.Add(ToStepMarker(match.Groups["attrs"].Value));
+            }
+            withSteps.Append(afterIssues, position, afterIssues.Length - position);
+
+            var text = withSteps.ToString().Trim();
             return text.Length == 0 ? null : text;
         }
 
@@ -56,6 +81,24 @@ namespace Ohirok.Reporting.Parsing
 
             remaining.Append(body, pos, body.Length - pos);
             return remaining.ToString();
+        }
+
+        private static StepMarker ToStepMarker(string attrsText)
+        {
+            var marker = new StepMarker();
+            foreach (Match m in AttributePattern.Matches(attrsText))
+            {
+                var value = Unescape(m.Groups[2].Value);
+                switch (m.Groups[1].Value)
+                {
+                    case "ref": marker.Ref = value; break;
+                    case "status": marker.Status = value; break;
+                    case "error": marker.Error = value; break;
+                    case "duration" when double.TryParse(value, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out var ms): marker.DurationMs = ms; break;
+                }
+            }
+            return marker;
         }
 
         private static void ApplyIssue(string attrsText, string message, ScanResult result)

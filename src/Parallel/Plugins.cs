@@ -1,3 +1,4 @@
+using Ohirok.CustomBindings;
 using Ohirok.GenerationInterceptor;
 using Ohirok.GenerationInterceptor.Core;
 using Ohirok.GenerationInterceptor.Fluent;
@@ -19,6 +20,8 @@ namespace Ohirok.Parallel
         public void Initialize(RuntimePluginEvents runtimePluginEvents, RuntimePluginParameters runtimePluginParameters,
             UnitTestProviderConfiguration unitTestProviderConfiguration)
         {
+            CustomBindingsBootstrap.Setup(runtimePluginEvents);
+
             // Lets Reqnroll find the generated join step without the user listing this assembly.
             runtimePluginEvents.ConfigurationDefaults += (_, args) =>
             {
@@ -49,11 +52,12 @@ namespace Ohirok.Parallel
         }
     }
 
-    // The only generated pieces: the mark before a #parallel step (a binding with [ParallelStep] needs none) and one call
-    // after the last step. Waiting between steps is the invoker's. Prototype: scenario steps only, not Background.
+    // The generated pieces: the mark before a #parallel step (a binding with [ParallelStep] needs none), the report after
+    // the last step and before a #flushparallel step. Waiting between steps is the invoker's. Prototype: scenario steps only, not Background.
     internal sealed class ParallelGeneratorInterceptor : FluentInterceptor
     {
         private const string Marker = "parallel";
+        private const string FlushMarker = "flushparallel";
 
         public override int Order => 200;
 
@@ -62,9 +66,13 @@ namespace Ohirok.Parallel
         protected override void OnScenario(ScenarioBlock scenario)
         {
             var steps = scenario.Steps;
+            const string report = "await Ohirok.Parallel.Manager.ReportAsync(testRunner);";
+            // Like every step hashtag, #flushparallel belongs to the step under it: the report comes before that step.
+            foreach (var step in steps.Where(s => s.HasHashtag(FlushMarker)))
+                step.InjectBefore(report);
             foreach (var step in steps.Where(s => s.HasHashtag(Marker)))
-                step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {Literal(step.Text)}, {step.Line});");
-            steps.Last.InjectAfter("await Ohirok.Parallel.Manager.ReportAsync(testRunner);");
+                step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {Literal(step.Text)}, {step.Line});", order: 1);
+            steps.Last.InjectAfter(report);
         }
 
         private static string Literal(string value)

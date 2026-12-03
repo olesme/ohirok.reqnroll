@@ -1,1 +1,1 @@
-{ "formatters": { "message": { "outputFilePath": "messages.ndjson" } } }
+{ "formatters": { "message": { "outputFilePath": "messages.ndjson" }, "ohirokReport": { "outputFilePath": "ohirok-report/ohirok-report.ndjson" } } }

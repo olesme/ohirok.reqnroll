@@ -13,6 +13,22 @@ namespace Ohirok.PluginChains.Common.Reporting
     {
         public const string IssueTag = "ohirok-issue";
         public const string EmbedTag = "ohirok-embed";
+        public const string StepTag = "ohirok-step";
+
+        /// <summary>
+        /// For a step whose result is known only later (it runs outside its place in the scenario). Written without a
+        /// <paramref name="status"/> in the step's own output, it names the step <paramref name="id"/>; written again with
+        /// a status ("passed" or "failed") anywhere later in the same scenario, it gives that step its result. The message
+        /// stays readable text for formatters that do not know the tag.
+        /// </summary>
+        public static string WrapStep(string id, string message, string? status = null, double? durationMs = null, string? error = null)
+            => Wrap(StepTag,
+            [
+                ("ref", (string?)id),
+                ("status", status),
+                ("duration", durationMs?.ToString("0", System.Globalization.CultureInfo.InvariantCulture)),
+                ("error", error)
+            ], EscapeText(message));
 
         /// <summary>Message is HTML-escaped: it is plain human-readable text, not markup, and must not break the tag it rides in.</summary>
         public static string WrapIssue(string category, string source, string? severity, string[]? tags, string[]? hashtags, string message)
