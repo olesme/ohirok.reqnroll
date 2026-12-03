@@ -3,9 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
-    # The landing page only: nothing here to build or test; showcase-pages.yml publishes it.
-    paths-ignore: ['site/**']
+    # Documentation and the landing page: nothing to build or test. docs.yml lints, showcase-pages.yml publishes.
+    paths-ignore: ['**/*.md', 'site/**']
   pull_request:
+    paths-ignore: ['**/*.md', 'site/**']
   schedule:
     # Weekly: catches Reqnroll upstream drift in the SDK's shadow copies and newly broken dependencies.
     - cron: '0 5 * * 1'
@@ -14,20 +15,6 @@ permissions:
   contents: read
 
 jobs:
-  markdown-lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: DavidAnson/markdownlint-cli2-action@v24
-        with:
-          config: .markdownlint-cli2.jsonc
-          globs: |
-            *.md
-            src/**/*.md
-            examples/**/*.md
-            tests/**/*.md
-            docs/**/*.md
-
   build-and-test:
     runs-on: windows-latest
     steps:

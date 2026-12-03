@@ -1,0 +1,25 @@
+name: Docs
+
+# Runs on every change; the build and the tests (ci.yml) skip changes to documentation only.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DavidAnson/markdownlint-cli2-action@v24
+        with:
+          config: .markdownlint-cli2.jsonc
+          globs: |
+            *.md
+            src/**/*.md
+            examples/**/*.md
+            tests/**/*.md
+            docs/**/*.md

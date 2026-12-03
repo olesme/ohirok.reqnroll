@@ -14,6 +14,7 @@ on:
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'GeneratorPluginPackaging.targets'
+      - '!**/*.md'
       - '.github/workflows/showcase-pages.yml'
   workflow_dispatch:
 
