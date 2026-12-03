@@ -54,6 +54,47 @@ Scenario: expected failures on parallel steps
     #xfail
     Then a step that fails at once
 
+Scenario: parallel steps retry each on their own
+    #parallel
+    #retry:3
+    Then counted alpha succeeds on attempt 3 within 120 ms
+    #parallel
+    #retry:1
+    Then counted beta succeeds on attempt 2 within 50 ms
+    #parallel
+    Then retried gamma succeeds on attempt 2 within 80 ms
+    Then no retry context is left
+
+Scenario: a retried block waits for its parallel steps
+    #retryblock:3
+    #parallel
+    Then flaky delta succeeds on attempt 2
+    #parallel
+    Then result echo arrives after 50 ms
+    #end
+    Then no retry context is left
+
+Scenario: a retried parallel step keeps its own hashtags
+    #parallel
+    #retry:3
+    Then counted foxtrot succeeds on attempt 3 within 80 ms
+    #ignore
+    Then a step that fails at once
+    Then foxtrot was attempted 3 times
+
+Scenario: default orders settle combinations on one parallel step
+    # Retried until it passes, so there is nothing left to soften #retry:3 #softassert
+    #parallel
+    Then counted golf succeeds on attempt 3 within 40 ms
+    # An expected failure is not retried #retry:3 #xfail
+    #parallel
+    Then counted hotel succeeds on attempt 9 within 40 ms
+    # A skipped step is not judged #xfail #ignore
+    #parallel
+    Then result india arrives after 40 ms
+    Then golf was attempted 3 times
+    Then hotel was attempted 1 times
+
 @hooked
 Scenario: hooks run around the real invocation
     #parallel

@@ -1,3 +1,4 @@
+using Ohirok.PluginChains.Common;
 using Ohirok.PluginChains.Common.Reporting;
 using Reqnroll;
 
@@ -86,6 +87,7 @@ namespace Ohirok.Parallel
                 return state;
             state = new ParallelState();
             scenario.Set(state);
+            DetachedSteps.Register(scenario, () => state.CompleteAsync(scenario));
             return state;
         }
     }

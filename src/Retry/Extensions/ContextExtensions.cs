@@ -1,4 +1,5 @@
 using Ohirok.Retry.Core;
+using Ohirok.Retry.Execution;
 using Reqnroll;
 
 namespace Ohirok.Retry.Extensions
@@ -7,12 +8,13 @@ namespace Ohirok.Retry.Extensions
     {
         public static bool TryGetRetryContext(this ScenarioContext sc, out RetryContext ctx)
         {
-            return sc.TryGetValue(out ctx);
+            ctx = StepRetry.Current.Value;
+            return ctx != null || sc.TryGetValue(out ctx);
         }
 
         public static RetryContext GetRetryContext(this ScenarioContext sc)
         {
-            sc.TryGetValue<RetryContext>(out var ctx);
+            sc.TryGetRetryContext(out var ctx);
             return ctx;
         }
 

@@ -38,7 +38,7 @@ And the prices are loaded
 When the customer places an order
 ```
 
-The plugin waits for one block before it starts the next. `#retry` and `#retryblock` are not supported on parallel steps.
+The plugin waits for one block before it starts the next.
 
 ### Comments that document themselves
 
@@ -108,5 +108,9 @@ pwsh Apply-ParallelResults.ps1 messages.ndjson messages.parallel.ndjson
 
 - **SoftAssert:** `#softassert` works on a parallel step; failures are reported by SoftAssert's flush.
 - **XFail and Ignore:** `#xfail`, `#afail` and `#ignore` work on parallel steps.
-- **Retry:** scenario retry (`@retry`) works. `#parallel` with `#retry` on one step is a build error: retry inside the
-  step instead. When a retried scenario passes, an added report step of an earlier attempt can show as *unknown*.
+- **Retry:** scenario, step and block retries work. Each parallel step retries on its own, with its own
+  `GetRetryContext()`; a retried block waits for its parallel steps and repeats all of them. When a retried scenario passes,
+  an added report step of an earlier attempt can show as *unknown*.
+
+The default orders settle the combinations: a failure is retried before SoftAssert captures it, and an expected failure is
+not retried.

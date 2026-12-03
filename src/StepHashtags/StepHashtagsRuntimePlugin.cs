@@ -1,3 +1,4 @@
+using Ohirok.CustomBindings;
 using Ohirok.PluginChains.Common;
 using Ohirok.RuntimeMiddleware;
 using Reqnroll;
@@ -17,10 +18,13 @@ namespace Ohirok.StepHashtags.ReqnrollPlugin
             RuntimePluginParameters runtimePluginParameters,
             UnitTestProviderConfiguration unitTestProviderConfiguration)
         {
-            PluginConfigProvider.Initialize(runtimePluginEvents);
+            CustomBindingsBootstrap.Setup(runtimePluginEvents);
 
             runtimePluginEvents.CustomizeTestThreadDependencies += (_, args) =>
             {
+                if (StepHashtagsConfig.Enabled)
+                    args.ObjectContainer.RegisterChainLink<IAsyncBindingInvoker, BindingInvoker, StepHashtagBindingInvoker>(order: -3000);
+
                 // Report output needs no plumbing here: per-step hashtags are fully static (derivable from the
                 // .feature file's own comments), so the report formatter derives them itself via
                 // StaticHashtagAssociator instead of round-tripping them through runtime output. Only the

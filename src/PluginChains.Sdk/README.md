@@ -255,16 +255,46 @@ For reference, the defaults of the Ohirok plugins (configurable in the plugin's 
 | SoftAssert | 100 | -1000 |
 | Parallel | 200 (not configurable) | -2000 (not configurable) |
 | Retry | 50 | 0 |
-| StepHashtags | -1000000000 | - |
+| StepHashtags | -1000000000 | -3000 (not configurable) |
 | Ignore | 600 | 1000 |
 | OpenTelemetry | none (runtime only) | 3000 |
 | HookFailure | none (runtime only) | 4000 |
+
+The runtime defaults settle the usual combinations, from the outside in:
+
+| Order | Link | Why it sits there |
+| ---: | --- | --- |
+| -3000 | StepHashtags | The step's hashtags are tied to its call before anything around it waits. |
+| -2000 | Parallel | The call is detached as a whole, so every wrapper below runs for that step alone. |
+| -1000 | SoftAssert | Captures only what is left after the retries. |
+| 0 | Retry | Repeats everything below it. |
+| 1000 | Ignore | A skipped step is not judged by what follows. |
+| 2000 | XFail | An expected failure is settled before Retry sees it, so it is not retried. |
+| 3000, 4000 | OpenTelemetry, HookFailure | Closest to the binding. |
 
 StepHashtags is the outermost generation layer on purpose: it publishes a step's hashtags before any other plugin's injected code for that step runs, and clears them after.
 
 **Per-scenario override.** A fluent interceptor that declares `TagPrefixes` accepts a per-scenario order through the plugin's own tag: `@mytag--order:30` makes the interceptor's order 30 for that scenario. It works for tags and hashtags.
 
 Custom hooks (below) use a separate order: `Order` on the attribute, ascending, default 10000.
+
+## Steps that run at once
+
+A plugin may stop awaiting a step (Parallel does), so a link must not assume that one step is over before the next one is
+invoked.
+
+- **Take per-step state before the first `await`.** What the generated code left for the next step belongs to that call
+  from then on; do not read or clear it again after the call.
+- **`CallLocal<T>`** holds a value that belongs to one call. A link sets it, and the binding method and its hooks read
+  their own, also while other calls run (a plain `AsyncLocal<T>` does not reach them).
+
+  ```csharp
+  private static readonly CallLocal<MyState> Current = new();
+  ```
+
+- **`DetachedSteps`** joins them without knowing who runs them: whoever stops awaiting registers
+  `DetachedSteps.Register(scenarioContext, wait)`; whoever closes a scope of steps (a retried block) calls
+  `await DetachedSteps.WaitAsync(scenarioContext)` first.
 
 ## Plugins on different SDK versions
 

@@ -1,3 +1,4 @@
+using Ohirok.PluginChains.Common;
 using System.Collections.Concurrent;
 using Ohirok.PluginChains.Common.Reporting;
 using Ohirok.Retry.Core;
@@ -198,6 +199,9 @@ namespace Ohirok.Retry
             RetryTagParser.ParseTags(ctx);
             ctx.StartLoop();
 
+            // A step started before the block is not part of it.
+            await DetachedSteps.WaitAsync(sc);
+
             sc.ScenarioContainer.RegisterInstanceAs(ctx);
             sc.Set(ctx);
 
@@ -219,6 +223,11 @@ namespace Ohirok.Retry
                     catch
                     {
                         if (!ctx.ShouldContinueLoop) throw;
+                    }
+                    finally
+                    {
+                        // The block is judged when all of its steps have finished.
+                        await DetachedSteps.WaitAsync(sc);
                     }
 
                     if (ctx.ShouldContinueLoop)
@@ -299,7 +308,8 @@ namespace Ohirok.Retry
         {
             var sc = testRunner.ScenarioContext;
 
-            if (sc.TryGetRetryContext(out _))
+            // Inside a retried block or scenario the step has no retry of its own.
+            if (sc.TryGetValue<RetryContext>(out _) || StepRetry.IsMarked(sc))
                 return;
 
             var ctx = new RetryContext { Type = RetryType.Step };
@@ -307,8 +317,7 @@ namespace Ohirok.Retry
             RetryTagParser.ParseTags(ctx);
             ctx.StartLoop();
 
-            sc.ScenarioContainer.RegisterInstanceAs(ctx);
-            sc.Set(ctx);
+            StepRetry.MarkNext(sc, ctx);
         }
 
         #endregion

@@ -104,10 +104,6 @@ namespace Ohirok.Parallel
                 if (open is null && !step.HasHashtag(Marker))
                     continue;
 
-                // Retry keeps one retry state per scenario, so retries running at once would share it.
-                if (step.HasHashtagStartingWith("retry"))
-                    throw new InvalidOperationException(
-                        $"Line {step.Line}: #retry on a parallel step is not supported. Poll or retry inside the step definition instead.");
                 step.InjectBefore($"Ohirok.Parallel.Manager.MarkParallel(testRunner, {step.Line});", order: 1);
             }
         }

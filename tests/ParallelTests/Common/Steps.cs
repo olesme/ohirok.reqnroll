@@ -1,4 +1,5 @@
 using Ohirok.Parallel;
+using Ohirok.Retry.Extensions;
 using Reqnroll;
 using Shouldly;
 
@@ -35,6 +36,35 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
         if (scenario.StepContext.StepInfo.Text == "a step that fails at once")
             ignore.Skip("not wanted here");
     }
+
+    [Then("retried {word} succeeds on attempt {int} within {int} ms"), Ohirok.Retry.Attributes.RetryStep(MaxRetries = 3)]
+    public Task RetriedByAttribute(string name, int attempt, int ms) => Counted(name, attempt, ms);
+
+    // Reads its own retry context, before and after the others have changed theirs.
+    [Then("counted {word} succeeds on attempt {int} within {int} ms")]
+    public async Task Counted(string name, int attempt, int ms)
+    {
+        var before = context.GetRetryContext();
+        await Task.Delay(ms);
+        var now = Attempts.AddOrUpdate($"{context.ScenarioInfo.Title}/{name}", 1, (_, n) => n + 1);
+        var retry = context.GetRetryContext().ShouldNotBeNull();
+        retry.ShouldBeSameAs(before);
+        retry.Attempt.ShouldBe(now);
+        if (now < attempt)
+            throw new InvalidOperationException($"{name} is not ready");
+    }
+
+    [Then("{word} was attempted {int} times")]
+    public void Attempted(string name, int times) => Attempts[$"{context.ScenarioInfo.Title}/{name}"].ShouldBe(times);
+
+    [BeforeTestRun]
+    public static void BeforeRun() { }
+
+    [AfterTestRun]
+    public static void AfterRun() { }
+
+    [Then("no retry context is left")]
+    public void NoRetryContext() => context.GetRetryContext().ShouldBeNull();
 
     [StepDefinition("this step is not parallel")]
     public void NotParallel() => ParallelStepContext.Current.ShouldBeNull();

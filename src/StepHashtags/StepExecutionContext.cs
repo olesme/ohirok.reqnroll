@@ -1,5 +1,6 @@
 ﻿using System.Linq.Expressions;
 using System.Reflection;
+using Ohirok.PluginChains.Common;
 using Reqnroll;
 
 namespace Ohirok.StepHashtags.ReqnrollPlugin
@@ -24,7 +25,16 @@ namespace Ohirok.StepHashtags.ReqnrollPlugin
         /// <summary>
         /// Gets step hashtags for the current step, or empty array if none.
         /// </summary>
-        public string[] Hashtags { get; internal set; } = [];
+        public string[] Hashtags
+        {
+            get => OfCall.Value ?? _current;
+            internal set => _current = value;
+        }
+        private string[] _current = [];
+
+        // The hashtags of a running step call. A step may still run, or be retried, after the engine has moved to the
+        // next one; the step and everything around it go on reading its own.
+        internal static readonly CallLocal<string[]> OfCall = new();
         private readonly string[] _originalTags = scenarioContext.ScenarioInfo.CombinedTags;
         private Exception? _error;
         public new Exception TestError

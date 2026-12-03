@@ -34,9 +34,14 @@ namespace Ohirok.Retry.Execution
                 return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
             }
 
+            // A step retry belongs to one call: its mark is taken before anything is awaited, so calls that run at once
+            // keep their own. The context in ScenarioContext is that of a retried block or scenario.
+            if (binding is IStepDefinitionBinding && StepRetry.TakeMarked(sc) is { } marked)
+                return await ExecuteStepRetry(marked, binding, contextManager, arguments, testTracer, durationHolder, sc);
+
             if (!sc.TryGetValue<RetryContext>(out var ctx))
             {
-                if (RetryConfig.AllowRetryStepAttribute && binding.Method is RuntimeBindingMethod rbm)
+                if (binding is IStepDefinitionBinding && StepRetry.Current.Value is null && RetryConfig.AllowRetryStepAttribute && binding.Method is RuntimeBindingMethod rbm)
                 {
                     var attr = rbm.MethodInfo.GetCustomAttribute<RetryStepAttribute>();
                     if (attr != null)
@@ -50,9 +55,6 @@ namespace Ohirok.Retry.Execution
 
             return ctx.Type switch
             {
-                RetryType.Step when binding is IStepDefinitionBinding =>
-                    await ExecuteStepRetry(ctx, binding, contextManager, arguments, testTracer, durationHolder, sc),
-
                 RetryType.Block when binding is IStepDefinitionBinding =>
                     await ExecuteBlockStep(ctx, binding, contextManager, arguments, testTracer, durationHolder, sc),
 
@@ -71,23 +73,8 @@ namespace Ohirok.Retry.Execution
             ITestTracer testTracer,
             DurationHolder durationHolder,
             ScenarioContext sc)
-        {
-            var stepCtx = attr.CreateContext(contextManager);
-            RegisterContext(sc, stepCtx);
-
-            try
-            {
-                return await RetryExecutor.ExecuteStepAsync(
-                    stepCtx,
-                    () => inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder),
-                    sc);
-            }
-            finally
-            {
-                ClearContext(sc);
-            }
-        }
-
+            => await ExecuteStepRetry(attr.CreateContext(contextManager), binding, contextManager, arguments,
+                testTracer, durationHolder, sc);
         private async Task<object> ExecuteBlockStep(
             RetryContext ctx,
             IBinding binding,
@@ -113,6 +100,8 @@ namespace Ohirok.Retry.Execution
             DurationHolder durationHolder,
             ScenarioContext sc)
         {
+            // Set inside this async method, so it ends with the call.
+            StepRetry.Current.Value = ctx;
             try
             {
                 return await RetryExecutor.ExecuteStepAsync(
@@ -122,10 +111,9 @@ namespace Ohirok.Retry.Execution
             }
             finally
             {
-                ClearContext(sc);
+                ctx.Dispose();
             }
         }
-
         private async Task<object> ExecuteWithErrorTracking(
             RetryContext ctx,
             IBinding binding,
@@ -155,21 +143,6 @@ namespace Ohirok.Retry.Execution
             {
                 ctx.RecordError(ex);
                 throw;
-            }
-        }
-
-        private static void RegisterContext(ScenarioContext sc, RetryContext ctx)
-        {
-            sc.ScenarioContainer.RegisterInstanceAs(ctx);
-            sc.Set(ctx);
-        }
-
-        private static void ClearContext(ScenarioContext sc)
-        {
-            if (sc.TryGetValue<RetryContext>(out var ctx))
-            {
-                ctx.Dispose();
-                sc.Remove(typeof(RetryContext).FullName);
             }
         }
     }
