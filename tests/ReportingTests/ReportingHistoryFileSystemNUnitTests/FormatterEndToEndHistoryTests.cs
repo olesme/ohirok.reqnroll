@@ -282,6 +282,7 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
 
             var container = new ObjectContainer();
             container.RegisterInstanceAs(storage);
+            container.RegisterInstanceAs<Reqnroll.Infrastructure.ITestAssemblyProvider>(new Reqnroll.Infrastructure.TestAssemblyProvider());
 
             var configProvider = new FakeFormattersConfigurationProvider(ndjsonPath);
             var logger = new FakeFormatterLog();

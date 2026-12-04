@@ -12,6 +12,12 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-04 - filter groups with several matches, details start at the top
+
+- A scenario can have several `filterMatches` per group; `matchedLabels` replaces `findMatch`.
+- A filter group with `match` gets its `options` in `report.js` from the scenarios' matches.
+- `focusNode` scrolls the details to the top when the selected node changes.
+
 ## 2026-12-04 - title of three lines or more
 
 - `fitHeaderTitle` sets `.title-wide` on the header row: the title takes the row up to the buttons, the search goes under it.

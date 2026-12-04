@@ -33,6 +33,19 @@ Then enable the formatter in `reqnroll.json`:
 
 The formatter writes the `.ndjson` file during the run and produces a sibling `.html` report when the run finishes.
 
+### Without the HTML report
+
+When only [`Ohirok.Reporting.Combine`](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/Ohirok.Reporting.Combine/README.md)
+produces the report, `"html": false` keeps the `.ndjson` and `.images.json` and writes no `.html`:
+
+```json
+{ "formatters": { "ohirokReport": { "outputFilePath": "report/ohirok-report.ndjson", "html": false } } }
+```
+
+Reqnroll's environment variable overrides the formatter's options, so a pipeline can do it without changing
+`reqnroll.json`: `REQNROLL_FORMATTERS_ohirokReport="outputFilePath=report/ohirok-report.ndjson;html=false"`. Without an
+HTML file, history keeps no archived copy of it; `runUrl` still applies.
+
 ### A report per run
 
 `outputFilePath` takes Reqnroll's placeholders (Reqnroll 3.3 and later), and the `.html` follows the `.ndjson`'s name,
@@ -80,7 +93,7 @@ The look and content of the report are configured in the `reporting` section of 
 | `excludeFromStatistics` | `["NotRun"]` | Statuses left out of totals and percentages; they stay listed with their count. The reader can change it under *Count in statistics* in the status filters. `[]` counts everything. |
 | `descriptions` | `"markdown"` | `"text"` shows feature-file descriptions as written. See [Descriptions](#descriptions). |
 | `imageBase` | none | What relative image and link paths of descriptions are appended to. `${ENV_VAR}` is substituted. |
-| `embedImagesFrom` | none | The folder feature paths start from. Embeds the description images in the report. `${ENV_VAR}` is substituted. |
+| `embedImagesFrom` | none | The folder feature paths start from; relative to the test assembly. Embeds the description images in the report. `${ENV_VAR}` is substituted. |
 | `filters` | `[]` | Tag-based filter groups shown in the report; see [Custom filters](#custom-filters). |
 
 ### Themes and overrides
@@ -207,7 +220,7 @@ A relative path starts at the feature file's folder.
   for images published elsewhere: `https://account.blob.core.windows.net/docs/${BUILD_ID}`, or with a `{path}`
   placeholder for a signed URL, `https://host/docs/{path}?sig=${SIGNATURE}`. It is written to
   `<meta name="ohirok-image-base" content="…">`, which a pipeline can also rewrite in the finished file.
-- **Embedded**: set `embedImagesFrom` to the test project folder (relative to the directory the tests run in, for example
+- **Embedded**: set `embedImagesFrom` to the test project folder (relative to the test assembly's folder, for example
   `"../../.."`). PNG, JPEG, GIF, SVG and WebP files under that folder are put into the report, each content once. A file
   that is missing or outside the folder is reported on the error output and left linked.
 
@@ -404,11 +417,24 @@ You can add custom filters based on tags. For example:
 }
 ```
 
-Each scenario lands in exactly one option of every group: the first option whose `match` pattern matches one of its tags or step hashtags, or the group's "other" bucket when none does. A pattern matches a tag written with or without `@` (`@p1` and `p1` both work), a step hashtag written with `#`, is case-insensitive, and supports the `*` and `?` wildcards.
+By default a scenario lands in one option of every group: the first option whose `match` pattern matches one of its tags or step hashtags, or the group's "other" bucket when none does. A pattern matches a tag written with or without `@` (`@p1` and `p1` both work), a step hashtag written with `#`, is case-insensitive, and supports the `*` and `?` wildcards.
+
+With `"allowMultipleMatches": true` it lands in every option that matches. Filtering by any of them shows the scenario,
+excluding any of them hides it, and totals still count it once.
+
+A group with `match` and no `options` takes its options from the tags: one per value found after the prefix, across all
+runs of the report, ignoring case. A scenario with several such tags is in each of them.
+
+```json
+{ "reporting": { "filters": [ { "name": "Area", "match": "@area:*", "otherLabel": "Unspecified" } ] } }
+```
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `name` | `""` | Group name shown in the report. |
+| `allowMultipleMatches` | `false` | A scenario gets every matching option, not only the first. |
+| `match` | none | A tag or `#` hashtag prefix ending in `*`; replaces `options`. |
+| `bg` / `fg` | `"#546e7a"` / automatic | Colors of the options found through `match`. |
 | `options[].label` | `""` | Option label. |
 | `options[].match` | `""` | Tag or hashtag pattern. |
 | `options[].bg` / `options[].fg` | `"#9e9e9e"` / automatic | Background and text color of the option's badge; any CSS color. Without `fg` the text is black or white, whichever is readable on `bg`. |

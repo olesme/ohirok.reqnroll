@@ -93,14 +93,9 @@
       },
       {
         "name": "Known bugs",
-        "options": [
-          {
-            "label": "Has a known bug",
-            "match": "@bug:*",
-            "bg": "#7f1d1d",
-            "fg": "#ffffff"
-          }
-        ]
+        "match": "@bug:*",
+        "bg": "#7f1d1d",
+        "otherLabel": "None"
       }
     ]
   },
