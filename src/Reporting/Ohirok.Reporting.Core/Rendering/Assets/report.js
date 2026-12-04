@@ -66,6 +66,33 @@
     var otherLabelByGroup = {};
     filterGroups.forEach(function (g) { otherLabelByGroup[g.name] = g.otherLabel; });
     function isOtherMatch(m) { return !!m && otherLabelByGroup[m.group] === m.label; }
+
+    // A group with a "match" prefix has no configured options: they are the values its scenarios carry, in every
+    // run. Spellings that differ only in case are one option.
+    filterGroups.forEach(function (group) {
+        if (!group.match) return;
+        var matches = [];
+        function visit(container) {
+            (container.scenarios || []).forEach(function (s) {
+                (s.filterMatches || []).forEach(function (m) {
+                    if (m.group === group.name && !isOtherMatch(m)) matches.push(m);
+                });
+            });
+            ['subfolders', 'features', 'rules', 'scenarioOutlines', 'exampleSets'].forEach(function (key) {
+                (container[key] || []).forEach(visit);
+            });
+        }
+        runs.forEach(function (run) { visit(run.root); });
+        var spelling = new Map();
+        matches.forEach(function (m) {
+            var key = m.label.toLowerCase();
+            if (!spelling.has(key) || m.label < spelling.get(key)) spelling.set(key, m.label);
+        });
+        matches.forEach(function (m) { m.label = spelling.get(m.label.toLowerCase()); });
+        group.options = Array.from(spelling.keys()).sort().map(function (key) {
+            return { label: spelling.get(key), bg: group.bg, fg: group.fg };
+        });
+    });
     var treeEl = document.getElementById('ohirok-report-tree');
     var headerTitleRow = document.getElementById('ohirok-report-header-title-row');
 
@@ -1785,9 +1812,11 @@
     function focusNode(node) {
         if (selectedScenarioHistory && selectedScenarioHistory.node !== node) clearSelectedScenarioHistory();
         if (focusedNode && focusedNode.row) focusedNode.row.classList.remove('selected');
+        var moved = focusedNode !== node;
         focusedNode = node;
         if (node && node.row) node.row.classList.add('selected');
         renderDetail();
+        if (moved) document.getElementById('ohirok-report-detail').scrollTop = 0;
         renderBreadcrumb(node);
         updateUrlState();
     }
@@ -3260,32 +3289,21 @@
     // ---------------------------------------------------------------- filters (D4) + search (D5)
     // Matching itself already happened server-side (ReportFilterMatcher) - this only reads each scenario's
     // precomputed filterMatches, it never re-runs glob matching client-side.
-    function findMatch(scenario, groupName) {
-        var matches = scenario.filterMatches || [];
-        for (var i = 0; i < matches.length; i++) {
-            if (matches[i].group === groupName) return matches[i];
-        }
-        return null;
+    function matchedLabels(scenario, groupName) {
+        return (scenario.filterMatches || [])
+            .filter(function (m) { return m.group === groupName; })
+            .map(function (m) { return m.label; });
     }
 
+    // Any excluded option hides the scenario; with included ones, one of them has to match.
     function scenarioMatchesFilters(scenario) {
-        var groupName;
-        for (groupName in activeFilters) {
-            var excl = activeFilters[groupName];
-            var m1 = findMatch(scenario, groupName);
-            var label1 = m1 ? m1.label : null;
-            if (label1 && excl[label1] === 'exclude') return false;
-        }
-        for (groupName in activeFilters) {
+        return Object.keys(activeFilters).every(function (groupName) {
             var sel = activeFilters[groupName];
-            var hasIncludes = false;
-            for (var l in sel) { if (sel[l] === 'include') { hasIncludes = true; break; } }
-            if (!hasIncludes) continue;
-            var m2 = findMatch(scenario, groupName);
-            var label2 = m2 ? m2.label : null;
-            if (!label2 || sel[label2] !== 'include') return false;
-        }
-        return true;
+            var labels = matchedLabels(scenario, groupName);
+            if (labels.some(function (label) { return sel[label] === 'exclude'; })) return false;
+            var hasIncludes = Object.keys(sel).some(function (label) { return sel[label] === 'include'; });
+            return !hasIncludes || labels.some(function (label) { return sel[label] === 'include'; });
+        });
     }
 
     // Mirrors scenarioMatchesFilters' three-state include/exclude cycle, for parity between status filters and

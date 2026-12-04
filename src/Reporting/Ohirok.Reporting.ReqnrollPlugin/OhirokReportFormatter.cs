@@ -12,6 +12,7 @@ using Reqnroll.Formatters;
 using Reqnroll.Formatters.Configuration;
 using Reqnroll.Formatters.PayloadProcessing;
 using Reqnroll.Formatters.RuntimeSupport;
+using Reqnroll.Infrastructure;
 using Reqnroll.Utils;
 
 namespace Ohirok.Reporting.ReqnrollPlugin
@@ -26,7 +27,9 @@ namespace Ohirok.Reporting.ReqnrollPlugin
         private readonly byte[] _newLineBytes = Encoding.UTF8.GetBytes(Environment.NewLine);
         private readonly List<Envelope> _envelopes = [];
         private readonly IReportHistoryStorage? _historyStorage;
+        private readonly ITestAssemblyProvider _testAssembly;
         private string? _ndjsonPath;
+        private bool _writeHtml = true;
 
         // IReportHistoryStorage is resolved here, at construction time, rather than lazily from the container
         // inside OnTargetFileStreamDisposing: BoDi's ObjectContainer.Dispose() flags itself disposed *before*
@@ -36,6 +39,17 @@ namespace Ohirok.Reporting.ReqnrollPlugin
             : base(configurationProvider, logger, fileSystem, "ohirokReport", ".ndjson", "ohirok-report.ndjson")
         {
             container.TryResolve(out _historyStorage);
+            _testAssembly = container.Resolve<ITestAssemblyProvider>();
+        }
+
+        // "html": false in the formatter's options keeps the .ndjson and .images.json for Combine and writes no report.
+        // A value from REQNROLL_FORMATTERS_ohirokReport arrives as text.
+        public override void LaunchInner(IDictionary<string, object> formatterConfiguration, Action<bool> onAfterInitialization)
+        {
+            if (formatterConfiguration.TryGetValue("html", out var html))
+                _writeHtml = bool.Parse(Convert.ToString(html)!);
+
+            base.LaunchInner(formatterConfiguration, onAfterInitialization);
         }
 
         protected override void OnTargetFileStreamInitialized(Stream targetFileStream)
@@ -63,11 +77,15 @@ namespace Ohirok.Reporting.ReqnrollPlugin
             var run = EnvelopeModelBuilder.Build(_envelopes);
             var title = ReportHtmlGenerator.SubstituteEnvVars(ReportingConfig.Title ?? string.Empty);
             run.Name = string.IsNullOrWhiteSpace(title) ? "Ohirok Report" : title;
-            var htmlPath = Path.ChangeExtension(_ndjsonPath, ".html");
+            var htmlPath = _writeHtml ? Path.ChangeExtension(_ndjsonPath, ".html") : null;
             var archiveDestinationPath = ApplyHistoryHealth(run, htmlPath);
             var sourceRoot = ReportHtmlGenerator.SubstituteEnvVars(ReportingConfig.EmbedImagesFrom ?? string.Empty);
-            if (!string.IsNullOrWhiteSpace(sourceRoot)) DescriptionImages.Collect(run, sourceRoot);
+            // A relative folder starts at the test assembly, whatever directory the tests are run from.
+            if (!string.IsNullOrWhiteSpace(sourceRoot))
+                DescriptionImages.Collect(run, Path.Combine(Path.GetDirectoryName(_testAssembly.TestAssembly.Location)!, sourceRoot));
             DescriptionImages.Save(run, _ndjsonPath);
+            if (htmlPath == null) return;
+
             var project = new ReportProject { Runs = { run } };
             var html = ReportHtmlGenerator.Generate(project);
 
@@ -108,7 +126,7 @@ namespace Ohirok.Reporting.ReqnrollPlugin
         /// Returns the full path this run's HTML should be archived to (for the caller to copy htmlPath into,
         /// after it finishes writing it), or null when RunArchiveDirectory isn't configured/history is off.
         /// </summary>
-        private string? ApplyHistoryHealth(ReportRun run, string htmlPath)
+        private string? ApplyHistoryHealth(ReportRun run, string? htmlPath)
         {
             if (_historyStorage == null) return null;
 
@@ -138,7 +156,7 @@ namespace Ohirok.Reporting.ReqnrollPlugin
                 // not a feedback loop, so the snapshot below can carry its own final RunUrl from the start.
                 string? runUrl = null;
                 string? archiveDestinationPath = null;
-                if (!string.IsNullOrWhiteSpace(config.RunArchiveDirectory))
+                if (htmlPath != null && !string.IsNullOrWhiteSpace(config.RunArchiveDirectory))
                 {
                     var htmlDir = Path.GetDirectoryName(Path.GetFullPath(htmlPath)) ?? ".";
                     var archiveDir = Path.GetFullPath(config.RunArchiveDirectory!);

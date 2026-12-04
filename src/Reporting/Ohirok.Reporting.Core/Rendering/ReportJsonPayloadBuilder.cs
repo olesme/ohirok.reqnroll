@@ -128,6 +128,9 @@ namespace Ohirok.Reporting.Rendering
         {
             sb.Append('{');
             WriteProp(sb, "name", group.Name, first: true);
+            WriteProp(sb, "match", group.Match);
+            WriteProp(sb, "bg", group.Bg);
+            WriteProp(sb, "fg", group.Fg);
             WriteProp(sb, "otherLabel", group.OtherLabel);
             WriteProp(sb, "otherBg", group.OtherBg);
             WriteProp(sb, "otherFg", group.OtherFg);

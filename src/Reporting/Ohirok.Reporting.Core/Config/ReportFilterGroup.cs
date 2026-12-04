@@ -7,6 +7,22 @@ namespace Ohirok.Reporting.Config
         [JsonPropertyName("name")]
         public string Name { get; set; } = "";
 
+        /// <summary>A tag prefix followed by <c>*</c>, such as <c>@area:*</c>: the options are the values found after the
+        /// prefix. Instead of <see cref="Options"/>.</summary>
+        [JsonPropertyName("match")]
+        public string Match { get; set; } = "";
+
+        /// <summary>Colour of the options found through <see cref="Match"/>.</summary>
+        [JsonPropertyName("bg")]
+        public string Bg { get; set; } = "#546e7a";
+
+        [JsonPropertyName("fg")]
+        public string Fg { get; set; } = "";
+
+        /// <summary>A scenario gets every option that matches, not only the first. Always so with <see cref="Match"/>.</summary>
+        [JsonPropertyName("allowMultipleMatches")]
+        public bool AllowMultipleMatches { get; set; }
+
         [JsonPropertyName("options")]
         public List<ReportFilterOption> Options { get; set; } = new List<ReportFilterOption>();
 
