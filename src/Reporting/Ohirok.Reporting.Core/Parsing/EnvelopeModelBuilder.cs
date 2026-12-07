@@ -129,6 +129,8 @@ namespace Ohirok.Reporting.Parsing
             // Steps that report their result later: the step each id names, and the results, per attempt.
             var deferredByStartedId = new Dictionary<string, List<(IssueMarkerParser.StepMarker Marker, ReportStep? Owner)>>();
             var commentsByAnchorId = new Dictionary<string, string>();
+            // Output that belongs elsewhere than where its envelope is: after a step, or on the step a result is for.
+            var movedByStartedId = new Dictionary<string, List<(int? StepsBefore, string? StepRef, ReportAttachment Output)>>();
 
             List<ReportAttachment> BuildAttachments(IEnumerable<Attachment> atts, string testCaseStartedId, ReportStep? owner = null)
             {
@@ -137,8 +139,9 @@ namespace Ohirok.Reporting.Parsing
                 {
                     if (a.ContentEncoding != AttachmentContentEncoding.BASE64 && a.MediaType == "text/x.cucumber.log+plain" && a.Body != null)
                     {
+                        int? stepsBefore = ReportMarkers.TryUnwrapAt(a.Body, out var position, out var body) ? position : null;
                         var scan = new IssueMarkerParser.ScanResult();
-                        var cleaned = IssueMarkerParser.Scan(a.Body, scan);
+                        var cleaned = IssueMarkerParser.Scan(body, scan);
 
                         if (scan.Issues.Count > 0)
                         {
@@ -156,14 +159,24 @@ namespace Ohirok.Reporting.Parsing
 
                         if (cleaned == null) continue;
 
-                        list.Add(new ReportAttachment
+                        var output = new ReportAttachment
                         {
                             MediaType = a.MediaType,
                             Body = cleaned,
                             IsBase64Encoded = false,
                             FileName = a.FileName,
                             Url = a.Url
-                        });
+                        };
+                        var resultFor = owner == null ? scan.Steps.FirstOrDefault(m => m.Status != null)?.Ref : null;
+                        if (stepsBefore == null && resultFor == null)
+                        {
+                            list.Add(output);
+                            continue;
+                        }
+
+                        if (!movedByStartedId.TryGetValue(testCaseStartedId, out var moved))
+                            movedByStartedId[testCaseStartedId] = moved = [];
+                        moved.Add((stepsBefore, resultFor, output));
                         continue;
                     }
 
@@ -556,14 +569,32 @@ namespace Ohirok.Reporting.Parsing
                     if (issuesByStartedId.TryGetValue(started.Id, out var attemptIssues))
                         scenarioIssues.AddRange(attemptIssues);
 
-                    if (deferredByStartedId.TryGetValue(started.Id, out var deferredSteps))
-                        ApplyDeferredResults(deferredSteps);
+                    var stepsByRef = deferredByStartedId.TryGetValue(started.Id, out var deferredSteps)
+                        ? ApplyDeferredResults(deferredSteps)
+                        : [];
+
+                    var outputBeforeSteps = new List<ReportAttachment>();
+                    if (movedByStartedId.TryGetValue(started.Id, out var movedOutput))
+                    {
+                        foreach (var (stepsBefore, stepRef, output) in movedOutput)
+                        {
+                            if (stepRef != null && stepsByRef.TryGetValue(stepRef, out var resultStep))
+                                resultStep.Attachments.Add(output);
+                            else if (stepsBefore == 0)
+                                outputBeforeSteps.Add(output);
+                            else if (stepsBefore != null && steps.Count > 0)
+                                steps[Math.Min(stepsBefore.Value, steps.Count) - 1].OutputAfter.Add(output);
+                            else
+                                attemptAttachments.Add(output);
+                        }
+                    }
 
                     attempts.Add(new ReportAttempt
                     {
                         AttemptNumber = (int)started.Attempt + 1,
                         WillBeRetried = pair.Finished?.WillBeRetried ?? false,
                         Status = DeriveAttemptStatus(steps, hooks),
+                        OutputBeforeSteps = outputBeforeSteps,
                         Steps = steps,
                         Attachments = attemptAttachments,
                         Hooks = hooks
@@ -590,7 +621,7 @@ namespace Ohirok.Reporting.Parsing
             };
         }
 
-        private static void ApplyDeferredResults(List<(IssueMarkerParser.StepMarker Marker, ReportStep? Owner)> markers)
+        private static Dictionary<string, ReportStep> ApplyDeferredResults(List<(IssueMarkerParser.StepMarker Marker, ReportStep? Owner)> markers)
         {
             var stepsByRef = markers.Where(m => m.Marker.Status == null && m.Owner != null)
                 .GroupBy(m => m.Marker.Ref).ToDictionary(g => g.Key, g => g.First().Owner!);
@@ -607,6 +638,8 @@ namespace Ohirok.Reporting.Parsing
                     step.ErrorMessage = marker.Error;
                 }
             }
+
+            return stepsByRef;
         }
 
         private static string StepKey(string testCaseStartedId, string testStepId) => testCaseStartedId + "|" + testStepId;

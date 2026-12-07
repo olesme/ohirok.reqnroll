@@ -609,7 +609,7 @@ The complete version, with backlog items and a "report a bug" link that appears 
 Reqnroll's reporters keep output only while a step or a hook is open; anything written between steps or after the last one is dropped silently. With `CustomBindingsBootstrap.Setup` called in a runtime plugin, `IReqnrollOutputHelper` can be used anywhere:
 
 - The test runner's output gets the text at once, with the markers above turned into readable lines.
-- Reporters get it at once when a step or a hook is open. Otherwise they get it from an `AfterScenario` hook that the SDK registers with order `int.MinValue`, right after the last step and before your own hooks.
+- Reporters get it at once when a step or a hook is open. Otherwise they get it from an `AfterScenario` hook that the SDK registers with order `int.MinValue`, right after the last step and before your own hooks. Such text arrives wrapped in `<ohirok-at step="N">`, from which the Ohirok report puts it back after step N. Files added with `AddAttachment` stay with the hook.
 
 A write that must not land under the step that happens to be open can be put off to that hook explicitly:
 

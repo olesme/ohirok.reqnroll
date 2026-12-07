@@ -12,10 +12,12 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
-## 2026-12-07 - mark on parallel steps
+## 2026-12-07 - mark on parallel steps, output between steps
 
-- Payload: `steps[].parallel` is `true` for a step that ran in parallel.
-- `renderStep` adds `span.step-parallel` after the step text.
+- Payload: `steps[].parallel` is `true` for a step that ran in parallel; `steps[].outputAfter` and
+  `attempts[].outputBeforeSteps` hold output written between steps.
+- `renderStep` puts `span.step-parallel` before the status icon and `li.step-between` after the step;
+  `renderScenarioSteps` takes `outputBeforeSteps`.
 
 ## 2026-12-04 - filter groups with several matches, details start at the top
 

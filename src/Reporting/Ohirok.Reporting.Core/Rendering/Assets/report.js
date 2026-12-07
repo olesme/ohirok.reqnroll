@@ -26,6 +26,7 @@
         var last = value.attempts[value.attempts.length - 1] || {};
         value.steps = last.steps || [];
         value.attachments = last.attachments || [];
+        value.outputBeforeSteps = last.outputBeforeSteps;
         value.hooks = last.hooks || [];
     }
 
@@ -1477,15 +1478,12 @@
         // out of the way for the common case while still making it discoverable, rather than adding a new
         // always-visible line to every step.
         if (step.pattern && step.pattern !== step.text) li.title = step.pattern;
+        if (step.parallel) li.appendChild(parallelMark());
         li.appendChild(statusIcon(step.status));
         li.appendChild(keywordSpan(step.keyword));
         li.appendChild(document.createTextNode(' '));
         appendStepText(li, step.text);
-        if (step.parallel) {
-            var parallel = el('span', 'step-parallel', '∥ parallel');
-            parallel.title = 'Ran in parallel with the steps after it';
-            li.appendChild(parallel);
-        }
+
         var stepDuration = formatDuration(step.durationMs);
         if (stepDuration) li.appendChild(el('span', 'step-duration', stepDuration));
         if (hooks) li.appendChild(hooks.badge);
@@ -1504,6 +1502,24 @@
         }
 
         if (hooks) list.appendChild(hooks.block);
+        renderBetweenSteps(list, step.outputAfter);
+    }
+
+    function parallelMark() {
+        var mark = el('span', 'step-parallel', '∥');
+        mark.title = 'Ran at the same time as other steps';
+        mark.setAttribute('role', 'img');
+        mark.setAttribute('aria-label', mark.title);
+        return mark;
+    }
+
+    // Output no step or hook wrote: it stands between the steps, where it was written.
+    function renderBetweenSteps(list, outputs) {
+        if (!outputs || !outputs.length) return;
+        var li = el('li', 'step-attachments step-between');
+        li.title = 'Written between steps';
+        renderAttachmentsBlock(li, outputs);
+        list.appendChild(li);
     }
 
     // A Background has no independent pass/fail (Gherkin model) - rendered once per feature/rule as its own
@@ -1566,8 +1582,11 @@
 
     // Steps run from a Background are grouped under its name, apart from the scenario's own steps; keywords stay as
     // written. Without a Background there is one plain list.
-    function renderScenarioSteps(container, steps, node) {
+    function renderScenarioSteps(container, steps, node, outputBeforeSteps) {
         steps = steps || [];
+        var before = el('ul', 'step-list');
+        renderBetweenSteps(before, outputBeforeSteps);
+        if (before.firstChild) container.appendChild(before);
         if (!steps.some(function (s) { return s.background; })) {
             var plain = el('ul', 'step-list');
             steps.forEach(function (s) { renderStep(plain, s); });
@@ -1728,7 +1747,7 @@
         var attemptHookPhases = splitHooksByPhase(attempt.hooks);
         renderHooksBlock(details, attemptHookPhases.before, 'Before hooks');
 
-        renderScenarioSteps(details, attempt.steps, node);
+        renderScenarioSteps(details, attempt.steps, node, attempt.outputBeforeSteps);
         renderAttachmentsBlock(details, attempt.attachments);
         renderHooksBlock(details, attemptHookPhases.after, 'After hooks');
 
@@ -2191,7 +2210,7 @@
         var phases = splitHooksByPhase(snapshot.hooks || []);
         renderHooksBlock(container, phases.before, 'Before hooks');
 
-        renderScenarioSteps(container, snapshot.steps, node);
+        renderScenarioSteps(container, snapshot.steps, node, snapshot.outputBeforeSteps);
 
         var stepHasError = (snapshot.steps || []).some(function (s) { return s.errorMessage; });
         if (!stepHasError) renderErrorBlock(container, 'step-error', snapshot.errorMessage, snapshot.stackTrace);
@@ -2288,7 +2307,7 @@
             var scenarioHookPhases = splitHooksByPhase(scenario.hooks);
             renderHooksBlock(container, scenarioHookPhases.before, 'Before hooks');
 
-            renderScenarioSteps(container, scenario.steps, node);
+            renderScenarioSteps(container, scenario.steps, node, scenario.outputBeforeSteps);
             renderAttachmentsBlock(container, scenario.attachments, null, scenario.comment);
             renderHooksBlock(container, scenarioHookPhases.after, 'After hooks');
         }

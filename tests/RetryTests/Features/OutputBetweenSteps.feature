@@ -6,4 +6,4 @@ Feature: Output written between steps
 
   Scenario: reaches the reporters from a hook at the end of the scenario
     Given a value written about while it is converted: first
-    Then reporters receive "converted first" once, while a step or a hook is open
+    Then reporters receive "converted first" once, from an open hook, as written after 0 steps

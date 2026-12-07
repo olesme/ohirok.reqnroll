@@ -16,6 +16,8 @@ namespace Ohirok.Reporting.Model
         /// <summary>Full exception stack trace (Cucumber Messages TestStepResult.Exception.StackTrace), distinct from the short <see cref="ErrorMessage"/> already shown by default - report.js reveals this behind a "Show full trace" toggle.</summary>
         public string? StackTrace { get; set; }
         public List<ReportAttachment> Attachments { get; set; } = [];
+        /// <summary>Output written between this step and the next, so by neither.</summary>
+        public List<ReportAttachment> OutputAfter { get; set; } = [];
         public List<string> Hashtags { get; set; } = [];
         public ReportStepArgument? Argument { get; set; }
         public List<ReportHook> BeforeHooks { get; set; } = [];

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Ohirok.PluginChains.Common.Reporting;
 using Reqnroll.Events;
 
 namespace RetryTests.StepDefinitions
@@ -55,8 +56,8 @@ namespace RetryTests.StepDefinitions
         public void GivenAValue(Converted value) { }
 
         // Checked after the scenario's steps: the write waits for the first hook that follows them.
-        [Then("reporters receive {string} once, while a step or a hook is open")]
-        public void ThenReceived(string message) => _expectedAtEnd = message;
+        [Then("reporters receive {string} once, from an open hook, as written after {int} steps")]
+        public void ThenReceived(string message, int steps) => _expectedAtEnd = ReportMarkers.WrapAt(steps, message);
 
         [AfterScenario("outputprobe")]
         public void CheckAtEnd()

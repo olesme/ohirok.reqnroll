@@ -249,6 +249,7 @@ namespace Ohirok.Reporting.Rendering
             WriteBoolProp(sb, "willBeRetried", attempt.WillBeRetried);
             if (attempt.Rerun > 0) WriteIntProp(sb, "rerun", attempt.Rerun);
             WriteProp(sb, "status", attempt.Status.ToString());
+            WriteArrayProp(sb, "outputBeforeSteps", attempt.OutputBeforeSteps, WriteAttachment);
             WriteArrayProp(sb, "steps", attempt.Steps, WriteStep);
             WriteArrayProp(sb, "attachments", attempt.Attachments, WriteAttachment);
             WriteArrayProp(sb, "hooks", attempt.Hooks, WriteHook);
@@ -295,6 +296,7 @@ namespace Ohirok.Reporting.Rendering
             WriteProp(sb, "comment", step.Comment);
             WriteStringArrayProp(sb, "hashtags", step.Hashtags);
             WriteArrayProp(sb, "attachments", step.Attachments, WriteAttachment);
+            WriteArrayProp(sb, "outputAfter", step.OutputAfter, WriteAttachment);
             WriteObjectProp(sb, "argument", step.Argument, WriteArgument);
             WriteArrayProp(sb, "beforeHooks", step.BeforeHooks, WriteHook);
             WriteArrayProp(sb, "afterHooks", step.AfterHooks, WriteHook);

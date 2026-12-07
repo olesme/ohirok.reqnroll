@@ -15,6 +15,24 @@ namespace Ohirok.PluginChains.Common.Reporting
         public const string IssueTag = "ohirok-issue";
         public const string EmbedTag = "ohirok-embed";
         public const string StepTag = "ohirok-step";
+        public const string AtTag = "ohirok-at";
+
+        private static readonly Regex At = new($@"^<{AtTag} step=""(?<step>\d+)"">(?<content>.*)</{AtTag}>$",
+            RegexOptions.Singleline | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Output that reaches the formatters later than it was written: <paramref name="content"/> belongs after the
+        /// scenario's step number <paramref name="stepsBefore"/> (0: before the first step).
+        /// </summary>
+        public static string WrapAt(int stepsBefore, string content) => $"<{AtTag} step=\"{stepsBefore}\">{content}</{AtTag}>";
+
+        public static bool TryUnwrapAt(string body, out int stepsBefore, out string content)
+        {
+            var match = At.Match(body);
+            stepsBefore = match.Success ? int.Parse(match.Groups["step"].Value) : 0;
+            content = match.Success ? match.Groups["content"].Value : body;
+            return match.Success;
+        }
 
         /// <summary>
         /// For a step whose result is known only later (it runs outside its place in the scenario). Written without a

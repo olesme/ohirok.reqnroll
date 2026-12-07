@@ -2047,14 +2047,30 @@ details[open] > summary::before {
     margin-left: 0.5rem;
 }
 
+/* In the list's left margin, so the status icon and keyword stay where they are on every step. */
+.step-list li.step-item {
+    position: relative;
+}
+
 .step-parallel {
+    position: absolute;
+    right: 100%;
+    margin-right: 0.25rem;
     color: var(--muted-text-color);
-    border: 1px solid currentColor;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    margin-left: 0.5rem;
-    padding: 0 0.4rem;
-    white-space: nowrap;
+    opacity: 0.45;
+    font-weight: 700;
+    cursor: help;
+}
+
+.step-item:hover .step-parallel,
+.step-parallel:hover {
+    opacity: 1;
+}
+
+.step-list li.step-between {
+    margin-left: 1.25rem;
+    border-left: 2px dotted var(--border-color);
+    padding-left: 0.6rem;
 }
 
 .step-duration {
