@@ -23,6 +23,12 @@ namespace Ohirok.Reporting.Model
         public List<ReportHook> BeforeHooks { get; set; } = [];
         public List<ReportHook> AfterHooks { get; set; } = [];
 
+        /// <summary>The failed tries of this step's own retry.</summary>
+        public List<ReportRetryFailure> RetryFailures { get; set; } = [];
+
+        /// <summary>On the first step of a retried block: the attempts that failed before the one listed.</summary>
+        public List<ReportBlockAttempt> EarlierAttempts { get; set; } = [];
+
         /// <summary>Matched step-definition's raw Cucumber-expression/regex text (Cucumber Messages StepDefinition.Pattern.Source) - lets report.js match search input containing placeholder syntax (e.g. "I {word} smth") against every instantiated occurrence regardless of concrete arguments. Null for steps with no resolved step definition (undefined/ambiguous) or template steps built outside the per-execution pass.</summary>
         public string? Pattern { get; set; }
 

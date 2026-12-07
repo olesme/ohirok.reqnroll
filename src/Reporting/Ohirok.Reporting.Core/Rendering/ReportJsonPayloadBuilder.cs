@@ -300,6 +300,23 @@ namespace Ohirok.Reporting.Rendering
             WriteObjectProp(sb, "argument", step.Argument, WriteArgument);
             WriteArrayProp(sb, "beforeHooks", step.BeforeHooks, WriteHook);
             WriteArrayProp(sb, "afterHooks", step.AfterHooks, WriteHook);
+            if (step.RetryFailures.Count > 0) WriteArrayProp(sb, "retryFailures", step.RetryFailures, WriteRetryFailure);
+            if (step.EarlierAttempts.Count > 0) WriteArrayProp(sb, "earlierAttempts", step.EarlierAttempts, WriteBlockAttempt);
+            sb.Append('}');
+        }
+
+        private static void WriteRetryFailure(StringBuilder sb, ReportRetryFailure failure)
+        {
+            sb.Append("{\"attempt\":").Append(failure.Attempt);
+            WriteProp(sb, "errorMessage", failure.Error);
+            WriteProp(sb, "stackTrace", failure.StackTrace);
+            sb.Append('}');
+        }
+
+        private static void WriteBlockAttempt(StringBuilder sb, ReportBlockAttempt attempt)
+        {
+            sb.Append("{\"attempt\":").Append(attempt.AttemptNumber);
+            WriteArrayProp(sb, "steps", attempt.Steps, WriteStep);
             sb.Append('}');
         }
 

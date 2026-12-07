@@ -3417,3 +3417,36 @@ details[open] > summary::before {
     font-size: 0.75rem;
     cursor: pointer;
 }
+
+/* Failed attempts a retry took back: a line each, opened for the steps or the trace. */
+.step-list li.step-retries {
+    list-style: none;
+    margin: 0.1rem 0 0.35rem 1.25rem;
+}
+
+.step-retry > summary {
+    cursor: pointer;
+    color: var(--muted-text-color);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+    .step-retry > summary:hover {
+        color: var(--text-color);
+    }
+
+.step-retry-title {
+    margin: 0 0.5rem 0 0.35rem;
+}
+
+.step-retry-error {
+    color: var(--color-failed);
+    font-family: monospace;
+}
+
+.step-retry > .step-list,
+.step-retry > .step-error-trace {
+    margin: 0.2rem 0 0.4rem 0.4rem;
+    padding-left: 1.4rem;
+    border-left: 2px solid var(--color-failed);
+}

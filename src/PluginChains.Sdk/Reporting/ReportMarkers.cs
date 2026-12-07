@@ -16,6 +16,35 @@ namespace Ohirok.PluginChains.Common.Reporting
         public const string EmbedTag = "ohirok-embed";
         public const string StepTag = "ohirok-step";
         public const string AtTag = "ohirok-at";
+        public const string RetryTag = "ohirok-retry";
+
+        /// <summary>
+        /// A failed try that a retry took back: of a step (<paramref name="scope"/> "step") or of a step of a retried
+        /// block ("block"). Written in the step's own output.
+        /// </summary>
+        public static string WrapRetryFailure(string scope, int attempt, string error, string? details, string message)
+            => Wrap(RetryTag,
+            [
+                ("kind", (string?)"failed"),
+                ("scope", scope),
+                ("attempt", attempt.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("error", error),
+                ("details", details)
+            ], EscapeText(message));
+
+        /// <summary>A step of a retried block that was not run, an earlier one of the block having failed.</summary>
+        public static string WrapRetrySkipped(string message)
+            => Wrap(RetryTag, [("kind", (string?)"skipped")], EscapeText(message));
+
+        /// <summary>Written between steps when a block is run again: its last <paramref name="steps"/> steps were the failed
+        /// attempt number <paramref name="attempt"/>.</summary>
+        public static string WrapBlockRestart(int attempt, int steps, string message)
+            => Wrap(RetryTag,
+            [
+                ("kind", (string?)"restart"),
+                ("attempt", attempt.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("steps", steps.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            ], EscapeText(message));
 
         private static readonly Regex At = new($@"^<{AtTag} step=""(?<step>\d+)"">(?<content>.*)</{AtTag}>$",
             RegexOptions.Singleline | RegexOptions.Compiled);
@@ -73,7 +102,7 @@ namespace Ohirok.PluginChains.Common.Reporting
         }
 
         private static readonly Regex Marker = new(
-            @"<(?<tag>ohirok-(?:issue|step|embed))(?<attrs>(?:\s+[\w-]+=""[^""]*"")*)\s*>(?<content>.*?)</\k<tag>>",
+            @"<(?<tag>ohirok-(?:issue|step|embed|retry))(?<attrs>(?:\s+[\w-]+=""[^""]*"")*)\s*>(?<content>.*?)</\k<tag>>",
             RegexOptions.Singleline | RegexOptions.Compiled);
 
         private static readonly Regex Attribute = new(@"([\w-]+)=""([^""]*)""", RegexOptions.Compiled);
@@ -97,7 +126,7 @@ namespace Ohirok.PluginChains.Common.Reporting
             return marker.Groups["tag"].Value switch
             {
                 IssueTag => $"{label(Get("category"))} {WebUtility.HtmlDecode(content)}",
-                StepTag => WebUtility.HtmlDecode(content),
+                StepTag or RetryTag => WebUtility.HtmlDecode(content),
                 _ => Get("kind") switch
                 {
                     "callout" => $"{label(Get("level"))} {HtmlToText(content)}",

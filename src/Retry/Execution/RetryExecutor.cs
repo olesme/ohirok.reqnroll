@@ -58,7 +58,7 @@ namespace Ohirok.Retry.Execution
 
                         ThrowIfTimedOut(ctx);
 
-                        output.WriteLine($"[Retry] Step attempt {ctx.Attempt} failed: {ex.Message}");
+                        WriteFailedTry(output, "step", ctx.Attempt, ex, $"[Retry] Step attempt {ctx.Attempt} failed: {ex.Message}");
 
                         if (CustomBindingsConfig.AllowCustomBindings)
                         {
@@ -92,6 +92,10 @@ namespace Ohirok.Retry.Execution
 
         #endregion
 
+        // The test runner gets the line; the report also the exception, which Reqnroll never sees.
+        private static void WriteFailedTry(IReqnrollOutputHelper output, string scope, int attempt, Exception ex, string line)
+            => output.WriteLine(ReportMarkers.WrapRetryFailure(scope, attempt, $"{ex.GetType().Name}: {ex.Message}", ex.ToString(), line));
+
         #region Block Retry
 
         internal static async Task ExecuteBlockStepAsync(
@@ -104,7 +108,7 @@ namespace Ohirok.Retry.Execution
 
             if (ctx.HasFailedInCurrentAttempt)
             {
-                output.WriteLine("[Retry] -> skipped: block failure");
+                output.WriteLine(ReportMarkers.WrapRetrySkipped("[Retry] -> skipped: block failure"));
                 return;
             }
 
@@ -125,7 +129,7 @@ namespace Ohirok.Retry.Execution
                     // shows it), rather than letting the block loop throw after every step already looks passed.
                     ThrowIfTimedOut(ctx);
                     ctx.ShouldContinueLoop = true;
-                    output.WriteLine($"[Retry] Block step failed: {ex.Message}");
+                    WriteFailedTry(output, "block", ctx.Attempt, ex, $"[Retry] Block step failed: {ex.Message}");
                 }
                 else
                 {

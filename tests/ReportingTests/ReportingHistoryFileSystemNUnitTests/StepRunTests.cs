@@ -6,9 +6,9 @@ using Ohirok.Reporting.Parsing;
 
 namespace Ohirok.Reporting.History.FileSystem.Tests
 {
-    /// <summary>Output that reached the messages later than it happened: where the report puts it.</summary>
+    /// <summary>Runs of steps and the output about them: what the report makes of the messages.</summary>
     [TestFixture]
-    public class ParallelStepTests
+    public class StepRunTests
     {
         [Test]
         public void AStepNamedByAStepMarkerRanInParallel()
@@ -64,6 +64,57 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
 
             Assert.That(built.Steps.Select(s => s.Text), Is.EqualTo(new[] { "a", "b" }));
         }
+
+        [Test]
+        public void EarlierAttemptsOfARetriedBlockAreFoldedBeforeTheFinalOne()
+        {
+            var built = Build(["t0", "t1", "t0", "t1", "hook"], repeated: false,
+                ("t0#1", Failure("block", 1)),
+                ("t1#1", ReportMarkers.WrapRetrySkipped("skipped")),
+                ("hook", ReportMarkers.WrapAt(2, ReportMarkers.WrapBlockRestart(1, 2, "again"))));
+
+            Assert.That(built.Steps.Select(s => (s.Text, s.Status)), Is.EqualTo(new[]
+            {
+                ("a", ReportStatus.PassedWithWarnings), ("b", ReportStatus.Passed)
+            }));
+            var earlier = built.Steps[0].EarlierAttempts.Single();
+            Assert.That(earlier.AttemptNumber, Is.EqualTo(1));
+            Assert.That(earlier.Steps.Select(s => (s.Text, s.Status)), Is.EqualTo(new[]
+            {
+                ("a", ReportStatus.Failed), ("b", ReportStatus.Skipped)
+            }));
+            Assert.That((earlier.Steps[0].ErrorMessage, earlier.Steps[0].StackTrace), Is.EqualTo(("Boom: 1", "at 1")));
+            Assert.That(built.Status, Is.EqualTo(ReportStatus.Passed));
+            Assert.That(built.Steps.Concat(earlier.Steps).SelectMany(s => s.Attachments.Concat(s.OutputAfter)), Is.Empty);
+            Assert.That(built.Hooks.SelectMany(h => h.Attachments), Is.Empty);
+        }
+
+        [Test]
+        public void EveryFailedAttemptOfABlockIsKeptAndTheStepsAroundItStay()
+        {
+            var built = Build(["t0", "t1", "t1", "t1", "hook"], repeated: false,
+                ("t1#1", Failure("block", 1)),
+                ("t1#2", Failure("block", 2)),
+                ("hook", ReportMarkers.WrapAt(2, ReportMarkers.WrapBlockRestart(1, 1, "again"))),
+                ("hook", ReportMarkers.WrapAt(3, ReportMarkers.WrapBlockRestart(2, 1, "again"))));
+
+            Assert.That(built.Steps.Select(s => s.Text), Is.EqualTo(new[] { "a", "b" }));
+            Assert.That(built.Steps[1].EarlierAttempts.Select(a => a.AttemptNumber), Is.EqualTo(new[] { 1, 2 }));
+        }
+
+        [Test]
+        public void AStepThatPassedAfterFailedTriesPassedWithWarnings()
+        {
+            var built = Build(("t0", Failure("step", 1)), ("t0", Failure("step", 2)));
+
+            Assert.That(built.Steps[0].Status, Is.EqualTo(ReportStatus.PassedWithWarnings));
+            Assert.That(built.Steps[0].RetryFailures.Select(f => (f.Attempt, f.Error, f.StackTrace)),
+                Is.EqualTo(new[] { (1, "Boom: 1", "at 1"), (2, "Boom: 2", "at 2") }));
+            Assert.That(built.Steps[0].Attachments, Is.Empty);
+        }
+
+        private static string Failure(string scope, int attempt)
+            => ReportMarkers.WrapRetryFailure(scope, attempt, $"Boom: {attempt}", $"at {attempt}", "failed");
 
         /// <summary>A scenario of two steps and an after hook; each output belongs to the test step it is given with.</summary>
         private static ReportAttempt Build(params (string TestStepId, string Body)[] outputs)

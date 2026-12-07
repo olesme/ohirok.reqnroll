@@ -34,6 +34,9 @@ namespace Ohirok.Retry.Execution
                 return await inner.InvokeBindingAsync(binding, contextManager, arguments, testTracer, durationHolder);
             }
 
+            if (binding is IStepDefinitionBinding && sc.TryGetValue<RetryContext>(out var block) && block.Type == RetryType.Block)
+                block.StepsInAttempt++;
+
             // A step retry belongs to one call: its mark is taken before anything is awaited, so calls that run at once
             // keep their own. The context in ScenarioContext is that of a retried block or scenario.
             if (binding is IStepDefinitionBinding && StepRetry.TakeMarked(sc) is { } marked)

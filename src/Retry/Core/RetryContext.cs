@@ -109,8 +109,12 @@ namespace Ohirok.Retry.Core
             Status = RetryStatus.Running;
         }
 
+        /// <summary>The steps of a retried block that the current attempt has come to, run or not.</summary>
+        internal int StepsInAttempt { get; set; }
+
         internal void StartAttempt()
         {
+            StepsInAttempt = 0;
             Attempt++;
             AttemptStartTime = DateTime.UtcNow;
             LastException = null;

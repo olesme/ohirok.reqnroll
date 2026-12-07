@@ -318,7 +318,7 @@ All settings are optional; omitted ones use the defaults below. Settings are rea
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | Ohirok report |
 | --- | --- | --- | --- |
 | The scenario passed after a retry | passed | every attempt, the earlier ones as retried, the last one passed | *passed with warnings* (`RetrySucceeded`), every attempt shown |
-| A step or block passed after a retry | passed | the step passed; the failed attempts in its output | *passed with warnings* (`RetrySucceeded`) |
+| A step or block passed after a retry | passed | every run of a step passed, also one that failed or that a failed block skipped; the failed attempts in the output | *passed with warnings* (`RetrySucceeded`): the retried steps marked, each failed attempt with its error and trace, a block's attempts with their steps |
 | The time budget ran out | failed | failed | failed, with a `RetryTimedOut` issue |
 
 *Passed with warnings* is a status of the [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) and of tools built on the SDK's report signals; the test runner and other reporters know only Reqnroll's statuses. All plugins side by side: [Plugin outcomes in other reporters](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md#plugin-outcomes-in-other-reporters).

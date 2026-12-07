@@ -22,6 +22,10 @@ namespace Ohirok.Reporting.Parsing
             $"<{ReportMarkers.StepTag}(?<attrs>(?:\\s+[\\w-]+=\"[^\"]*\")*)\\s*>(?<message>.*?)</{ReportMarkers.StepTag}>",
             RegexOptions.Singleline | RegexOptions.Compiled);
 
+        private static readonly Regex RetryTagPattern = new Regex(
+            $"<{ReportMarkers.RetryTag}(?<attrs>(?:\\s+[\\w-]+=\"[^\"]*\")*)\\s*>(?<message>.*?)</{ReportMarkers.RetryTag}>",
+            RegexOptions.Singleline | RegexOptions.Compiled);
+
         private static readonly Regex AttributePattern = new Regex(
             "([\\w-]+)=\"([^\"]*)\"", RegexOptions.Compiled);
 
@@ -29,6 +33,19 @@ namespace Ohirok.Reporting.Parsing
         {
             public List<ReportIssueSummary> Issues { get; } = [];
             public List<StepMarker> Steps { get; } = [];
+            public List<RetryMarker> Retries { get; } = [];
+        }
+
+        /// <summary>An <c>&lt;ohirok-retry&gt;</c> tag (see <see cref="ReportMarkers.WrapRetryFailure"/>).</summary>
+        public sealed class RetryMarker
+        {
+            /// <summary>"failed", "skipped" or "restart".</summary>
+            public string Kind { get; set; } = "";
+            public string? Scope { get; set; }
+            public int Attempt { get; set; }
+            public int Steps { get; set; }
+            public string Error { get; set; } = "";
+            public string? Details { get; set; }
         }
 
         /// <summary>An <c>&lt;ohirok-step&gt;</c> tag (see <see cref="ReportMarkers.WrapStep"/>).</summary>
@@ -51,6 +68,9 @@ namespace Ohirok.Reporting.Parsing
                 return body;
 
             var afterIssues = StripTag(body!, IssueTagPattern, m => ApplyIssue(m.Groups["attrs"].Value, m.Groups["message"].Value, result));
+
+            // Retry tags become the step's status and the list of attempts, not output.
+            afterIssues = StripTag(afterIssues, RetryTagPattern, m => result.Retries.Add(ToRetryMarker(m.Groups["attrs"].Value)));
 
             // A step tag is replaced by its text: the step keeps showing what happened.
             var position = 0;
@@ -81,6 +101,22 @@ namespace Ohirok.Reporting.Parsing
 
             remaining.Append(body, pos, body.Length - pos);
             return remaining.ToString();
+        }
+
+        private static RetryMarker ToRetryMarker(string attrsText)
+        {
+            var attrs = AttributePattern.Matches(attrsText).Cast<Match>()
+                .ToDictionary(m => m.Groups[1].Value, m => Unescape(m.Groups[2].Value));
+            string? Get(string name) => attrs.TryGetValue(name, out var value) ? value : null;
+            return new RetryMarker
+            {
+                Kind = Get("kind") ?? "",
+                Scope = Get("scope"),
+                Attempt = int.TryParse(Get("attempt"), out var attempt) ? attempt : 0,
+                Steps = int.TryParse(Get("steps"), out var steps) ? steps : 0,
+                Error = Get("error") ?? "",
+                Details = Get("details")
+            };
         }
 
         private static StepMarker ToStepMarker(string attrsText)

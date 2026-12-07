@@ -45,6 +45,7 @@ namespace RetryTests.StepDefinitions
     {
         private static readonly ConditionalWeakTable<ITestThreadExecutionEventPublisher, OutputProbe> Probes = new();
         private string? _expectedAtEnd;
+        private (int Attempts, int Steps)? _expectedBlock;
 
         // Order int.MinValue + 1: attached before the scenario writes anything, once per test thread.
         [BeforeScenario("outputprobe", Order = int.MinValue + 1)]
@@ -79,6 +80,22 @@ namespace RetryTests.StepDefinitions
             var places = steps.Distinct().ToList();
             places.Select(p => p.Text).ShouldBeUnique();
             places.Select(p => p.PickleStepId).ShouldBeUnique();
+        }
+
+        [Then("reporters receive {int} failed attempts of a block of {int} steps")]
+        public void ThenFailedAttempts(int attempts, int steps) => _expectedBlock = (attempts, steps);
+
+        // The restarts are written between steps, so they too arrive after the scenario's steps.
+        [AfterScenario("outputprobe", Order = 1)]
+        public void CheckAttemptsAtEnd()
+        {
+            if (_expectedBlock is not { } block) return;
+            var received = scenario.Get<OutputProbe>().Received.Select(r => r.Message).ToList();
+            received.Count(m => m.Contains("kind=\"failed\" scope=\"block\"") && m.Contains("Intentional failure")
+                && m.Contains("details=\"")).ShouldBe(block.Attempts);
+            received.Count(m => m.Contains("kind=\"skipped\"")).ShouldBe(block.Attempts * (block.Steps - 1));
+            received.Count(m => m.Contains("kind=\"restart\"") && m.Contains($"steps=\"{block.Steps}\""))
+                .ShouldBe(block.Attempts);
         }
 
         [AfterScenario("outputprobe")]

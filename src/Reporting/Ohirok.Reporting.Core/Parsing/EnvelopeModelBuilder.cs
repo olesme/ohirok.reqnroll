@@ -135,6 +135,35 @@ namespace Ohirok.Reporting.Parsing
                     ? runs.Dequeue()
                     : null;
 
+            var restartsByStartedId = new Dictionary<string, List<BlockRestart>>();
+
+            // A try that a retry took back reached Reqnroll as passed; the step gets what really happened to it.
+            void ApplyRetry(IssueMarkerParser.RetryMarker retry, ReportStep? step, int? stepsBefore, string testCaseStartedId)
+            {
+                if (retry.Kind == "restart" && stepsBefore != null)
+                {
+                    if (!restartsByStartedId.TryGetValue(testCaseStartedId, out var restarts))
+                        restartsByStartedId[testCaseStartedId] = restarts = [];
+                    restarts.Add(new BlockRestart(retry.Attempt, retry.Steps, stepsBefore.Value));
+                }
+                else if (step == null)
+                    return;
+                else if (retry.Kind == "skipped")
+                    step.Status = ReportStatus.Skipped;
+                else if (retry.Scope == "block")
+                {
+                    step.Status = ReportStatus.Failed;
+                    step.ErrorMessage = retry.Error;
+                    step.StackTrace = retry.Details;
+                }
+                else
+                {
+                    step.RetryFailures.Add(new ReportRetryFailure { Attempt = retry.Attempt, Error = retry.Error, StackTrace = retry.Details });
+                    if (step.Status == ReportStatus.Passed)
+                        step.Status = ReportStatus.PassedWithWarnings;
+                }
+            }
+
             List<ReportAttachment> BuildAttachments(IEnumerable<Attachment> atts, string testCaseStartedId, ReportStep? owner = null)
             {
                 var list = new List<ReportAttachment>();
@@ -159,6 +188,9 @@ namespace Ohirok.Reporting.Parsing
                                 deferredByStartedId[testCaseStartedId] = deferred = [];
                             deferred.AddRange(scan.Steps.Select(m => (m, owner)));
                         }
+
+                        foreach (var retry in scan.Retries)
+                            ApplyRetry(retry, owner, stepsBefore, testCaseStartedId);
 
                         if (cleaned == null) continue;
 
@@ -595,6 +627,10 @@ namespace Ohirok.Reporting.Parsing
                         }
                     }
 
+                    // After the output is placed: positions count every step that ran.
+                    if (restartsByStartedId.TryGetValue(started.Id, out var blockRestarts))
+                        FoldBlockAttempts(steps, blockRestarts);
+
                     attempts.Add(new ReportAttempt
                     {
                         AttemptNumber = (int)started.Attempt + 1,
@@ -646,6 +682,48 @@ namespace Ohirok.Reporting.Parsing
             }
 
             return stepsByRef;
+        }
+
+        private sealed class BlockRestart(int attempt, int steps, int stepsBefore)
+        {
+            public int Attempt { get; } = attempt;
+            public int Steps { get; } = steps;
+            public int StepsBefore { get; } = stepsBefore;
+        }
+
+        /// <summary>Moves the failed attempts of a retried block from the list of steps to the first step of its last one.</summary>
+        private static void FoldBlockAttempts(List<ReportStep> steps, List<BlockRestart> restarts)
+        {
+            // Later blocks first, so that the positions of the earlier ones hold.
+            for (var last = restarts.Count - 1; last >= 0;)
+            {
+                var first = last;
+                while (first > 0 && restarts[first - 1].Attempt == restarts[first].Attempt - 1
+                                 && restarts[first - 1].StepsBefore == restarts[first].StepsBefore - restarts[first].Steps)
+                    first--;
+
+                var size = restarts[first].Steps;
+                var start = restarts[first].StepsBefore - size;
+                var finalStart = restarts[last].StepsBefore;
+                if (size > 0 && start >= 0 && finalStart < steps.Count)
+                {
+                    var attempts = restarts.GetRange(first, last - first + 1)
+                        .Select(r => new ReportBlockAttempt { AttemptNumber = r.Attempt, Steps = steps.GetRange(r.StepsBefore - r.Steps, r.Steps) })
+                        .ToList();
+
+                    for (var i = 0; i < size && finalStart + i < steps.Count; i++)
+                    {
+                        var step = steps[finalStart + i];
+                        if (step.Status == ReportStatus.Passed && attempts.Any(a => a.Steps[i].Status == ReportStatus.Failed))
+                            step.Status = ReportStatus.PassedWithWarnings;
+                    }
+
+                    steps[finalStart].EarlierAttempts = attempts;
+                    steps.RemoveRange(start, finalStart - start);
+                }
+
+                last = first - 1;
+            }
         }
 
         private sealed class StepRun

@@ -13,3 +13,10 @@ Feature: Output written between steps
     When operation fails 2 times <TestId_Place>
     #end
     Then every execution of a step was recorded as that step of the feature
+
+  Scenario: reporters learn what each failed attempt of a block was
+    #retryblock:2
+    When operation fails 2 times <TestId_Attempts>
+    And success
+    #end
+    Then reporters receive 2 failed attempts of a block of 2 steps

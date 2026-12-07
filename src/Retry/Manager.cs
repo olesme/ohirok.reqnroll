@@ -232,6 +232,8 @@ namespace Ohirok.Retry
                     {
                         RetryExecutor.ThrowIfTimedOut(ctx);
 
+                        sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().WriteLine(ReportMarkers.WrapBlockRestart(
+                            ctx.Attempt, ctx.StepsInAttempt, $"[Retry] Block attempt {ctx.Attempt} failed, running it again"));
                         await RetryExecutor.OnRestartedAsync(ctx, sc);
 
                         if (ctx.Delay > TimeSpan.Zero)
