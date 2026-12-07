@@ -1,4 +1,6 @@
 using Ohirok.PluginChains.Common.Reporting;
+using Ohirok.Retry.Attributes;
+using Ohirok.Retry.Core;
 
 namespace RetryTests.StepDefinitions
 {
@@ -18,9 +20,12 @@ namespace RetryTests.StepDefinitions
         }
 
         [BeforeStep("noisy")]
-        public void Before() => output.WriteLine("before step");
+        public void Before() => output.WriteLine("BeforeStep hook");
 
         [AfterStep("noisy")]
-        public void After() => output.WriteLine("after step");
+        public void After() => output.WriteLine("AfterStep hook");
+
+        [OnRetry("@noisy")]
+        public void Restarting(RetryContext retry) => output.WriteLine($"OnRetry hook, after attempt {retry.Attempt}");
     }
 }

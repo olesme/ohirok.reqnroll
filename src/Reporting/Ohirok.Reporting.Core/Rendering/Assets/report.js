@@ -1458,35 +1458,63 @@
         return { badge: badge, block: block };
     }
 
-    // In the order things happened: a retried block's failed attempts, the steps of the last one, then how it ended.
+    // A retried block takes several steps of the list: they are drawn together, attempt by attempt.
     function renderSteps(list, steps) {
-        var block = null;
-        steps.forEach(function (s, i) {
-            if (s.earlierAttempts) {
-                var earlier = s.earlierAttempts;
-                block = { attempt: earlier[earlier.length - 1].attempt + 1, left: earlier[0].steps.length, passed: true };
+        for (var i = 0; i < steps.length; i++) {
+            var earlier = steps[i].earlierAttempts;
+            if (!earlier) {
+                renderStep(list, steps[i]);
+                continue;
             }
-            renderStep(list, s);
-            if (!block) return;
-            if (s.status === 'Failed') block.passed = false;
-            if (--block.left > 0 && i < steps.length - 1) return;
-            var li = el('li', 'step-retries step-retries-block');
-            li.appendChild(retryResult(block.attempt, block.passed));
-            list.appendChild(li);
-            block = null;
-        });
+            var last = steps.slice(i, i + earlier[0].steps.length);
+            renderRetryBlock(list, earlier, last);
+            i += last.length - 1;
+        }
     }
 
-    function renderStep(list, step) {
-        // Full comment text (hashtags highlighted inline) when comments are shown; when hidden, only the
-        // #hashtag pills remain (see .step-hashtags-fallback in the CSS).
-        var hasComment = !!(step.comment && step.comment.trim());
-        if (hasComment) {
-            var cLi = el('li', 'node-comment step-comment');
-            appendTextWithHashtags(cLi, step.comment.trim(), 'description-hashtag');
-            list.appendChild(cLi);
-        }
-        renderEarlierAttempts(list, step.earlierAttempts);
+    // One box per retried block: a line for each attempt, in order, opening for its steps. The last one starts open.
+    function renderRetryBlock(list, earlier, last) {
+        renderStepComment(list, last[0]);
+        var box = el('li', 'retry-block');
+        var title = el('div', 'retry-block-title');
+        title.innerHTML = lucide('rotate-ccw', 13);
+        title.appendChild(el('span', null, 'Retried block'));
+        box.appendChild(title);
+
+        earlier.forEach(function (a) {
+            var failed = a.steps.filter(function (s) { return s.status === 'Failed'; })[0];
+            var entry = retryEntry(a.attempt, failed && failed.errorMessage);
+            entry.appendChild(attemptSteps(a.steps));
+            box.appendChild(entry);
+        });
+
+        var passed = !last.some(function (s) { return s.status === 'Failed'; });
+        var entry = el('details', 'step-retry' + (passed ? ' retry-block-passed' : ''));
+        entry.open = true;
+        entry.appendChild(retryResult(earlier[earlier.length - 1].attempt + 1, passed, 'summary'));
+        entry.appendChild(attemptSteps(last));
+        box.appendChild(entry);
+        list.appendChild(box);
+    }
+
+    function attemptSteps(steps) {
+        var list = el('ul', 'step-list');
+        // The block's comment, which is its first step's, stands above the box.
+        steps.forEach(function (s, i) { renderStep(list, s, i === 0); });
+        return list;
+    }
+
+    // Full comment text (hashtags highlighted inline) when comments are shown; when hidden, only the #hashtag pills
+    // remain (see .step-hashtags-fallback in the CSS).
+    function renderStepComment(list, step) {
+        if (!step.comment || !step.comment.trim()) return false;
+        var cLi = el('li', 'node-comment step-comment');
+        appendTextWithHashtags(cLi, step.comment.trim(), 'description-hashtag');
+        list.appendChild(cLi);
+        return true;
+    }
+    function renderStep(list, step, commentDrawn) {
+        var hasComment = commentDrawn ? !!(step.comment && step.comment.trim()) : renderStepComment(list, step);
         var tagBadge = buildStepHashtagsBadge(step, hasComment);
 
         var hooks = buildStepHooksBadge(step);
@@ -1551,22 +1579,6 @@
         line.appendChild(statusIcon(passed ? 'Passed' : 'Failed'));
         line.appendChild(el('span', 'step-retry-title', 'Attempt ' + attempt + (passed ? ' passed' : ' failed')));
         return line;
-    }
-
-    // The attempts of a retried block before the one listed, each with its steps as they ran.
-    function renderEarlierAttempts(list, attempts) {
-        if (!attempts || !attempts.length) return;
-        var li = el('li', 'step-retries step-retries-block');
-        attempts.forEach(function (a) {
-            var failed = a.steps.filter(function (s) { return s.status === 'Failed'; })[0];
-            var entry = retryEntry(a.attempt, failed && failed.errorMessage);
-            var steps = el('ul', 'step-list');
-            // The comment and hashtags stand above the attempt that is listed.
-            a.steps.forEach(function (s) { renderStep(steps, Object.assign({}, s, { comment: null, hashtags: [] })); });
-            entry.appendChild(steps);
-            li.appendChild(entry);
-        });
-        list.appendChild(li);
     }
 
     // The tries of a step's own retry, the last one included.

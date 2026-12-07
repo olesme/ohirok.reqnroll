@@ -56,7 +56,7 @@ namespace Ohirok.Parallel
     }
 
     // The generated pieces: the mark before a #parallel step (a binding with [ParallelStep] needs none), the report after
-    // the last step and before a #flushparallel step. Waiting between steps is the invoker's. Prototype: scenario steps only, not Background.
+    // the last step and before a #flushparallel step. Waiting between steps is the invoker's.
     internal sealed class ParallelGeneratorInterceptor : FluentInterceptor
     {
         private const string Marker = "parallel";

@@ -3441,9 +3441,26 @@ details[open] > summary::before {
     margin: 0.1rem 0 0.35rem 1.25rem;
 }
 
-/* A block's attempts are level with its steps. */
-.step-list li.step-retries-block {
-    margin-left: 0;
+/* A retried block: its attempts and their steps in one box. The left padding holds the hanging chevrons. */
+.step-list li.retry-block {
+    list-style: none;
+    margin: 0.35rem 0 0.5rem 0;
+    padding: 0.35rem 0.6rem 0.35rem 1.4rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+}
+
+.retry-block-title {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0.15rem -0.8rem;
+    color: var(--muted-text-color);
+    font-size: 0.8rem;
+}
+
+.step-retry.retry-block-passed > .step-list {
+    border-left-color: var(--color-passed);
 }
 
 .step-retry-line {

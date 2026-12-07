@@ -22,7 +22,8 @@ affects your fork. Entries start 2026-11-02; earlier changes are not individuall
 - `renderIssues` shows one "Retry" line for all `RetrySucceeded` issues. `span.step-marks` holds the step's retry and
   parallel marks (`steps[].retried`); `steps[].retryFailures[].attachments` is the output of each try.
 - Payload: `steps[].retryFailures` and `steps[].earlierAttempts` (a retried block's failed attempts with their steps).
-  `renderSteps` and `renderStep` draw them as `li.step-retries`, ending with the attempt that is listed (a block's after its last step); a step that needed a retry has `PassedWithWarnings`.
+  `renderStep` draws a step's tries as `li.step-retries`; `renderSteps` draws a retried block as `li.retry-block`, its
+  attempts in order with their steps; a step that needed a retry has `PassedWithWarnings`.
 
 ## 2026-12-04 - filter groups with several matches, details start at the top
 

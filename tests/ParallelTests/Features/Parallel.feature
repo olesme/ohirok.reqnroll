@@ -117,10 +117,12 @@ Rule: with a background
 
     Background:
         #parallel
-        Given result alpha arrives after 100 ms
+        Given result alpha arrives after 150 ms
+        #parallel
+        Given result beta arrives after 50 ms
 
-    Scenario: a parallel step in a background
-        Then the next step runs
+    Scenario: parallel steps in a background end before the scenario goes on
+        Then alpha and beta have arrived
 
 Rule: outlines
 

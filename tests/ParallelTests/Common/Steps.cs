@@ -78,7 +78,13 @@ public sealed class Steps(IReqnrollOutputHelper output, ScenarioContext context,
         if (running is not null && !running.Contains(name))
             throw new InvalidOperationException($"context of another step: {running}");
         output.WriteLine($"{name} arrived (snapshot: {running})");
+        _arrived.Enqueue(name);
     }
+
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _arrived = new();
+
+    [Then("{word} and {word} have arrived")]
+    public void HaveArrived(string first, string second) => _arrived.OrderBy(n => n).ShouldBe([first, second]);
 
     [Then("attribute check {word} fails after {int} ms"), ParallelStep]
     public async Task AttributeFails(string name, int ms)
