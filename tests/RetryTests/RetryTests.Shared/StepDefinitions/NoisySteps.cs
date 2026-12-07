@@ -25,6 +25,15 @@ namespace RetryTests.StepDefinitions
         [AfterStep("noisy")]
         public void After() => output.WriteLine("AfterStep hook");
 
+        [BeforeRetryLoop("@noisy")]
+        public void LoopStarts() => output.WriteLine("BeforeRetryLoop hook");
+
+        [OnRetryDecision("@noisy")]
+        public void Deciding(RetryContext retry) => output.WriteLine($"OnRetryDecision hook, attempt {retry.Attempt} failed");
+
+        [AfterRetryLoop("@noisy")]
+        public void LoopEnds() => output.WriteLine("AfterRetryLoop hook");
+
         [OnRetry("@noisy")]
         public void Restarting(RetryContext retry) => output.WriteLine($"OnRetry hook, after attempt {retry.Attempt}");
     }
