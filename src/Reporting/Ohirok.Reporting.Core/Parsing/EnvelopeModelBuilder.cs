@@ -469,10 +469,10 @@ namespace Ohirok.Reporting.Parsing
                         .ToList();
                     // Of what this attempt did not run, only the feature's own steps are listed: an added step is there only
                     // when it ran. For a step that ran again, Reqnroll also lists a test step that no run refers to.
-                    var ranPickleStepIds = new HashSet<string>(ran.Select(ts => ts.PickleStepId).OfType<string>());
+                    var ranPickleStepIds = new HashSet<string>(ran.Select(ts => ts.PickleStepId).OfType<string>()); // "" for an added step
                     var attemptTestSteps = ran
                         .Concat((testCase.TestSteps ?? []).Where(ts => ts.HookId == null && !ranTestStepIdSet.Contains(ts.Id)
-                            && ts.PickleStepId != null && !ranPickleStepIds.Contains(ts.PickleStepId)))
+                            && !string.IsNullOrEmpty(ts.PickleStepId) && !ranPickleStepIds.Contains(ts.PickleStepId)))
                         .ToList();
 
                     var steps = new List<ReportStep>();
