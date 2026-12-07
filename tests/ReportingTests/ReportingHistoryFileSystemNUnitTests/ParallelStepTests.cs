@@ -56,12 +56,24 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
                 Is.EqualTo(new[] { "first", "second", null }));
         }
 
+        [Test]
+        public void AStepAddedByAnotherAttemptIsNotListedWhereItDidNotRun()
+        {
+            // The test case comes from the first attempt, which ran an added step; this one did not need it.
+            var built = Build(["t0", "t1", "hook"], repeated: false, added: true);
+
+            Assert.That(built.Steps.Select(s => s.Text), Is.EqualTo(new[] { "a", "b" }));
+        }
+
         /// <summary>A scenario of two steps and an after hook; each output belongs to the test step it is given with.</summary>
         private static ReportAttempt Build(params (string TestStepId, string Body)[] outputs)
             => Build(["t0", "t1", "hook"], repeated: false, outputs);
 
         /// <summary>An output given for "t0#2" belongs to the second run of test step t0.</summary>
         private static ReportAttempt Build(string[] run, bool repeated, params (string TestStepId, string Body)[] outputs)
+            => Build(run, repeated, false, outputs);
+
+        private static ReportAttempt Build(string[] run, bool repeated, bool added, params (string TestStepId, string Body)[] outputs)
         {
             var zero = new Timestamp(0, 0);
             var steps = new[] { "a", "b" }.Select((text, i) =>
@@ -72,6 +84,7 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
                 new PickleStep(null, [s.Id], $"p{i}", PickleStepType.CONTEXT, s.Text)).ToList();
             var testSteps = pickleSteps.Select((p, i) => new TestStep(null, $"t{i}", p.Id, [], [])).ToList();
             testSteps.Add(new TestStep("h", "hook", null, null, null));
+            if (added) testSteps.Add(new TestStep(null, "added", null, ["definition"], []));
             if (repeated) testSteps.Insert(1, new TestStep(null, "unreferenced", "p0", [], []));
 
             var envelopes = new List<Envelope>

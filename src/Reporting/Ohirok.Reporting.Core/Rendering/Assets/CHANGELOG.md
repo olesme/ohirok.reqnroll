@@ -18,7 +18,7 @@ affects your fork. Entries start 2026-11-02; earlier changes are not individuall
   `attempts[].outputBeforeSteps` hold output written between steps.
 - `renderStep` puts `span.step-parallel` before the status icon and `li.step-between` after the step;
   `renderScenarioSteps` takes `outputBeforeSteps`.
-- `renderFolderTree` starts the tree below a top folder that holds everything. `.` and `..` are no longer folders.
+- `renderFolderTree` opens a top folder that holds everything. `.` and `..` are no longer folders.
 
 ## 2026-12-04 - filter groups with several matches, details start at the top
 

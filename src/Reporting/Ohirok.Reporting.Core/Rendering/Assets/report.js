@@ -2138,12 +2138,11 @@
             });
         }
 
-        // A top folder that holds everything there is offers no choice, so the tree starts below it.
-        while ((folder.subfolders || []).length === 1 && !(folder.features || []).length) folder = folder.subfolders[0];
-
         var node = { el: null, row: null, scenario: null, data: folder, kind: 'root', children: [] };
         (folder.subfolders || []).forEach(function (f) { addChild(node, renderFolderTree(container, f)); });
         (folder.features || []).forEach(function (f) { addChild(node, renderFeatureTree(container, f)); });
+        // A folder that holds everything there is starts open: its row gives its totals, and nothing is behind a click.
+        if (node.children.length === 1 && node.children[0].kind === 'folder') node.children[0].setExpanded(true);
         return node;
     }
 

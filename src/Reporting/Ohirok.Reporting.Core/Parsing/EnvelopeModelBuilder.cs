@@ -467,11 +467,12 @@ namespace Ohirok.Reporting.Parsing
                         .Select(id => testStepsById.TryGetValue(id, out var ts) ? ts : null)
                         .OfType<TestStep>()
                         .ToList();
-                    // For a step that ran again, Reqnroll also lists a test step of its own that no run refers to.
+                    // Of what this attempt did not run, only the feature's own steps are listed: an added step is there only
+                    // when it ran. For a step that ran again, Reqnroll also lists a test step that no run refers to.
                     var ranPickleStepIds = new HashSet<string>(ran.Select(ts => ts.PickleStepId).OfType<string>());
                     var attemptTestSteps = ran
                         .Concat((testCase.TestSteps ?? []).Where(ts => ts.HookId == null && !ranTestStepIdSet.Contains(ts.Id)
-                            && (ts.PickleStepId == null || !ranPickleStepIds.Contains(ts.PickleStepId))))
+                            && ts.PickleStepId != null && !ranPickleStepIds.Contains(ts.PickleStepId)))
                         .ToList();
 
                     var steps = new List<ReportStep>();
