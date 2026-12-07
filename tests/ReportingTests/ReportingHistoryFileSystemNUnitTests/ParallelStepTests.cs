@@ -44,8 +44,24 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
             Assert.That(built.Hooks.SelectMany(h => h.Attachments), Is.Empty);
         }
 
+        [Test]
+        public void AStepThatRanAgainIsListedOnceForEachRunWithItsOwnOutput()
+        {
+            // As Reqnroll writes a retried block: every run names the same test step, and the test case also lists an entry
+            // for the repeated run that nothing refers to.
+            var built = Build(["t0", "t0", "t1", "hook"], repeated: true, ("t0#1", "first"), ("t0#2", "second"));
+
+            Assert.That(built.Steps.Select(s => s.Text), Is.EqualTo(new[] { "a", "a", "b" }));
+            Assert.That(built.Steps.Select(s => s.Attachments.Select(a => a.Body).SingleOrDefault()),
+                Is.EqualTo(new[] { "first", "second", null }));
+        }
+
         /// <summary>A scenario of two steps and an after hook; each output belongs to the test step it is given with.</summary>
         private static ReportAttempt Build(params (string TestStepId, string Body)[] outputs)
+            => Build(["t0", "t1", "hook"], repeated: false, outputs);
+
+        /// <summary>An output given for "t0#2" belongs to the second run of test step t0.</summary>
+        private static ReportAttempt Build(string[] run, bool repeated, params (string TestStepId, string Body)[] outputs)
         {
             var zero = new Timestamp(0, 0);
             var steps = new[] { "a", "b" }.Select((text, i) =>
@@ -56,6 +72,7 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
                 new PickleStep(null, [s.Id], $"p{i}", PickleStepType.CONTEXT, s.Text)).ToList();
             var testSteps = pickleSteps.Select((p, i) => new TestStep(null, $"t{i}", p.Id, [], [])).ToList();
             testSteps.Add(new TestStep("h", "hook", null, null, null));
+            if (repeated) testSteps.Insert(1, new TestStep(null, "unreferenced", "p0", [], []));
 
             var envelopes = new List<Envelope>
             {
@@ -65,13 +82,15 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
                 Envelope.Create(new TestCase("case", "pickle", testSteps, "run")),
                 Envelope.Create(new TestCaseStarted(0, "started", "case", null, zero))
             };
-            foreach (var testStep in testSteps)
+            var runs = new Dictionary<string, int>();
+            foreach (var id in run)
             {
-                envelopes.Add(Envelope.Create(new TestStepStarted("started", testStep.Id, zero)));
-                envelopes.AddRange(outputs.Where(o => o.TestStepId == testStep.Id).Select(o => Envelope.Create(
+                var number = runs[id] = runs.GetValueOrDefault(id) + 1;
+                envelopes.Add(Envelope.Create(new TestStepStarted("started", id, zero)));
+                envelopes.AddRange(outputs.Where(o => o.TestStepId == id || o.TestStepId == $"{id}#{number}").Select(o => Envelope.Create(
                     new Attachment(o.Body, AttachmentContentEncoding.IDENTITY, null, "text/x.cucumber.log+plain", null,
-                        "started", testStep.Id, null, null, null, zero))));
-                envelopes.Add(Envelope.Create(new TestStepFinished("started", testStep.Id,
+                        "started", id, null, null, null, zero))));
+                envelopes.Add(Envelope.Create(new TestStepFinished("started", id,
                     new TestStepResult(new Duration(0, 0), null, TestStepResultStatus.PASSED, null), zero)));
             }
             envelopes.Add(Envelope.Create(new TestCaseFinished("started", zero, willBeRetried: false)));

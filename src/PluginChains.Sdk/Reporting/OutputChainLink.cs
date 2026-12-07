@@ -15,13 +15,15 @@ namespace Ohirok.PluginChains.Common.Reporting
         IReqnrollOutputHelper inner,
         ITestThreadExecutionEventPublisher events,
         ITraceListener traceListener,
-        IContextManager contextManager) : IReqnrollOutputHelper
+        IContextManager contextManager,
+        IColorOutputHelper colors,
+        IColorOutputTheme theme) : IReqnrollOutputHelper
     {
         public void WriteLine(string message)
         {
             var scenario = contextManager.ScenarioContext;
             var held = scenario != null && !OpenBindings.Of(events).Any;
-            var plain = ReportMarkers.ToPlainText(message);
+            var plain = ReportMarkers.ToPlainText(message, Label);
             if (!held && plain == message)
             {
                 inner.WriteLine(message);
@@ -36,6 +38,15 @@ namespace Ohirok.PluginChains.Common.Reporting
             else
                 events.PublishEventAsync(added);
         }
+
+        // Coloured as Reqnroll colours its own trace: with "coloredOutput" on and NO_COLOR unset.
+        private string Label(string name) => colors.Colorize($"[{name}]", name switch
+        {
+            "error" or nameof(ReportIssueCategory.HookFailed) or nameof(ReportIssueCategory.RetryTimedOut)
+                or nameof(ReportIssueCategory.XFailPassed) => theme.Error,
+            "info" or "image" or "html" => theme.Keyword,
+            _ => theme.Warning
+        });
 
         public void WriteLine(string format, params object[] args) => WriteLine(string.Format(format, args));
 

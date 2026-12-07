@@ -203,6 +203,7 @@ namespace Ohirok.Retry
             sc.Set(ctx);
 
             await RetryExecutor.OnLoopStartedAsync(ctx, sc);
+            var returnToBlockStart = FeatureStepPosition.Mark(sc.ScenarioInfo);
 
             try
             {
@@ -235,6 +236,8 @@ namespace Ohirok.Retry
 
                         if (ctx.Delay > TimeSpan.Zero)
                             await Task.Delay(ctx.Delay);
+
+                        returnToBlockStart();
                     }
                 } while (ctx.ShouldContinueLoop);
 

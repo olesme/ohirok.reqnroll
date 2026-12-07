@@ -78,11 +78,16 @@ namespace Ohirok.PluginChains.Common.Reporting
 
         private static readonly Regex Attribute = new(@"([\w-]+)=""([^""]*)""", RegexOptions.Compiled);
 
-        /// <summary>The text as a person reads it in a console: every marker replaced by a short readable form.</summary>
-        public static string ToPlainText(string text)
-            => text.IndexOf("<ohirok-", StringComparison.Ordinal) < 0 ? text : Marker.Replace(text, Describe);
+        /// <summary>
+        /// The text as a person reads it in a console: every marker replaced by a short readable form. A form that starts
+        /// with a label ("warning", "image", an issue category) gets it in brackets, or as <paramref name="label"/> draws it.
+        /// </summary>
+        public static string ToPlainText(string text, Func<string, string>? label = null)
+            => text.IndexOf("<ohirok-", StringComparison.Ordinal) < 0
+                ? text
+                : Marker.Replace(text, marker => Describe(marker, label ?? (name => $"[{name}]")));
 
-        private static string Describe(Match marker)
+        private static string Describe(Match marker, Func<string, string> label)
         {
             var attributes = Attribute.Matches(marker.Groups["attrs"].Value).Cast<Match>()
                 .ToDictionary(m => m.Groups[1].Value, m => WebUtility.HtmlDecode(m.Groups[2].Value));
@@ -91,15 +96,15 @@ namespace Ohirok.PluginChains.Common.Reporting
 
             return marker.Groups["tag"].Value switch
             {
-                IssueTag => $"[{Get("category")}] {WebUtility.HtmlDecode(content)}",
+                IssueTag => $"{label(Get("category"))} {WebUtility.HtmlDecode(content)}",
                 StepTag => WebUtility.HtmlDecode(content),
                 _ => Get("kind") switch
                 {
-                    "callout" => $"[{Get("level")}] {HtmlToText(content)}",
-                    "image-url" => $"[image] {Get("url")}",
-                    "image-data" => $"[image] {Get("alt")}",
-                    "raw-html" => $"[html] {HtmlToText(content)}",
-                    var kind => $"[{kind}] {HtmlToText(content)}"
+                    "callout" => $"{label(Get("level"))} {HtmlToText(content)}",
+                    "image-url" => $"{label("image")} {Get("url")}",
+                    "image-data" => $"{label("image")} {Get("alt")}",
+                    "raw-html" => $"{label("html")} {HtmlToText(content)}",
+                    var kind => $"{label(kind)} {HtmlToText(content)}"
                 }
             };
         }

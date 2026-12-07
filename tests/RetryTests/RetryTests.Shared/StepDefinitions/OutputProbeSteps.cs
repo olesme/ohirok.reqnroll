@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Ohirok.PluginChains.Common.Reporting;
+using Reqnroll.Bindings;
 using Reqnroll.Events;
 
 namespace RetryTests.StepDefinitions
@@ -7,15 +8,25 @@ namespace RetryTests.StepDefinitions
     /// <summary>Records output events as Reqnroll's message formatter sees them: with or without an open step or hook.</summary>
     public sealed class OutputProbe
     {
+        // Internal in Reqnroll; the message formatter names the executed step by it.
+        private static readonly System.Reflection.PropertyInfo PickleStepId = typeof(StepInfo).GetProperty("PickleStepId",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+
         private int _open;
 
         public List<(string Message, bool WhileOpen)> Received { get; } = [];
+
+        public List<(string Text, string? PickleStepId)> Steps { get; } = [];
 
         public static OutputProbe Attach(ITestThreadExecutionEventPublisher events)
         {
             // Attached from inside a hook, which is therefore already open.
             var probe = new OutputProbe { _open = 1 };
-            events.AddHandler<StepStartedEvent>(_ => probe._open++);
+            events.AddHandler<StepStartedEvent>(e =>
+            {
+                probe._open++;
+                probe.Steps.Add((e.StepContext.StepInfo.Text, (string?)PickleStepId.GetValue(e.StepContext.StepInfo)));
+            });
             events.AddHandler<StepFinishedEvent>(_ => probe._open--);
             events.AddHandler<HookBindingStartedEvent>(_ => probe._open++);
             events.AddHandler<HookBindingFinishedEvent>(_ => probe._open--);
@@ -41,6 +52,7 @@ namespace RetryTests.StepDefinitions
         {
             var probe = Probes.GetValue(events, OutputProbe.Attach);
             probe.Received.Clear();
+            probe.Steps.Clear();
             scenario.Set(probe);
         }
 
@@ -58,6 +70,16 @@ namespace RetryTests.StepDefinitions
         // Checked after the scenario's steps: the write waits for the first hook that follows them.
         [Then("reporters receive {string} once, from an open hook, as written after {int} steps")]
         public void ThenReceived(string message, int steps) => _expectedAtEnd = ReportMarkers.WrapAt(steps, message);
+
+        [Then("every execution of a step was recorded as that step of the feature")]
+        public void ThenEveryExecutionKeptItsPlace()
+        {
+            var steps = scenario.Get<OutputProbe>().Steps;
+            steps.Count.ShouldBeGreaterThan(steps.Select(s => s.Text).Distinct().Count(), "the block has to be retried");
+            var places = steps.Distinct().ToList();
+            places.Select(p => p.Text).ShouldBeUnique();
+            places.Select(p => p.PickleStepId).ShouldBeUnique();
+        }
 
         [AfterScenario("outputprobe")]
         public void CheckAtEnd()

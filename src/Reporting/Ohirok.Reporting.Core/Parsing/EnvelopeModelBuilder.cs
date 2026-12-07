@@ -19,20 +19,17 @@ namespace Ohirok.Reporting.Parsing
             var testCasesById = new Dictionary<string, TestCase>();
             var testCaseStartedById = new Dictionary<string, TestCaseStarted>();
             var testCaseFinishedByStartedId = new Dictionary<string, TestCaseFinished>();
-            var stepFinishedByKey = new Dictionary<string, TestStepFinished>();
+
             var attachmentsByStartedId = new Dictionary<string, List<Attachment>>();
             var hooksById = new Dictionary<string, Hook>();
             var stepDefinitionsById = new Dictionary<string, StepDefinition>();
 
-            // Reqnroll's Cucumber Messages emission reuses the FIRST static TestStep.Id for every runtime firing
-            // of a per-step hook (BeforeStep/AfterStep recur once per real step, unlike scenario/test-run hooks
-            // which fire once) - so a hook occurrence can't be resolved by looking up its own static id once the
-            // hook has fired more than once in the same attempt. Pairing each TestStepStarted/Finished with the
-            // attachments emitted strictly between them, in original envelope order, recovers correct per-firing
-            // status/attachments regardless of how many static ids alias onto the same runtime-reported id.
-            var pendingHookAttachmentsByKey = new Dictionary<string, List<Attachment>>();
-            var hookOccurrencesByKey = new Dictionary<string, Queue<(TestStepFinished Finished, List<Attachment> Attachments)>>();
-            // The test steps each attempt (TestCaseStarted) started, in order, a step hook once per firing.
+            // Reqnroll reuses the first TestStep.Id for every later run of the same thing in one attempt: each firing of a
+            // BeforeStep/AfterStep hook, and each run of a step that a retried block runs again. A run is therefore what
+            // came between one TestStepStarted and its TestStepFinished; the runs of one id are taken in the order they ran.
+            var openRunByKey = new Dictionary<string, StepRun>();
+            var runsByKey = new Dictionary<string, Queue<StepRun>>();
+            // The test steps each attempt (TestCaseStarted) started, in order, one entry per run.
             var startedTestStepIdsByStartedId = new Dictionary<string, List<string>>();
 
             // Cucumber Messages have no feature hooks, so Reqnroll reports [BeforeFeature]/[AfterFeature] as test-run hooks
@@ -74,7 +71,10 @@ namespace Ohirok.Reporting.Parsing
                     testCaseFinishedByStartedId[env.TestCaseFinished.TestCaseStartedId] = env.TestCaseFinished;
                 else if (env.TestStepStarted != null)
                 {
-                    pendingHookAttachmentsByKey[StepKey(env.TestStepStarted.TestCaseStartedId, env.TestStepStarted.TestStepId)] = [];
+                    var startedKey = StepKey(env.TestStepStarted.TestCaseStartedId, env.TestStepStarted.TestStepId);
+                    if (!runsByKey.TryGetValue(startedKey, out var runs))
+                        runsByKey[startedKey] = runs = new Queue<StepRun>();
+                    runs.Enqueue(openRunByKey[startedKey] = new StepRun());
                     if (!startedTestStepIdsByStartedId.TryGetValue(env.TestStepStarted.TestCaseStartedId, out var ranSequence))
                         startedTestStepIdsByStartedId[env.TestStepStarted.TestCaseStartedId] = ranSequence = [];
                     ranSequence.Add(env.TestStepStarted.TestStepId);
@@ -82,13 +82,11 @@ namespace Ohirok.Reporting.Parsing
                 else if (env.TestStepFinished != null)
                 {
                     var key = StepKey(env.TestStepFinished.TestCaseStartedId, env.TestStepFinished.TestStepId);
-                    stepFinishedByKey[key] = env.TestStepFinished;
-
-                    var occurrenceAttachments = pendingHookAttachmentsByKey.TryGetValue(key, out var pendingList) ? pendingList : [];
-                    if (!hookOccurrencesByKey.TryGetValue(key, out var queue))
-                        hookOccurrencesByKey[key] = queue = new Queue<(TestStepFinished, List<Attachment>)>();
-                    queue.Enqueue((env.TestStepFinished, occurrenceAttachments));
-                    pendingHookAttachmentsByKey.Remove(key);
+                    if (openRunByKey.TryGetValue(key, out var finishedRun))
+                    {
+                        finishedRun.Finished = env.TestStepFinished;
+                        openRunByKey.Remove(key);
+                    }
                 }
                 else if (env.Attachment?.TestCaseStartedId != null)
                 {
@@ -99,8 +97,8 @@ namespace Ohirok.Reporting.Parsing
                     if (env.Attachment.TestStepId != null)
                     {
                         var stepKey = StepKey(env.Attachment.TestCaseStartedId, env.Attachment.TestStepId);
-                        if (pendingHookAttachmentsByKey.TryGetValue(stepKey, out var pendingForStep))
-                            pendingForStep.Add(env.Attachment);
+                        if (openRunByKey.TryGetValue(stepKey, out var openRun))
+                            openRun.Attachments.Add(env.Attachment);
                     }
                 }
                 else if (env.Hook != null)
@@ -131,6 +129,11 @@ namespace Ohirok.Reporting.Parsing
             var commentsByAnchorId = new Dictionary<string, string>();
             // Output that belongs elsewhere than where its envelope is: after a step, or on the step a result is for.
             var movedByStartedId = new Dictionary<string, List<(int? StepsBefore, string? StepRef, ReportAttachment Output)>>();
+
+            StepRun? NextRun(string testCaseStartedId, string testStepId)
+                => runsByKey.TryGetValue(StepKey(testCaseStartedId, testStepId), out var runs) && runs.Count > 0
+                    ? runs.Dequeue()
+                    : null;
 
             List<ReportAttachment> BuildAttachments(IEnumerable<Attachment> atts, string testCaseStartedId, ReportStep? owner = null)
             {
@@ -302,7 +305,8 @@ namespace Ohirok.Reporting.Parsing
             void AddFeatureToFolderTree(string uri, ReportFeature feature)
             {
                 var normalized = (uri ?? "").Replace('\\', '/');
-                var segments = normalized.Split('/').Where(s => s.Length > 0).ToArray();
+                // "." and ".." (feature files linked from outside the project) name no folder.
+                var segments = normalized.Split('/').Where(s => s is not ("" or "." or "..")).ToArray();
                 var dirs = segments.Length > 0 ? segments.Take(segments.Length - 1) : [];
 
                 var current = root;
@@ -459,10 +463,15 @@ namespace Ohirok.Reporting.Parsing
                     // run. Steps of the test case that this attempt never started keep their place after what ran.
                     var ranTestStepIds = startedTestStepIdsByStartedId.TryGetValue(started.Id, out var ranIds) ? ranIds : [];
                     var ranTestStepIdSet = new HashSet<string>(ranTestStepIds);
-                    var attemptTestSteps = ranTestStepIds
+                    var ran = ranTestStepIds
                         .Select(id => testStepsById.TryGetValue(id, out var ts) ? ts : null)
                         .OfType<TestStep>()
-                        .Concat((testCase.TestSteps ?? []).Where(ts => ts.HookId == null && !ranTestStepIdSet.Contains(ts.Id)))
+                        .ToList();
+                    // For a step that ran again, Reqnroll also lists a test step of its own that no run refers to.
+                    var ranPickleStepIds = new HashSet<string>(ran.Select(ts => ts.PickleStepId).OfType<string>());
+                    var attemptTestSteps = ran
+                        .Concat((testCase.TestSteps ?? []).Where(ts => ts.HookId == null && !ranTestStepIdSet.Contains(ts.Id)
+                            && (ts.PickleStepId == null || !ranPickleStepIds.Contains(ts.PickleStepId))))
                         .ToList();
 
                     var steps = new List<ReportStep>();
@@ -482,15 +491,13 @@ namespace Ohirok.Reporting.Parsing
                                 SourceReference = FormatSourceReference(hook?.SourceReference)
                             };
 
-                            if (hookOccurrencesByKey.TryGetValue(StepKey(started.Id, testStep.Id), out var occurrenceQueue)
-                                && occurrenceQueue.Count > 0)
+                            if (NextRun(started.Id, testStep.Id) is { Finished: { } hookFinished } hookRun)
                             {
-                                var (hookFinished, hookAttachments) = occurrenceQueue.Dequeue();
                                 reportHook.Status = MapStatus(hookFinished.TestStepResult.Status);
                                 reportHook.ErrorMessage = hookFinished.TestStepResult.Message;
                                 reportHook.StackTrace = hookFinished.TestStepResult.Exception?.StackTrace;
                                 reportHook.DurationMs = ToMilliseconds(hookFinished.TestStepResult.Duration);
-                                reportHook.Attachments = BuildAttachments(hookAttachments, started.Id);
+                                reportHook.Attachments = BuildAttachments(hookRun.Attachments, started.Id);
                             }
 
                             if (hookType == "BeforeStep")
@@ -534,7 +541,8 @@ namespace Ohirok.Reporting.Parsing
                             Pattern = pattern
                         };
 
-                        if (stepFinishedByKey.TryGetValue(StepKey(started.Id, testStep.Id), out var finished))
+                        var stepRun = NextRun(started.Id, testStep.Id);
+                        if (stepRun?.Finished is { } finished)
                         {
                             reportStep.Status = MapStatus(finished.TestStepResult.Status);
                             reportStep.DurationMs = ToMilliseconds(finished.TestStepResult.Duration);
@@ -542,11 +550,8 @@ namespace Ohirok.Reporting.Parsing
                             reportStep.StackTrace = finished.TestStepResult.Exception?.StackTrace;
                         }
 
-                        if (attachmentsByStartedId.TryGetValue(started.Id, out var stepAttachments))
-                        {
-                            reportStep.Attachments = BuildAttachments(
-                                stepAttachments.Where(a => a.TestStepId == testStep.Id), started.Id, reportStep);
-                        }
+                        if (stepRun != null)
+                            reportStep.Attachments = BuildAttachments(stepRun.Attachments, started.Id, reportStep);
 
                         if (pendingBeforeStepHooks.Count > 0)
                         {
@@ -640,6 +645,12 @@ namespace Ohirok.Reporting.Parsing
             }
 
             return stepsByRef;
+        }
+
+        private sealed class StepRun
+        {
+            public TestStepFinished? Finished { get; set; }
+            public List<Attachment> Attachments { get; } = [];
         }
 
         private static string StepKey(string testCaseStartedId, string testStepId) => testCaseStartedId + "|" + testStepId;

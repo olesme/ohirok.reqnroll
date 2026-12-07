@@ -43,6 +43,15 @@ public class ReportMarkersPlainTextTests
             Is.EqualTo("[html] Trace: open (https://t/1?a=1&b=2)"));
 
     [Test]
+    public void TheCallerCanDrawTheLabels()
+        => Assert.That(
+            ReportMarkers.ToPlainText(
+                "[warning] as typed " + ReportMarkers.WrapEmbed("callout", [("level", "warning")], "slow")
+                    + ReportMarkers.WrapIssue("RetrySucceeded", "Ohirok.Retry", null, null, null, "again"),
+                label => $"*{label}*"),
+            Is.EqualTo("[warning] as typed *warning* slow*RetrySucceeded* again"));
+
+    [Test]
     public void TextAroundAMarkerStays()
         => Assert.That(ReportMarkers.ToPlainText("before " + ReportMarkers.WrapEmbed("raw-html", [], "<b>x</b>") + " after <b>"),
             Is.EqualTo("before [html] x after <b>"));
