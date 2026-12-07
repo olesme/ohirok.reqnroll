@@ -20,7 +20,7 @@ affects your fork. Entries start 2026-11-02; earlier changes are not individuall
   `renderScenarioSteps` takes `outputBeforeSteps`.
 - `renderFolderTree` opens a top folder that holds everything. `.` and `..` are no longer folders.
 - Payload: `steps[].retryFailures` and `steps[].earlierAttempts` (a retried block's failed attempts with their steps).
-  `renderStep` draws them as `li.step-retries`; a step that needed a retry has `PassedWithWarnings`.
+  `renderSteps` and `renderStep` draw them as `li.step-retries`, ending with the attempt that is listed; a step that needed a retry has `PassedWithWarnings`.
 
 ## 2026-12-04 - filter groups with several matches, details start at the top
 

@@ -1458,7 +1458,14 @@
         return { badge: badge, block: block };
     }
 
-    function renderStep(list, step) {
+    // blockRun: for the first step of a retried block, the steps of the attempt that is listed.
+    function renderSteps(list, steps) {
+        steps.forEach(function (s, i) {
+            renderStep(list, s, s.earlierAttempts ? steps.slice(i, i + s.earlierAttempts[0].steps.length) : null);
+        });
+    }
+
+    function renderStep(list, step, blockRun) {
         // Full comment text (hashtags highlighted inline) when comments are shown; when hidden, only the
         // #hashtag pills remain (see .step-hashtags-fallback in the CSS).
         var hasComment = !!(step.comment && step.comment.trim());
@@ -1467,7 +1474,7 @@
             appendTextWithHashtags(cLi, step.comment.trim(), 'description-hashtag');
             list.appendChild(cLi);
         }
-        renderEarlierAttempts(list, step.earlierAttempts);
+        renderEarlierAttempts(list, step.earlierAttempts, blockRun);
         var tagBadge = buildStepHashtagsBadge(step, hasComment);
 
         var hooks = buildStepHooksBadge(step);
@@ -1492,8 +1499,8 @@
         list.appendChild(li);
         if (tagBadge) list.appendChild(tagBadge.block);
 
-        renderErrorBlock(list, 'step-error', step.errorMessage, step.stackTrace);
-        renderRetryFailures(list, step.retryFailures);
+        if (step.retryFailures) renderStepTries(list, step);
+        else renderErrorBlock(list, 'step-error', step.errorMessage, step.stackTrace);
 
         if (step.argument) renderStepArgument(list, step.argument);
 
@@ -1510,7 +1517,7 @@
     // One closed entry per failed attempt, titled with its error.
     function retryEntry(attempt, errorMessage) {
         var details = el('details', 'step-retry');
-        var summary = el('summary');
+        var summary = el('summary', 'step-retry-line');
         summary.appendChild(statusIcon('Failed'));
         summary.appendChild(el('span', 'step-retry-title', 'Attempt ' + attempt + ' failed'));
         if (errorMessage) summary.appendChild(el('span', 'step-retry-error', errorMessage.split('\n')[0]));
@@ -1518,10 +1525,24 @@
         return details;
     }
 
+    function traceEntry(attempt, errorMessage, stackTrace) {
+        var entry = retryEntry(attempt, errorMessage);
+        entry.appendChild(el('pre', 'step-error-trace', stackTrace || errorMessage));
+        return entry;
+    }
+
+    // The line for the attempt that is listed, level with those of the failed ones.
+    function retryResult(attempt, passed) {
+        var line = el('div', 'step-retry-line' + (passed ? ' step-retry-passed' : ''));
+        line.appendChild(statusIcon(passed ? 'Passed' : 'Failed'));
+        line.appendChild(el('span', 'step-retry-title', 'Attempt ' + attempt + (passed ? ' passed' : ' failed')));
+        return line;
+    }
+
     // The attempts of a retried block before the one listed, each with its steps as they ran.
-    function renderEarlierAttempts(list, attempts) {
+    function renderEarlierAttempts(list, attempts, blockRun) {
         if (!attempts || !attempts.length) return;
-        var li = el('li', 'step-retries');
+        var li = el('li', 'step-retries step-retries-block');
         attempts.forEach(function (a) {
             var failed = a.steps.filter(function (s) { return s.status === 'Failed'; })[0];
             var entry = retryEntry(a.attempt, failed && failed.errorMessage);
@@ -1531,21 +1552,22 @@
             entry.appendChild(steps);
             li.appendChild(entry);
         });
+        if (blockRun) {
+            li.appendChild(retryResult(attempts[attempts.length - 1].attempt + 1,
+                !blockRun.some(function (s) { return s.status === 'Failed'; })));
+        }
         list.appendChild(li);
     }
 
-    // The failed tries of a step's own retry.
-    function renderRetryFailures(list, failures) {
-        if (!failures || !failures.length) return;
+    // The tries of a step's own retry, the last one included.
+    function renderStepTries(list, step) {
         var li = el('li', 'step-retries');
-        failures.forEach(function (f) {
-            var entry = retryEntry(f.attempt, f.errorMessage);
-            entry.appendChild(el('pre', 'step-error-trace', f.stackTrace || f.errorMessage));
-            li.appendChild(entry);
-        });
+        step.retryFailures.forEach(function (f) { li.appendChild(traceEntry(f.attempt, f.errorMessage, f.stackTrace)); });
+        var last = step.retryFailures[step.retryFailures.length - 1].attempt + 1;
+        if (step.status === 'Failed') li.appendChild(traceEntry(last, step.errorMessage, step.stackTrace));
+        else li.appendChild(retryResult(last, true));
         list.appendChild(li);
     }
-
     function parallelMark() {
         var mark = el('span', 'step-parallel', '∥');
         mark.title = 'Ran at the same time as other steps';
@@ -1630,7 +1652,7 @@
         if (before.firstChild) container.appendChild(before);
         if (!steps.some(function (s) { return s.background; })) {
             var plain = el('ul', 'step-list');
-            steps.forEach(function (s) { renderStep(plain, s); });
+            renderSteps(plain, steps);
             container.appendChild(plain);
             return;
         }
@@ -1659,7 +1681,7 @@
             details.appendChild(summary);
             if (owner) renderDescription(details, owner.backgroundDescription, node);
             var list = el('ul', 'step-list');
-            group.steps.forEach(function (s) { renderStep(list, s); });
+            renderSteps(list, group.steps);
             details.appendChild(list);
             container.appendChild(details);
         });

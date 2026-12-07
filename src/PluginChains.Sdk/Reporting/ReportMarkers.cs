@@ -32,6 +32,11 @@ namespace Ohirok.PluginChains.Common.Reporting
                 ("details", details)
             ], EscapeText(message));
 
+        /// <summary>The line that says how a step's or a block's retry ended: a reader of the runner log needs it, the
+        /// Ohirok report lists the attempts instead.</summary>
+        public static string WrapRetryOutcome(string message)
+            => Wrap(RetryTag, [("kind", (string?)"outcome")], EscapeText(message));
+
         /// <summary>A step of a retried block that was not run, an earlier one of the block having failed.</summary>
         public static string WrapRetrySkipped(string message)
             => Wrap(RetryTag, [("kind", (string?)"skipped")], EscapeText(message));

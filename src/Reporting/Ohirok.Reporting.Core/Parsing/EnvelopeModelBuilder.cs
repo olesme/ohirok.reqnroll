@@ -146,7 +146,7 @@ namespace Ohirok.Reporting.Parsing
                         restartsByStartedId[testCaseStartedId] = restarts = [];
                     restarts.Add(new BlockRestart(retry.Attempt, retry.Steps, stepsBefore.Value));
                 }
-                else if (step == null)
+                else if (step == null || retry.Kind is not ("failed" or "skipped"))
                     return;
                 else if (retry.Kind == "skipped")
                     step.Status = ReportStatus.Skipped;

@@ -263,7 +263,7 @@ namespace Ohirok.Retry
                     var tags = sc.ScenarioInfo.Tags;
 
                     var output = sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
-                    output.WriteLine($"[Retry] {type} succeeded on attempt {attempt}");
+                    output.WriteLine(ReportMarkers.WrapRetryOutcome($"[Retry] {type} succeeded on attempt {attempt}"));
                     output.ReportIssue(ReportIssueCategory.RetrySucceeded, "Ohirok.Retry",
                         $"{type} succeeded on attempt {attempt}", tags: tags);
                 }
@@ -295,7 +295,7 @@ namespace Ohirok.Retry
             {
                 var attempt = ctx.Attempt;
                 var type = ctx.Type;
-                sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().WriteLine($"[Retry] {type} failed after {attempt} attempts");
+                sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().WriteLine(ReportMarkers.WrapRetryOutcome($"[Retry] {type} failed after {attempt} attempts"));
             }
         }
 

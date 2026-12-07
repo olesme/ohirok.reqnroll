@@ -3418,18 +3418,40 @@ details[open] > summary::before {
     cursor: pointer;
 }
 
-/* Failed attempts a retry took back: a line each, opened for the steps or the trace. */
+/* The attempts of a retry, a line each. A failed one opens for its steps or trace; the chevron hangs to the left, so
+   that the status icons of all the lines stand in one column. */
 .step-list li.step-retries {
     list-style: none;
     margin: 0.1rem 0 0.35rem 1.25rem;
 }
 
-.step-retry > summary {
-    cursor: pointer;
+/* A block's attempts are level with its steps. */
+.step-list li.step-retries-block {
+    margin-left: 0;
+}
+
+.step-retry-line {
+    position: relative;
     color: var(--muted-text-color);
     font-size: 0.85rem;
     overflow-wrap: anywhere;
 }
+
+.step-retry > summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+    .step-retry > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    /* The report's own chevron, taken out of the line. */
+    .step-retry > summary::before {
+        position: absolute;
+        right: 100%;
+        top: 0.45em;
+    }
 
     .step-retry > summary:hover {
         color: var(--text-color);
@@ -3437,6 +3459,10 @@ details[open] > summary::before {
 
 .step-retry-title {
     margin: 0 0.5rem 0 0.35rem;
+}
+
+.step-retry-passed .step-retry-title {
+    color: var(--color-passed);
 }
 
 .step-retry-error {

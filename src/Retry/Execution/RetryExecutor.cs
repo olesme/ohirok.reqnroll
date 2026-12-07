@@ -268,9 +268,9 @@ namespace Ohirok.Retry.Execution
 
             if (ctx.Attempt <= 1) return;
 
-            output.WriteLine(ctx.IsSuccess
+            output.WriteLine(ReportMarkers.WrapRetryOutcome(ctx.IsSuccess
                 ? $"[Retry] {ctx.Type} succeeded on attempt {ctx.Attempt}"
-                : $"[Retry] {ctx.Type} failed after {ctx.Attempt} attempts");
+                : $"[Retry] {ctx.Type} failed after {ctx.Attempt} attempts"));
 
             if (ctx.IsSuccess)
                 output.ReportIssue(ReportIssueCategory.RetrySucceeded, "Ohirok.Retry",

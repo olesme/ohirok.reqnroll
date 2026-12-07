@@ -113,6 +113,16 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
             Assert.That(built.Steps[0].Attachments, Is.Empty);
         }
 
+        [Test]
+        public void TheLineThatSumsUpARetryIsNotShownAsOutput()
+        {
+            var built = Build(("t0", Failure("step", 1)), ("t0", ReportMarkers.WrapRetryOutcome("succeeded on attempt 2")),
+                ("hook", ReportMarkers.WrapAt(2, ReportMarkers.WrapRetryOutcome("Block succeeded on attempt 2"))));
+
+            Assert.That(built.Steps[0].RetryFailures, Has.Count.EqualTo(1));
+            Assert.That(built.Steps.SelectMany(s => s.Attachments.Concat(s.OutputAfter)), Is.Empty);
+        }
+
         private static string Failure(string scope, int attempt)
             => ReportMarkers.WrapRetryFailure(scope, attempt, $"Boom: {attempt}", $"at {attempt}", "failed");
 
