@@ -19,6 +19,8 @@ affects your fork. Entries start 2026-11-02; earlier changes are not individuall
 - `renderStep` puts `span.step-parallel` before the status icon and `li.step-between` after the step;
   `renderScenarioSteps` takes `outputBeforeSteps`.
 - `renderFolderTree` opens a top folder that holds everything. `.` and `..` are no longer folders.
+- `renderAttachmentsBlock` keeps the order of writing: always-open items stand between `details.attachments-block`s
+  (`appendFoldedAttachments`).
 - `renderIssues` shows one "Retry" line for all `RetrySucceeded` issues. `span.step-marks` holds the step's retry and
   parallel marks (`steps[].retried`); `steps[].retryFailures[].attachments` is the output of each try.
 - Payload: `steps[].retryFailures` and `steps[].earlierAttempts` (a retried block's failed attempts with their steps).

@@ -1317,15 +1317,23 @@
         });
         if (visible.length === 0) return;
 
-        var inline = visible.filter(isAlwaysExpanded);
-        var folded = visible.filter(function (a) { return !isAlwaysExpanded(a); });
-
-        inline.forEach(function (a) {
+        // In the order of writing: what is always open stands between the folded blocks of what was written around it.
+        var folded = [];
+        visible.forEach(function (a) {
+            if (!isAlwaysExpanded(a)) {
+                folded.push(a);
+                return;
+            }
+            appendFoldedAttachments(container, folded, ownerComment);
+            folded = [];
             var holder = el('div', 'attachment-inline');
             renderAttachment(holder, a, ownerComment);
             container.appendChild(holder);
         });
+        appendFoldedAttachments(container, folded, ownerComment);
+    }
 
+    function appendFoldedAttachments(container, folded, ownerComment) {
         if (folded.length === 0) return;
         var details = document.createElement('details');
         details.className = 'attachments-block';
@@ -1347,7 +1355,6 @@
         details.appendChild(div);
         container.appendChild(details);
     }
-
     // ---------------------------------------------------------------- steps / issues
     function renderStepArgument(list, argument) {
         var li = el('li', 'step-argument');
