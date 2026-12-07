@@ -15,7 +15,7 @@ namespace Ohirok.XFail.ReqnrollPlugin
             RuntimePluginParameters runtimePluginParameters,
             UnitTestProviderConfiguration unitTestProviderConfiguration)
         {
-            // Also registers the SDK's DeferredOutput flush hook, which writes the scenario verdict's report signal.
+            // Also sets up the SDK's output channel, which keeps what is written after the last step.
             CustomBindingsBootstrap.Setup(runtimePluginEvents);
 
             runtimePluginEvents.CustomizeTestThreadDependencies += (_, args) =>

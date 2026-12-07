@@ -63,8 +63,8 @@ namespace Ohirok.Parallel
         public readonly SemaphoreSlim Hooks = new(1, 1);
 
         /// <summary>
-        /// Waits for the running steps. Their results and output are written by the SDK's deferred-output hook, as nothing
-        /// written between steps is kept.
+        /// Waits for the running steps. Their results are written by the SDK's deferred-output hook: the wait may happen
+        /// inside the next step, whose output they are not.
         /// </summary>
         public async Task CompleteAsync(ScenarioContext scenario)
         {

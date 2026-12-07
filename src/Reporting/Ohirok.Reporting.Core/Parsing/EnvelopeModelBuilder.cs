@@ -594,6 +594,8 @@ namespace Ohirok.Reporting.Parsing
         {
             var stepsByRef = markers.Where(m => m.Marker.Status == null && m.Owner != null)
                 .GroupBy(m => m.Marker.Ref).ToDictionary(g => g.Key, g => g.First().Owner!);
+            foreach (var step in stepsByRef.Values)
+                step.RanInParallel = true;
 
             foreach (var (marker, _) in markers)
             {

@@ -243,24 +243,22 @@ namespace Ohirok.Retry.Execution
             $"({ctx.Attempt} attempts, limit: {ctx.Timeout.TotalSeconds:F1}s)";
 
         /// <summary>Log line + report issue for a timed-out loop, identical for every retry type.</summary>
-        internal static void QueueTimedOutSignal(RetryContext ctx, ScenarioContext sc)
+        internal static void ReportTimedOut(RetryContext ctx, ScenarioContext sc)
         {
             var summary = TimeoutSummary(ctx);
             var last = ctx.LastFailure;
             var message = last == null ? summary : $"{summary}. Last error: {last.GetType().Name}: {last.Message}";
             var tags = sc.ScenarioInfo.Tags;
-            DeferredOutput.Enqueue(sc, output =>
-            {
-                output.WriteLine($"[Retry] {message}");
-                output.ReportIssue(ReportIssueCategory.RetryTimedOut, "Ohirok.Retry", message, tags: tags);
-            });
+            var output = sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
+            output.WriteLine($"[Retry] {message}");
+            output.ReportIssue(ReportIssueCategory.RetryTimedOut, "Ohirok.Retry", message, tags: tags);
         }
 
         private static void LogCompletion(IReqnrollOutputHelper output, RetryContext ctx, ScenarioContext sc)
         {
             if (ctx.Status == RetryStatus.TimedOut)
             {
-                QueueTimedOutSignal(ctx, sc);
+                ReportTimedOut(ctx, sc);
                 return;
             }
 

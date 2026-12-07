@@ -12,6 +12,11 @@ each be set to either a literal file path or the name of a built-in asset (e.g.
 **no automatic sync** - if you maintain one of these, use this log to decide whether a given change
 affects your fork. Entries start 2026-11-02; earlier changes are not individually listed here.
 
+## 2026-12-07 - mark on parallel steps
+
+- Payload: `steps[].parallel` is `true` for a step that ran in parallel.
+- `renderStep` adds `span.step-parallel` after the step text.
+
 ## 2026-12-04 - filter groups with several matches, details start at the top
 
 - A scenario can have several `filterMatches` per group; `matchedLabels` replaces `findMatch`.

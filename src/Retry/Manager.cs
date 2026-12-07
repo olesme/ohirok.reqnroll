@@ -122,15 +122,14 @@ namespace Ohirok.Retry
                     }
                 } while (ctx.ShouldContinueLoop);
 
-                // Finalization: runs BEFORE TearDown's OnScenarioEndAsync, so the completion signal
-                // below is queued (DeferredOutput) rather than written directly - see its remarks.
+                // Finalization: runs before TearDown's OnScenarioEndAsync.
                 var finalSc = ctx.CurrentScenarioContext;
                 if (finalSc != null)
                 {
                     foreach (var failure in ctx.HookFailures)
                     {
                         var message = failure;
-                        DeferredOutput.Enqueue(finalSc, output => output.EmbedWarning(System.Net.WebUtility.HtmlEncode(message)));
+                        finalSc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().EmbedWarning(System.Net.WebUtility.HtmlEncode(message));
                     }
 
                     bool success = ctx.LastException == null;
@@ -141,23 +140,21 @@ namespace Ohirok.Retry
 
                     if (ctx.Status == RetryStatus.TimedOut)
                     {
-                        RetryExecutor.QueueTimedOutSignal(ctx, finalSc);
+                        RetryExecutor.ReportTimedOut(ctx, finalSc);
                     }
                     else if (ctx.Attempt > 1)
                     {
                         var attempt = ctx.Attempt;
                         var tags = finalSc.ScenarioInfo.Tags;
 
-                        DeferredOutput.Enqueue(finalSc, output =>
-                        {
-                            output.WriteLine(success
-                                ? $"[Retry] Test succeeded on attempt {attempt}"
-                                : $"[Retry] Test failed after {attempt} attempts");
+                        var output = finalSc.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
+                        output.WriteLine(success
+                            ? $"[Retry] Test succeeded on attempt {attempt}"
+                            : $"[Retry] Test failed after {attempt} attempts");
 
-                            if (success)
-                                output.ReportIssue(ReportIssueCategory.RetrySucceeded, "Ohirok.Retry",
-                                    $"Passed after {attempt} attempts", tags: tags);
-                        });
+                        if (success)
+                            output.ReportIssue(ReportIssueCategory.RetrySucceeded, "Ohirok.Retry",
+                                $"Passed after {attempt} attempts", tags: tags);
                     }
                 }
 
@@ -260,12 +257,10 @@ namespace Ohirok.Retry
                     var type = ctx.Type;
                     var tags = sc.ScenarioInfo.Tags;
 
-                    DeferredOutput.Enqueue(sc, output =>
-                    {
-                        output.WriteLine($"[Retry] {type} succeeded on attempt {attempt}");
-                        output.ReportIssue(ReportIssueCategory.RetrySucceeded, "Ohirok.Retry",
-                            $"{type} succeeded on attempt {attempt}", tags: tags);
-                    });
+                    var output = sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
+                    output.WriteLine($"[Retry] {type} succeeded on attempt {attempt}");
+                    output.ReportIssue(ReportIssueCategory.RetrySucceeded, "Ohirok.Retry",
+                        $"{type} succeeded on attempt {attempt}", tags: tags);
                 }
             }
             catch (Exception)
@@ -289,14 +284,13 @@ namespace Ohirok.Retry
 
             if (ctx.Status == RetryStatus.TimedOut)
             {
-                RetryExecutor.QueueTimedOutSignal(ctx, sc);
+                RetryExecutor.ReportTimedOut(ctx, sc);
             }
             else if (ctx.Attempt > 1)
             {
                 var attempt = ctx.Attempt;
                 var type = ctx.Type;
-                DeferredOutput.Enqueue(sc, output =>
-                    output.WriteLine($"[Retry] {type} failed after {attempt} attempts"));
+                sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().WriteLine($"[Retry] {type} failed after {attempt} attempts");
             }
         }
 

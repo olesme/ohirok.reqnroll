@@ -46,9 +46,7 @@ namespace Ohirok.HookFailure
             var method = (hook.Method as RuntimeBindingMethod)?.MethodInfo;
 
             object result = null!;
-            // The SDK's output flush always runs: it is the last [AfterScenario] hook (order int.MaxValue) and writes what
-            // other plugins deferred to the end of the scenario.
-            if (DeferredOutput.IsFlushHook(binding) || run.ShouldRun(method))
+            if (run.ShouldRun(method))
             {
                 try
                 {
@@ -148,8 +146,8 @@ namespace Ohirok.HookFailure
             }
 
             /// <summary>The failures that fail the test, thrown from the last hook of the list: an
-            /// <see cref="AggregateException"/> naming each failed hook, since that last hook is usually another one (the
-            /// SDK's output flush, which runs last); a failure of the last hook itself alone is thrown as it was.</summary>
+            /// <see cref="AggregateException"/> naming each failed hook, since that last hook may be another one; a failure of
+            /// the last hook itself alone is thrown as it was.</summary>
             public void ThrowFailures(HookType hookType, string currentHook)
             {
                 var failing = _failures.Where(f => !f.Reported).ToList();

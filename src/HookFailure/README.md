@@ -50,12 +50,9 @@ and each of them must run.
 - **The test fails with every error**, once all the hooks have run: an `AggregateException` naming each failed hook,
   `2 [AfterScenario] hooks failed: Hooks.DeleteCustomer: InvalidOperationException: customer still referenced;
   Hooks.DeleteFiles: IOException: file in use`. Reqnroll then handles it as any hook failure: the scenario's status and
-  `TestError`, the test runner's result.
+  `TestError`, the test runner's result. When the only failure is the last hook's own, its exception is thrown as it is.
 - **Each failure is written where it happened**: `-> error: [AfterScenario] Hooks.DeleteCustomer failed: ...` in that
   hook's output, and a `HookFailed` issue for the report.
-- **The SDK's output flush always runs.** It is the last `[AfterScenario]` hook (the SDK registers it with the highest
-  order) and writes what other Ohirok plugins deferred to the end of the scenario; without this plugin a failing hook
-  skips it too.
 
 ## Configuration
 
@@ -124,7 +121,7 @@ A hook that is not run writes `-> skipped: an earlier [AfterScenario] hook faile
 
 | Outcome | Test runner | Cucumber messages, Reqnroll's HTML report, other formatters | [Ohirok report](https://github.com/olesme/ohirok.reqnroll/blob/main/src/Reporting/README.md) |
 | --- | --- | --- | --- |
-| Hooks failed, `result: fail` (default) | failed, with the `AggregateException` | failed; the failure is on the last hook (usually the SDK's output flush) and names every failed hook; the earlier failed hooks are passed steps with their error in their output | failed; each failed hook as a `HookFailed` issue |
+| Hooks failed, `result: fail` (default) | failed, with the `AggregateException` | failed; the failure is on the last hook and names every failed hook; the earlier failed hooks are passed steps with their error in their output | failed; each failed hook as a `HookFailed` issue |
 | Hooks failed, `result: report` | passed | passed; the errors only in the hooks' output | *passed with warnings* (`HookFailed`) |
 | A hook skipped after a failure | as above | a passed hook step, `-> skipped: ...` in its output | as above |
 

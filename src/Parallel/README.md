@@ -83,7 +83,7 @@ public void Log(ParallelStepContext step) => Console.WriteLine($"{step.Text}: {s
 ## Reports
 
 The [Ohirok report](https://www.nuget.org/packages/Ohirok.Reporting.ReqnrollPlugin) shows each parallel step's own
-status, error and duration.
+status, error and duration, and marks it as parallel.
 
 Other formatters record a parallel step as passed when it is queued; the failure is on the added step. To give the steps
 their real results in the Cucumber messages file, run the script from the package's `tools` folder before your reporter:

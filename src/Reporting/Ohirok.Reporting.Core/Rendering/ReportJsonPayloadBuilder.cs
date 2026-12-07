@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Globalization;
 using System.Text;
 using Ohirok.Reporting.Config;
@@ -286,6 +286,7 @@ namespace Ohirok.Reporting.Rendering
             WriteProp(sb, "keyword", step.Keyword, first: true);
             WriteProp(sb, "text", step.Text);
             WriteProp(sb, "status", step.Status.ToString());
+            if (step.RanInParallel) WriteBoolProp(sb, "parallel", true);
             WriteDoubleProp(sb, "durationMs", step.DurationMs);
             WriteProp(sb, "errorMessage", step.ErrorMessage);
             WriteProp(sb, "stackTrace", step.StackTrace);

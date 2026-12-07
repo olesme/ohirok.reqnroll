@@ -43,7 +43,7 @@ namespace Ohirok.XFail
             if (captured != null && !XFailTags.Matches(captured, patterns))
             {
                 var wrong = $"{verb} {expected}, got {captured.GetType().FullName}: {captured.Message}";
-                DeferredOutput.Enqueue(sc, output => output.WriteLine($"[XFail] {wrong}"));
+                sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().WriteLine($"[XFail] {wrong}");
                 throw XFailOptions.ExceptionFactory.WrongException(wrong, captured);
             }
 
@@ -56,16 +56,16 @@ namespace Ohirok.XFail
             {
                 // The test passes; the report shows the scenario as passed with an issue rather than as failed.
                 var message = $"{verb} failure: {captured.GetType().Name}: {captured.Message}";
-                DeferredOutput.Enqueue(sc, output => output.ReportIssue(
-                    ReportIssueCategory.ExpectedFailure, "Ohirok.XFail", message, tags: tags));
+                sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().ReportIssue(
+                    ReportIssueCategory.ExpectedFailure, "Ohirok.XFail", message, tags: tags);
                 return;
             }
 
             if (mode == XFailMode.XFail)
             {
                 const string message = "Expected failure but scenario passed.";
-                DeferredOutput.Enqueue(sc, output => output.ReportIssue(
-                    ReportIssueCategory.XFailPassed, "Ohirok.XFail", message, tags: tags));
+                sc.ScenarioContainer.Resolve<IReqnrollOutputHelper>().ReportIssue(
+                    ReportIssueCategory.XFailPassed, "Ohirok.XFail", message, tags: tags);
                 throw XFailOptions.ExceptionFactory.UnexpectedPass(message);
             }
         }

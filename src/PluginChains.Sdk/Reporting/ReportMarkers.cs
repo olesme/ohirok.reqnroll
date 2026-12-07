@@ -1,13 +1,14 @@
+using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Ohirok.PluginChains.Common.Reporting
 {
     /// <summary>
     /// Marker convention used to smuggle structured content through <see cref="Reqnroll.IReqnrollOutputHelper.WriteLine(string)"/>
-    /// as self-describing custom HTML tags (&lt;ohirok-issue&gt;/&lt;ohirok-embed&gt;), so a reporting
-    /// formatter can recognize and parse them out of plain-text attachments. Any other HTML-based formatter (which never
-    /// expects or escapes these) still degrades gracefully: an unknown custom element renders as an anonymous inline
-    /// container around its readable text, unlike the old invisible-separator+JSON scheme it replaces.
+    /// as self-describing custom HTML tags (&lt;ohirok-issue&gt;/&lt;ohirok-embed&gt;/&lt;ohirok-step&gt;), so a reporting
+    /// formatter can recognize and parse them out of plain-text attachments. The test runner's output gets
+    /// <see cref="ToPlainText"/> instead.
     /// </summary>
     public static class ReportMarkers
     {
@@ -18,7 +19,8 @@ namespace Ohirok.PluginChains.Common.Reporting
         /// <summary>
         /// For a step whose result is known only later (it runs outside its place in the scenario). Written without a
         /// <paramref name="status"/> in the step's own output, it names the step <paramref name="id"/>; written again with
-        /// a status ("passed" or "failed") anywhere later in the same scenario, it gives that step its result. The message
+        /// a status ("passed" or "failed") anywhere later in the same scenario, it gives that step its result. The Ohirok
+        /// report marks such a step as run in parallel. The message
         /// stays readable text for formatters that do not know the tag.
         /// </summary>
         public static string WrapStep(string id, string message, string? status = null, double? durationMs = null, string? error = null)
@@ -50,6 +52,47 @@ namespace Ohirok.PluginChains.Common.Reporting
             var all = new List<(string, string?)> { ("kind", kind) };
             all.AddRange(attributes);
             return Wrap(EmbedTag, all, innerContent);
+        }
+
+        private static readonly Regex Marker = new(
+            @"<(?<tag>ohirok-(?:issue|step|embed))(?<attrs>(?:\s+[\w-]+=""[^""]*"")*)\s*>(?<content>.*?)</\k<tag>>",
+            RegexOptions.Singleline | RegexOptions.Compiled);
+
+        private static readonly Regex Attribute = new(@"([\w-]+)=""([^""]*)""", RegexOptions.Compiled);
+
+        /// <summary>The text as a person reads it in a console: every marker replaced by a short readable form.</summary>
+        public static string ToPlainText(string text)
+            => text.IndexOf("<ohirok-", StringComparison.Ordinal) < 0 ? text : Marker.Replace(text, Describe);
+
+        private static string Describe(Match marker)
+        {
+            var attributes = Attribute.Matches(marker.Groups["attrs"].Value).Cast<Match>()
+                .ToDictionary(m => m.Groups[1].Value, m => WebUtility.HtmlDecode(m.Groups[2].Value));
+            string Get(string name) => attributes.TryGetValue(name, out var value) ? value : "";
+            var content = marker.Groups["content"].Value;
+
+            return marker.Groups["tag"].Value switch
+            {
+                IssueTag => $"[{Get("category")}] {WebUtility.HtmlDecode(content)}",
+                StepTag => WebUtility.HtmlDecode(content),
+                _ => Get("kind") switch
+                {
+                    "callout" => $"[{Get("level")}] {HtmlToText(content)}",
+                    "image-url" => $"[image] {Get("url")}",
+                    "image-data" => $"[image] {Get("alt")}",
+                    "raw-html" => $"[html] {HtmlToText(content)}",
+                    var kind => $"[{kind}] {HtmlToText(content)}"
+                }
+            };
+        }
+
+        private static string HtmlToText(string html)
+        {
+            var text = Regex.Replace(html, @"<(style|script)\b.*?</\1>", " ", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, @"<a\s[^>]*?href=""(?<href>[^""]*)""[^>]*>(?<label>.*?)</a>", "${label} (${href})",
+                RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, "<[^>]*>", " ");
+            return Regex.Replace(WebUtility.HtmlDecode(text), @"\s+", " ").Trim();
         }
 
         private static string? Join(string[]? values)

@@ -1481,6 +1481,11 @@
         li.appendChild(keywordSpan(step.keyword));
         li.appendChild(document.createTextNode(' '));
         appendStepText(li, step.text);
+        if (step.parallel) {
+            var parallel = el('span', 'step-parallel', '∥ parallel');
+            parallel.title = 'Ran in parallel with the steps after it';
+            li.appendChild(parallel);
+        }
         var stepDuration = formatDuration(step.durationMs);
         if (stepDuration) li.appendChild(el('span', 'step-duration', stepDuration));
         if (hooks) li.appendChild(hooks.badge);

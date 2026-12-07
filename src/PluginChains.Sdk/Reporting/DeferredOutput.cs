@@ -8,40 +8,72 @@ using Reqnroll.BoDi;
 namespace Ohirok.PluginChains.Common.Reporting
 {
     /// <summary>
-    /// Output that has to be written when Reqnroll would drop it. Reqnroll's message formatter accepts
-    /// <see cref="IReqnrollOutputHelper"/> output only while a step or a hook is current; a verdict reached after the
-    /// last step (a retry loop, an expected failure, a wrapper around the test method) has nowhere to write. Queue the
-    /// write here instead: it runs in an <c>AfterScenario</c> hook that the SDK registers once (order
-    /// <see cref="int.MaxValue"/>, so after your own hooks), with the scenario's output helper.
+    /// Writes put off to the end of the scenario. The queued writes run in an <c>AfterScenario</c> hook that the SDK
+    /// registers once, with order <see cref="int.MinValue"/>: right after the last step, before your own hooks.
+    /// <para>Ordinary output needs none of this: <see cref="IReqnrollOutputHelper"/> may be called anywhere. Use the queue
+    /// for text that would otherwise land under an unrelated step.</para>
     /// </summary>
     public static class DeferredOutput
     {
         // ScenarioContext keys values by type name, so a type of our own keeps the slot from colliding with anyone's.
-        private sealed class Queue : List<Action<IReqnrollOutputHelper>>;
+        private sealed class Queue
+        {
+            public readonly List<Action<IReqnrollOutputHelper>> Writes = [];
+            public bool Done;
+        }
 
-        /// <summary>Queues <paramref name="write"/> to run in this scenario's final <c>AfterScenario</c> hook.</summary>
+        /// <summary>
+        /// Queues <paramref name="write"/> to run in this scenario's <c>AfterScenario</c> hook of the SDK. Once that hook
+        /// has run, the write runs at once.
+        /// </summary>
         public static void Enqueue(ScenarioContext scenarioContext, Action<IReqnrollOutputHelper> write)
         {
             if (scenarioContext == null) throw new ArgumentNullException(nameof(scenarioContext));
             if (write == null) throw new ArgumentNullException(nameof(write));
-            if (!scenarioContext.TryGetValue<Queue>(out var queue))
+            var queue = QueueOf(scenarioContext);
+            lock (queue)
             {
-                queue = new Queue();
-                scenarioContext.Set(queue);
+                if (!queue.Done)
+                {
+                    queue.Writes.Add(write);
+                    return;
+                }
             }
-            queue.Add(write);
+            write(scenarioContext.ScenarioContainer.Resolve<IReqnrollOutputHelper>());
         }
 
         /// <summary>Runs and clears the queued writes now. Call it only while a step or hook is current.</summary>
-        public static void Flush(ScenarioContext scenarioContext)
+        public static void Flush(ScenarioContext scenarioContext) => Run(scenarioContext, done: false);
+
+        internal static void Complete(ScenarioContext scenarioContext) => Run(scenarioContext, done: true);
+
+        private static Queue QueueOf(ScenarioContext scenarioContext)
         {
-            if (!scenarioContext.TryGetValue<Queue>(out var queue) || queue.Count == 0) return;
-            var output = scenarioContext.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
-            var writes = queue.ToArray();
-            queue.Clear();
-            foreach (var write in writes) write(output);
+            lock (scenarioContext)
+            {
+                if (!scenarioContext.TryGetValue<Queue>(out var queue))
+                {
+                    queue = new Queue();
+                    scenarioContext.Set(queue);
+                }
+                return queue;
+            }
         }
 
+        private static void Run(ScenarioContext scenarioContext, bool done)
+        {
+            var queue = QueueOf(scenarioContext);
+            Action<IReqnrollOutputHelper>[] writes;
+            lock (queue)
+            {
+                writes = [.. queue.Writes];
+                queue.Writes.Clear();
+                queue.Done |= done;
+            }
+            if (writes.Length == 0) return;
+            var output = scenarioContext.ScenarioContainer.Resolve<IReqnrollOutputHelper>();
+            foreach (var write in writes) write(output);
+        }
         /// <summary>True for the SDK's own flush hook, so a binding-invoker chain link (retry, timeouts, expected
         /// failures) can let it through untouched.</summary>
         public static bool IsFlushHook(IBinding binding)
@@ -58,13 +90,13 @@ namespace Ohirok.PluginChains.Common.Reporting
             var factory = globalContainer.Resolve<IBindingFactory>();
             registry.RegisterHookBinding(factory.CreateHookBinding(
                 new RuntimeBindingMethod(typeof(DeferredOutputHook).GetMethod(nameof(DeferredOutputHook.FlushDeferredOutput))),
-                HookType.AfterScenario, null, int.MaxValue));
+                HookType.AfterScenario, null, int.MinValue));
         }
     }
 
     /// <summary>The flush hook <see cref="DeferredOutput"/> registers by hand (no [Binding] scanning needed).</summary>
     internal sealed class DeferredOutputHook(ScenarioContext scenarioContext)
     {
-        public void FlushDeferredOutput() => DeferredOutput.Flush(scenarioContext);
+        public void FlushDeferredOutput() => DeferredOutput.Complete(scenarioContext);
     }
 }

@@ -13,7 +13,7 @@
   },
   {
     "scenario": "FAIL_The_Last_Hook_Failing_Fails_The_Test",
-    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.LastFails: InvalidOperationException: last cleanup broke",
+    "error": "^InvalidOperationException: last cleanup broke",
     "attempts": "1",
     "log": "cleanup before the last ran"
   },
@@ -33,7 +33,7 @@
   },
   {
     "scenario": "FAIL_A_Failure_The_Decision_Hook_Reports_Does_Not_Fail_The_Test",
-    "error": "AggregateException: 1 \\[AfterScenario\\] hook failed: Steps\\.RealFailure: InvalidOperationException: real cleanup broke",
+    "error": "^InvalidOperationException: real cleanup broke",
     "attempts": "1",
     "log": "known flaky cleanup broke \\(reported; the test does not fail for it\\)"
   }

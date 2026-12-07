@@ -604,16 +604,20 @@ public class TrackerLinkHooks(ScenarioContext scenario, IReqnrollOutputHelper ou
 
 The complete version, with backlog items and a "report a bug" link that appears only when the scenario failed, is [`examples/ReportShowcase/Showcase.Steps/EvidenceSteps.cs`](https://github.com/olesme/ohirok.reqnroll/blob/main/examples/ReportShowcase/Showcase.Steps/EvidenceSteps.cs).
 
-### Writing after the last step
+### Writing between steps
 
-Reqnroll's message formatter accepts output only while a step or a hook is current. Output written from plain test-body code, or after the last step, is dropped silently. When a plugin reaches its verdict there (a retry loop, an expected failure, any wrapper around the test method), queue the write with `DeferredOutput`:
+Reqnroll's reporters keep output only while a step or a hook is open; anything written between steps or after the last one is dropped silently. With `CustomBindingsBootstrap.Setup` called in a runtime plugin, `IReqnrollOutputHelper` can be used anywhere:
+
+- The test runner's output gets the text at once, with the markers above turned into readable lines.
+- Reporters get it at once when a step or a hook is open. Otherwise they get it from an `AfterScenario` hook that the SDK registers with order `int.MinValue`, right after the last step and before your own hooks.
+
+A write that must not land under the step that happens to be open can be put off to that hook explicitly:
 
 `````csharp
-DeferredOutput.Enqueue(scenarioContext, output =>
-    output.ReportIssue(ReportIssueCategory.RetrySucceeded, "MyPlugin", "Passed after 2 attempts"));
+DeferredOutput.Enqueue(scenarioContext, output => output.WriteLine("Result of a step that ran in the background"));
 `````
 
-The queued writes run in an `AfterScenario` hook with order `int.MaxValue` (after your own hooks), with the scenario's output helper. The SDK registers that hook once, from `CustomBindingsBootstrap.Setup`, so a plugin needs no `[Binding]` class or step-assembly entry of its own. A binding-invoker chain link that tracks hooks (retries, timeouts) can let the flush through untouched with `DeferredOutput.IsFlushHook(binding)`. Retry and XFail write their scenario-level signals this way.
+A binding-invoker chain link that tracks hooks (retries, timeouts) can let the hook through untouched with `DeferredOutput.IsFlushHook(binding)`.
 
 ## Other helpers
 

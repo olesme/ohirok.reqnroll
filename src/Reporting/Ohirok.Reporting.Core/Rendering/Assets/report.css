@@ -2047,6 +2047,16 @@ details[open] > summary::before {
     margin-left: 0.5rem;
 }
 
+.step-parallel {
+    color: var(--muted-text-color);
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    margin-left: 0.5rem;
+    padding: 0 0.4rem;
+    white-space: nowrap;
+}
+
 .step-duration {
     color: var(--muted-text-color);
     font-size: 0.75rem;

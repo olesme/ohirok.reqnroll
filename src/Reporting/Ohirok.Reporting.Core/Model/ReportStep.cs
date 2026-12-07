@@ -5,6 +5,8 @@ namespace Ohirok.Reporting.Model
         public string Keyword { get; set; } = "";
         public string Text { get; set; } = "";
         public ReportStatus Status { get; set; } = ReportStatus.Unknown;
+        /// <summary>The step ran beside the ones after it; its result came later.</summary>
+        public bool RanInParallel { get; set; }
 
         /// <summary>"feature" or "rule" when the step is run from that Background; null for the scenario's own step.</summary>
         public string? Background { get; set; }

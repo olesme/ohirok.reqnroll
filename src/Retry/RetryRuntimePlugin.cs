@@ -21,7 +21,7 @@ namespace Ohirok.Retry.ReqnrollPlugin
             RuntimePluginParameters runtimePluginParameters,
             UnitTestProviderConfiguration unitTestProviderConfiguration)
         {
-            // Also registers the SDK's DeferredOutput flush hook, which writes retry completion signals.
+            // Also sets up the SDK's output channel, which keeps what is written after the last step.
             CustomBindingsBootstrap.Setup(runtimePluginEvents);
 
             runtimePluginEvents.CustomizeTestThreadDependencies += (_, args) =>
