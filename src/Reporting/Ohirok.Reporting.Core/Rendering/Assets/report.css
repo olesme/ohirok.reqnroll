@@ -2052,8 +2052,11 @@ details[open] > summary::before {
     position: relative;
 }
 
+/* The same top and height as the status icon of the step's first line, so that the marks stand level with it. */
 .step-marks {
     position: absolute;
+    top: 0.41rem;
+    height: 1rem;
     right: 100%;
     margin-right: 0.25rem;
     display: flex;
@@ -2064,6 +2067,7 @@ details[open] > summary::before {
 
 .step-marks > span {
     display: inline-flex;
+    line-height: 1;
     opacity: 0.45;
     font-weight: 700;
     cursor: help;

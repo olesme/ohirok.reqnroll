@@ -1458,14 +1458,26 @@
         return { badge: badge, block: block };
     }
 
-    // blockRun: for the first step of a retried block, the steps of the attempt that is listed.
+    // In the order things happened: a retried block's failed attempts, the steps of the last one, then how it ended.
     function renderSteps(list, steps) {
+        var block = null;
         steps.forEach(function (s, i) {
-            renderStep(list, s, s.earlierAttempts ? steps.slice(i, i + s.earlierAttempts[0].steps.length) : null);
+            if (s.earlierAttempts) {
+                var earlier = s.earlierAttempts;
+                block = { attempt: earlier[earlier.length - 1].attempt + 1, left: earlier[0].steps.length, passed: true };
+            }
+            renderStep(list, s);
+            if (!block) return;
+            if (s.status === 'Failed') block.passed = false;
+            if (--block.left > 0 && i < steps.length - 1) return;
+            var li = el('li', 'step-retries step-retries-block');
+            li.appendChild(retryResult(block.attempt, block.passed));
+            list.appendChild(li);
+            block = null;
         });
     }
 
-    function renderStep(list, step, blockRun) {
+    function renderStep(list, step) {
         // Full comment text (hashtags highlighted inline) when comments are shown; when hidden, only the
         // #hashtag pills remain (see .step-hashtags-fallback in the CSS).
         var hasComment = !!(step.comment && step.comment.trim());
@@ -1474,7 +1486,7 @@
             appendTextWithHashtags(cLi, step.comment.trim(), 'description-hashtag');
             list.appendChild(cLi);
         }
-        renderEarlierAttempts(list, step.earlierAttempts, blockRun);
+        renderEarlierAttempts(list, step.earlierAttempts);
         var tagBadge = buildStepHashtagsBadge(step, hasComment);
 
         var hooks = buildStepHooksBadge(step);
@@ -1542,7 +1554,7 @@
     }
 
     // The attempts of a retried block before the one listed, each with its steps as they ran.
-    function renderEarlierAttempts(list, attempts, blockRun) {
+    function renderEarlierAttempts(list, attempts) {
         if (!attempts || !attempts.length) return;
         var li = el('li', 'step-retries step-retries-block');
         attempts.forEach(function (a) {
@@ -1554,10 +1566,6 @@
             entry.appendChild(steps);
             li.appendChild(entry);
         });
-        if (blockRun) {
-            li.appendChild(retryResult(attempts[attempts.length - 1].attempt + 1,
-                !blockRun.some(function (s) { return s.status === 'Failed'; })));
-        }
         list.appendChild(li);
     }
 
