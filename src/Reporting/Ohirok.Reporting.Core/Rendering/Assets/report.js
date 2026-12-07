@@ -1486,7 +1486,7 @@
         // out of the way for the common case while still making it discoverable, rather than adding a new
         // always-visible line to every step.
         if (step.pattern && step.pattern !== step.text) li.title = step.pattern;
-        if (step.parallel) li.appendChild(parallelMark());
+        appendStepMarks(li, step);
         li.appendChild(statusIcon(step.status));
         li.appendChild(keywordSpan(step.keyword));
         li.appendChild(document.createTextNode(' '));
@@ -1504,7 +1504,8 @@
 
         if (step.argument) renderStepArgument(list, step.argument);
 
-        if (step.attachments && step.attachments.length) {
+        // After a step's own retry, the output left on the step is that of the last try, shown with its line.
+        if (!step.retryFailures && step.attachments && step.attachments.length) {
             var attLi = el('li', 'step-attachments');
             renderAttachmentsBlock(attLi, step.attachments, step.errorMessage, step.comment);
             list.appendChild(attLi);
@@ -1525,15 +1526,16 @@
         return details;
     }
 
-    function traceEntry(attempt, errorMessage, stackTrace) {
+    function traceEntry(attempt, errorMessage, stackTrace, attachments) {
         var entry = retryEntry(attempt, errorMessage);
         entry.appendChild(el('pre', 'step-error-trace', stackTrace || errorMessage));
+        if (attachments && attachments.length) renderAttachmentsBlock(entry, attachments, errorMessage);
         return entry;
     }
 
     // The line for the attempt that is listed, level with those of the failed ones.
-    function retryResult(attempt, passed) {
-        var line = el('div', 'step-retry-line' + (passed ? ' step-retry-passed' : ''));
+    function retryResult(attempt, passed, tag) {
+        var line = el(tag || 'div', 'step-retry-line' + (passed ? ' step-retry-passed' : ''));
         line.appendChild(statusIcon(passed ? 'Passed' : 'Failed'));
         line.appendChild(el('span', 'step-retry-title', 'Attempt ' + attempt + (passed ? ' passed' : ' failed')));
         return line;
@@ -1562,17 +1564,41 @@
     // The tries of a step's own retry, the last one included.
     function renderStepTries(list, step) {
         var li = el('li', 'step-retries');
-        step.retryFailures.forEach(function (f) { li.appendChild(traceEntry(f.attempt, f.errorMessage, f.stackTrace)); });
+        step.retryFailures.forEach(function (f) {
+            li.appendChild(traceEntry(f.attempt, f.errorMessage, f.stackTrace, f.attachments));
+        });
         var last = step.retryFailures[step.retryFailures.length - 1].attempt + 1;
-        if (step.status === 'Failed') li.appendChild(traceEntry(last, step.errorMessage, step.stackTrace));
-        else li.appendChild(retryResult(last, true));
+        if (step.status === 'Failed') {
+            li.appendChild(traceEntry(last, step.errorMessage, step.stackTrace, step.attachments));
+        } else if (step.attachments && step.attachments.length) {
+            // The passing try opens for what it wrote.
+            var passed = el('details', 'step-retry');
+            passed.appendChild(retryResult(last, true, 'summary'));
+            renderAttachmentsBlock(passed, step.attachments);
+            li.appendChild(passed);
+        } else {
+            li.appendChild(retryResult(last, true));
+        }
         list.appendChild(li);
     }
-    function parallelMark() {
-        var mark = el('span', 'step-parallel', '∥');
-        mark.title = 'Ran at the same time as other steps';
+    // Quiet marks in the margin, left of the status icon: they take no room in the step's line.
+    function appendStepMarks(li, step) {
+        if (!step.retried && !step.parallel) return;
+        var marks = el('span', 'step-marks');
+        if (step.retried) {
+            var retry = stepMark('step-retried', step.status === 'Failed' ? 'Failed after retries' : 'Passed after a retry');
+            retry.innerHTML = lucide('rotate-ccw', 13);
+            marks.appendChild(retry);
+        }
+        if (step.parallel) marks.appendChild(stepMark('step-parallel', 'Ran at the same time as other steps', '∥'));
+        li.appendChild(marks);
+    }
+
+    function stepMark(className, title, text) {
+        var mark = el('span', className, text);
+        mark.title = title;
         mark.setAttribute('role', 'img');
-        mark.setAttribute('aria-label', mark.title);
+        mark.setAttribute('aria-label', title);
         return mark;
     }
 
@@ -1760,12 +1786,27 @@
         return { before: before, after: after };
     }
 
+    // However many steps, blocks or attempts needed a retry, one line says so; the steps show which and how.
+    function oneRetryIssue(issues) {
+        var retried = false;
+        return issues.filter(function (i) {
+            if (i.category !== 'RetrySucceeded') return true;
+            var first = !retried;
+            retried = true;
+            return first;
+        }).map(function (i) {
+            return i.category === 'RetrySucceeded'
+                ? { category: i.category, label: 'Retry', severity: i.severity, message: 'Passed after failed attempts' }
+                : i;
+        });
+    }
+
     function renderIssues(container, issues) {
         if (!issues || issues.length === 0) return;
         var list = el('ul', 'issue-list');
-        issues.forEach(function (i) {
+        oneRetryIssue(issues).forEach(function (i) {
             var li = el('li', 'issue-item issue-' + i.category);
-            li.appendChild(el('span', 'issue-category', i.category));
+            li.appendChild(el('span', 'issue-category', i.label || i.category));
             if (i.severity) li.appendChild(el('span', 'issue-severity', i.severity));
             li.appendChild(document.createTextNode(' ' + i.message));
             list.appendChild(li);

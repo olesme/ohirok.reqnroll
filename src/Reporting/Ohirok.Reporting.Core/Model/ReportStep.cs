@@ -23,6 +23,9 @@ namespace Ohirok.Reporting.Model
         public List<ReportHook> BeforeHooks { get; set; } = [];
         public List<ReportHook> AfterHooks { get; set; } = [];
 
+        /// <summary>The step failed at least once before the result it shows: by its own retry or its block's.</summary>
+        public bool Retried { get; set; }
+
         /// <summary>The failed tries of this step's own retry.</summary>
         public List<ReportRetryFailure> RetryFailures { get; set; } = [];
 

@@ -288,6 +288,7 @@ namespace Ohirok.Reporting.Rendering
             WriteProp(sb, "text", step.Text);
             WriteProp(sb, "status", step.Status.ToString());
             if (step.RanInParallel) WriteBoolProp(sb, "parallel", true);
+            if (step.Retried) WriteBoolProp(sb, "retried", true);
             WriteDoubleProp(sb, "durationMs", step.DurationMs);
             WriteProp(sb, "errorMessage", step.ErrorMessage);
             WriteProp(sb, "stackTrace", step.StackTrace);
@@ -310,6 +311,7 @@ namespace Ohirok.Reporting.Rendering
             sb.Append("{\"attempt\":").Append(failure.Attempt);
             WriteProp(sb, "errorMessage", failure.Error);
             WriteProp(sb, "stackTrace", failure.StackTrace);
+            WriteArrayProp(sb, "attachments", failure.Attachments, WriteAttachment);
             sb.Append('}');
         }
 

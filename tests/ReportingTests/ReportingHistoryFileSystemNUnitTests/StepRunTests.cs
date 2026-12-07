@@ -77,6 +77,7 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
             {
                 ("a", ReportStatus.PassedWithWarnings), ("b", ReportStatus.Passed)
             }));
+            Assert.That(built.Steps.Select(s => s.Retried), Is.EqualTo(new[] { true, false }));
             var earlier = built.Steps[0].EarlierAttempts.Single();
             Assert.That(earlier.AttemptNumber, Is.EqualTo(1));
             Assert.That(earlier.Steps.Select(s => (s.Text, s.Status)), Is.EqualTo(new[]
@@ -121,6 +122,20 @@ namespace Ohirok.Reporting.History.FileSystem.Tests
 
             Assert.That(built.Steps[0].RetryFailures, Has.Count.EqualTo(1));
             Assert.That(built.Steps.SelectMany(s => s.Attachments.Concat(s.OutputAfter)), Is.Empty);
+        }
+
+        [Test]
+        public void WhatEachTryOfAStepWroteStaysWithThatTry()
+        {
+            var built = Build(
+                ("t0", "first try"), ("t0", Failure("step", 1)),
+                ("t0", "second try"), ("t0", Failure("step", 2)),
+                ("t0", "third try"));
+
+            Assert.That(built.Steps[0].RetryFailures.Select(f => f.Attachments.Single().Body),
+                Is.EqualTo(new[] { "first try", "second try" }));
+            Assert.That(built.Steps[0].Attachments.Select(a => a.Body), Is.EqualTo(new[] { "third try" }));
+            Assert.That(built.Steps.Select(s => s.Retried), Is.EqualTo(new[] { true, false }));
         }
 
         private static string Failure(string scope, int attempt)

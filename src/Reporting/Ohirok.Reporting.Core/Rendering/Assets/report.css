@@ -2052,18 +2052,30 @@ details[open] > summary::before {
     position: relative;
 }
 
-.step-parallel {
+.step-marks {
     position: absolute;
     right: 100%;
     margin-right: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
     color: var(--muted-text-color);
+}
+
+.step-marks > span {
+    display: inline-flex;
     opacity: 0.45;
     font-weight: 700;
     cursor: help;
 }
 
-.step-item:hover .step-parallel,
-.step-parallel:hover {
+.step-retried svg {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+.step-item:hover .step-marks > span,
+.step-marks > span:hover {
     opacity: 1;
 }
 
@@ -3437,9 +3449,18 @@ details[open] > summary::before {
     overflow-wrap: anywhere;
 }
 
-.step-retry > summary {
-    cursor: pointer;
-    list-style: none;
+/* Without the indent and padding other disclosures have, so the icons stand in line with the passing attempt's. */
+details.step-retry {
+    margin: 0;
+}
+
+.step-retry > summary,
+div.step-retry-line {
+    padding: 0.15rem 0;
+}
+
+.step-retry > .attachments-block {
+    margin-left: 1.4rem;
 }
 
     .step-retry > summary::-webkit-details-marker {

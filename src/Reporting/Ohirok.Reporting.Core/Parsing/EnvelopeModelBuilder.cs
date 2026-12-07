@@ -158,6 +158,7 @@ namespace Ohirok.Reporting.Parsing
                 }
                 else
                 {
+                    step.Retried = true;
                     step.RetryFailures.Add(new ReportRetryFailure { Attempt = retry.Attempt, Error = retry.Error, StackTrace = retry.Details });
                     if (step.Status == ReportStatus.Passed)
                         step.Status = ReportStatus.PassedWithWarnings;
@@ -190,7 +191,15 @@ namespace Ohirok.Reporting.Parsing
                         }
 
                         foreach (var retry in scan.Retries)
+                        {
                             ApplyRetry(retry, owner, stepsBefore, testCaseStartedId);
+                            // A step's own retry runs inside the step: what came before this belongs to the try that failed.
+                            if (owner != null && retry.Kind == "failed" && retry.Scope == "step")
+                            {
+                                owner.RetryFailures[owner.RetryFailures.Count - 1].Attachments.AddRange(list);
+                                list.Clear();
+                            }
+                        }
 
                         if (cleaned == null) continue;
 
@@ -714,7 +723,9 @@ namespace Ohirok.Reporting.Parsing
                     for (var i = 0; i < size && finalStart + i < steps.Count; i++)
                     {
                         var step = steps[finalStart + i];
-                        if (step.Status == ReportStatus.Passed && attempts.Any(a => a.Steps[i].Status == ReportStatus.Failed))
+                        if (!attempts.Any(a => a.Steps[i].Status == ReportStatus.Failed)) continue;
+                        step.Retried = true;
+                        if (step.Status == ReportStatus.Passed)
                             step.Status = ReportStatus.PassedWithWarnings;
                     }
 
