@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Shared by every ParallelScenario runner project (NUnit, MSTest, xUnit v3, TUnit). -->
+  <Import Project="..\Ohirok.RunnerSuite.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Parallel\Ohirok.Parallel.ReqnrollPlugin.csproj" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Parallel\bin\$(Configuration)\netstandard2.0\Ohirok.Parallel.ReqnrollPlugin.dll" />
+    <!-- Generator only: built first, but nothing of it reaches the test output (as with the package). -->
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Repeat\Ohirok.Repeat.ReqnrollPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Repeat\bin\$(Configuration)\netstandard2.0\Ohirok.Repeat.ReqnrollPlugin.dll" />
+  </ItemGroup>
+
+  <!-- What a runner can express exactly: @sequential on rows is an attribute of NUnit and TUnit only. -->
+  <ItemGroup Condition="'$(OhirokRunner)' == 'NUnit' or '$(OhirokRunner)' == 'TUnit'">
+    <ReqnrollFeatureFile Include="..\Features.Sequential\**\*.feature" />
+    <None Include="..\Features.Sequential\**\*.feature" Link="Features.Sequential\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

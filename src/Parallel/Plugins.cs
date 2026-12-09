@@ -50,8 +50,13 @@ namespace Ohirok.Parallel
             UnitTestProviderConfiguration unitTestProviderConfiguration)
         {
             PluginConfigProvider.Initialize(generatorPluginEvents);
+            // The runner's generator plugin names the provider in its own Initialize, which may come after this one, so
+            // the interceptor reads it when it generates a test method.
             generatorPluginEvents.CustomizeDependencies += (_, args) =>
+            {
                 InterceptorRegistry.Register(args.ObjectContainer, new ParallelGeneratorInterceptor());
+                InterceptorRegistry.Register(args.ObjectContainer, new ParallelScenarioInterceptor(unitTestProviderConfiguration));
+            };
         }
     }
 
