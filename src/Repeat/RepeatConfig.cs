@@ -10,6 +10,11 @@ namespace Ohirok.Repeat
         /// After Ohirok.Variants (1000) by default, so every variant is repeated.</summary>
         [JsonPropertyName("generationInterceptorOrder")]
         public int GenerationInterceptorOrder { get; set; } = 2000;
+
+        /// <summary>Order of the gate that limits concurrent runs among the wrappers of other plugins (ascending: a lower
+        /// order is the outer wrapper). Outside Retry (50) and XFail (-1000000) by default.</summary>
+        [JsonPropertyName("gateInterceptorOrder")]
+        public int GateInterceptorOrder { get; set; } = -2_000_000;
     }
 
     internal static class RepeatConfig

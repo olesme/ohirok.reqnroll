@@ -15,7 +15,6 @@ namespace Ohirok.Repeat
     /// </summary>
     public sealed class RepeatTransformation
     {
-        public const string TagName = "repeat";
         public const string Column = "Repeat";
 
         public ReqnrollDocument Transform(ReqnrollDocument document)
@@ -120,21 +119,17 @@ namespace Ohirok.Repeat
             var rest = new List<Tag>();
             foreach (var tag in tags ?? [])
             {
-                var name = tag.Name.TrimStart('@');
-                var colon = name.IndexOf(':');
-                var key = colon < 0 ? name : name.Substring(0, colon);
-                if (!string.Equals(key, TagName, StringComparison.OrdinalIgnoreCase))
+                if (!RepeatTag.IsRepeat(tag.Name))
                 {
                     rest.Add(tag);
                     continue;
                 }
 
-                var value = colon < 0 ? "" : name.Substring(colon + 1).Trim();
-                if (!int.TryParse(value, out var count) || count < 1)
-                    throw new SemanticParserException($"The repeat tag {tag.Name} needs a positive number: write @{TagName}:<count>.", tag.Location);
+                if (!RepeatTag.TryParse(tag.Name, out var spec, out var error))
+                    throw new SemanticParserException($"{char.ToUpperInvariant(error[0])}{error.Substring(1)}.", tag.Location);
                 if (found != null)
                     throw new SemanticParserException($"The repeat tag {tag.Name} is a second repeat tag on the same level.", tag.Location);
-                found = new Repetition(count, tag);
+                found = new Repetition(spec!.Count, tag);
             }
             remaining = [.. rest];
             return found;

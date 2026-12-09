@@ -23,7 +23,7 @@ Plugins built on it:
 - [SoftAssert](src/SoftAssert/README.md): soft assertions that aggregate failures without aborting the scenario
 - [Parallel](src/Parallel/README.md): marked steps of a scenario run concurrently, and their failures are reported together
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
-- [Repeat](src/Repeat/README.md): one test per run (`@repeat:10`), to find unstable tests or average a timing
+- [Repeat](src/Repeat/README.md): one test per run (`@repeat:10`, one at a time or a few at a time), to find unstable tests or average a timing
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
 - [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
 - [HookFailure](src/HookFailure/README.md): a failing cleanup hook no longer keeps the others from running; settings, a decision hook and attributes decide whether the rest runs and whether the test fails
@@ -196,7 +196,7 @@ Scenario: Access the dashboard
 
 ### Repeat
 
-Tag a scenario, a rule or a whole feature with `@repeat:10` and every scenario it covers runs ten times, as ten tests of their own (*Checkout (Repeat: 3 of 10)*). Nothing is retried or hidden: one red run is a red test, which is the point when looking for an unstable test or averaging a timing. Combined with Variants, every variant is repeated.
+Tag a scenario, a rule or a whole feature with `@repeat:10` and every scenario it covers runs ten times, as ten tests of their own (*Checkout (Repeat: 3 of 10)*). Nothing is retried or hidden: one red run is a red test, which is the point when looking for an unstable test or averaging a timing. `@repeat:10:sequential` runs them one at a time, `@repeat:10:parallel:3` at most three at a time. Combined with Variants, every variant is repeated.
 
 ```gherkin
 @repeat:10

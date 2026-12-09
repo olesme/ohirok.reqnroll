@@ -41,7 +41,7 @@ plugin installed at once - hence `AllPluginsNUnitSmoke` and `MixedSdkNUnitSmoke`
 | `StepHashtagsNUnitSmoke` | Step hashtags standalone |
 | `ParallelNUnitSmoke` | Parallel steps: two steps that can only finish if both run at once |
 | `SoftAssertNUnitSmoke` | SoftAssert, including its external Catchy dependency arriving transitively |
-| `AllPluginsNUnitSmoke` | StepHashtags, XFail, Retry, SoftAssert, Variants, Repeat, AutoTags and Ignore installed together, with overlapping shared dependencies; also checks that the generator-only Variants, Repeat and AutoTags assemblies stay out of the output |
+| `AllPluginsNUnitSmoke` | StepHashtags, XFail, Retry, SoftAssert, Variants, Repeat, AutoTags and Ignore installed together, with overlapping shared dependencies; also checks that the generator-only Variants and AutoTags assemblies stay out of the output |
 | `MixedSdkNUnitSmoke` | Variants next to a plugin built on an older SDK (Catchy.ReqnrollPlugin 0.0.5), loaded first |
 
 `Directory.Build.props` deliberately **shadows** the repository-root one and does not import it, so

@@ -4,8 +4,7 @@
   <Import Project="..\Ohirok.RunnerSuite.props" />
 
   <ItemGroup>
-    <!-- Generator only: built first, but nothing of it reaches the test output (as with the package). -->
-    <ProjectReference Include="$(OhirokRepoRootDir)src\Repeat\Ohirok.Repeat.ReqnrollPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Repeat\Ohirok.Repeat.ReqnrollPlugin.csproj" />
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Repeat\bin\$(Configuration)\netstandard2.0\Ohirok.Repeat.ReqnrollPlugin.dll" />
   </ItemGroup>
 
