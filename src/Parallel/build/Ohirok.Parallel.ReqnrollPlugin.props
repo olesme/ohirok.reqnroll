@@ -1,5 +1,7 @@
 <Project>
   <ItemGroup>
     <ReqnrollGeneratorPlugins Include="$(MSBuildThisFileDirectory)netstandard2.0\Ohirok.Parallel.ReqnrollPlugin.dll" />
+    <!-- The source generator of the TUnit group limiters reads the groups from the project's reqnroll.json. -->
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)\reqnroll.json" Condition="Exists('$(MSBuildProjectDirectory)\reqnroll.json')" />
   </ItemGroup>
 </Project>

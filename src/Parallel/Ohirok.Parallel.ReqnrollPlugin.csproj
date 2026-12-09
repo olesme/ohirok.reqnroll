@@ -11,10 +11,14 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="build\Ohirok.Parallel.ReqnrollPlugin.props" Pack="true" PackagePath="build\" />
     <None Include="scripts\Apply-ParallelResults.ps1" Pack="true" PackagePath="tools\" />
+    <!-- The source generator of the TUnit group limiters runs inside the consuming project's compiler. -->
+    <None Include="..\Parallel.SourceGenerator\bin\$(Configuration)\netstandard2.0\Ohirok.Parallel.SourceGenerator.dll" Pack="true" PackagePath="analyzers\dotnet\cs\" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PluginChains.Sdk\Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
+    <!-- Built first, so its assembly is there to pack; nothing of it is referenced. -->
+    <ProjectReference Include="..\Parallel.SourceGenerator\Ohirok.Parallel.SourceGenerator.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <Import Project="$(OhirokRepoRootDir)GeneratorPluginPackaging.targets" />

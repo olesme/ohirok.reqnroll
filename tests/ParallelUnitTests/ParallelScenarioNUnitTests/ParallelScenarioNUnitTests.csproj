@@ -11,10 +11,12 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Parallel\Ohirok.Parallel.ReqnrollPlugin.csproj" />
+    <ProjectReference Include="..\..\..\src\Parallel.SourceGenerator\Ohirok.Parallel.SourceGenerator.csproj" />
   </ItemGroup>
 
 </Project>

@@ -241,6 +241,9 @@
   <Folder Name="/tests/RepeatUnitTests/">
     <Project Path="tests/RepeatUnitTests/RepeatTransformationNUnitTests/RepeatTransformationNUnitTests.csproj" />
   </Folder>
+  <Folder Name="/src/Parallel.SourceGenerator/">
+    <Project Path="src/Parallel.SourceGenerator/Ohirok.Parallel.SourceGenerator.csproj" />
+  </Folder>
   <Folder Name="/tests/ParallelGateTests/">
     <Project Path="tests/ParallelGateTests/ParallelGateMsTestTests/ParallelGateMsTestTests.csproj" />
     <Project Path="tests/ParallelGateTests/ParallelGateNUnitTests/ParallelGateNUnitTests.csproj" />

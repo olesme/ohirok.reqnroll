@@ -47,6 +47,11 @@
     <PackageVersion Include="Reqnroll.ExternalData" Version="$(OhirokReqnrollVersion)" />
   </ItemGroup>
 
+  <ItemGroup Label="Source generators">
+    <!-- The oldest compiler that runs incremental generators, so the generators work in every current IDE and SDK. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.1.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Library dependencies">
     <PackageVersion Include="Catchy.ReqnrollPlugin" Version="0.0.11" />
     <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.63.3" />

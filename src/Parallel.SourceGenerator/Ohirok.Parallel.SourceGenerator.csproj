@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Runs inside the compiler, which loads netstandard2.0 analyzers. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- Not a package of its own: Ohirok.Parallel.ReqnrollPlugin carries it in analyzers/dotnet/cs. -->
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <IncludeSymbols>false</IncludeSymbols>
+    <RootNamespace>Ohirok.Parallel.SourceGenerator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

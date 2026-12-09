@@ -11,10 +11,22 @@
     <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Repeat\bin\$(Configuration)\netstandard2.0\Ohirok.Repeat.ReqnrollPlugin.dll" />
   </ItemGroup>
 
+  <!-- What the package's build props and analyzers folder do for a consuming project. -->
+  <ItemGroup>
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Parallel.SourceGenerator\Ohirok.Parallel.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)\reqnroll.json" />
+  </ItemGroup>
+
   <!-- What a runner can express exactly: @sequential on rows is an attribute of NUnit and TUnit only. -->
   <ItemGroup Condition="'$(OhirokRunner)' == 'NUnit' or '$(OhirokRunner)' == 'TUnit'">
     <ReqnrollFeatureFile Include="..\Features.Sequential\**\*.feature" />
     <None Include="..\Features.Sequential\**\*.feature" Link="Features.Sequential\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Only TUnit has an attribute for a limit above one and for groups: a type that its tests share. -->
+  <ItemGroup Condition="'$(OhirokRunner)' == 'TUnit'">
+    <ReqnrollFeatureFile Include="..\Features.Limits\**\*.feature" />
+    <None Include="..\Features.Limits\**\*.feature" Link="Features.Limits\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
