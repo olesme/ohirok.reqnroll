@@ -241,6 +241,12 @@
   <Folder Name="/tests/RepeatUnitTests/">
     <Project Path="tests/RepeatUnitTests/RepeatTransformationNUnitTests/RepeatTransformationNUnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/ParallelGateTests/">
+    <Project Path="tests/ParallelGateTests/ParallelGateMsTestTests/ParallelGateMsTestTests.csproj" />
+    <Project Path="tests/ParallelGateTests/ParallelGateNUnitTests/ParallelGateNUnitTests.csproj" />
+    <Project Path="tests/ParallelGateTests/ParallelGateTUnitTests/ParallelGateTUnitTests.csproj" />
+    <Project Path="tests/ParallelGateTests/ParallelGateXunitTests/ParallelGateXunitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/ParallelScenarioTests/">
     <Project Path="tests/ParallelScenarioTests/ParallelScenarioMsTestTests/ParallelScenarioMsTestTests.csproj" />
     <Project Path="tests/ParallelScenarioTests/ParallelScenarioNUnitTests/ParallelScenarioNUnitTests.csproj" />

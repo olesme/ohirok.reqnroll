@@ -27,8 +27,10 @@ namespace Ohirok.Parallel
         [JsonPropertyName("defaultMax")]
         public int DefaultMax { get; set; }
 
-        [JsonPropertyName("generationInterceptorOrder")]
-        public int GenerationInterceptorOrder { get; set; } = 700;
+        /// <summary>Order of the gate among the wrappers other plugins put around the test method (a lower order is the outer
+        /// wrapper). By default it is outside Retry and XFail, so a retried run keeps its place.</summary>
+        [JsonPropertyName("gateInterceptorOrder")]
+        public int GateInterceptorOrder { get; set; } = -2_000_000;
     }
 
     internal static class ParallelConfig

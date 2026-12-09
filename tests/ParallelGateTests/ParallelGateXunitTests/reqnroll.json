@@ -1,0 +1,7 @@
+{
+  "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
+  "parallel": {
+    "mode": "gate",
+    "groups": { "db": 1, "ui": 2 }
+  }
+}

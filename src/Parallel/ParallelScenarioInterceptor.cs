@@ -17,28 +17,52 @@ namespace Ohirok.Parallel
     {
         static readonly ConditionalWeakTable<ParallelSection, ParallelClassifier> Classifiers = new();
 
-        public override int Order => ParallelConfig.Section.GenerationInterceptorOrder;
+        const string GateKey = "__ohirokParallelGate__";
+
+        // Outermost of the plugins' wrappers (the lowest order), so a retried run keeps its place in a gate.
+        public override int Order => ParallelConfig.Section.GateInterceptorOrder;
+
+        public override void BeforeScenarioMethod(in ScenarioMethodContext ctx)
+        {
+            var scenario = ctx;
+            var gate = Resolve(ctx, plan => GateMode.Express(plan, scenario.IsOutline, scenario.GenCtx.TestClass.Name, scenario.Method.Name), onlyMode: "gate");
+            if (gate == null) return;
+
+            ctx.GenCtx.CustomData[GateKey] = true;
+            ctx.Add($"await Ohirok.Parallel.ScenarioGate.RunAsync(testRunner, \"{gate.Key}\", {gate.Limit}, async () =>\n{{");
+        }
 
         public override void AfterScenarioMethod(in ScenarioMethodContext ctx)
+        {
+            if (ctx.GenCtx.CustomData.Remove(GateKey))
+                ctx.Add("});");
+
+            var scenario = ctx;
+            var expression = Resolve(ctx, plan => RunnerMode.Express(
+                unitTestProviderConfiguration.UnitTestProvider, plan, scenario.IsOutline, scenario.GenCtx.TestClass.Name, scenario.Method.Name), onlyMode: "runner");
+            if (expression != null)
+                Apply(ctx, expression);
+        }
+
+        /// <summary>The result of <paramref name="carryOut"/> for the plan of the scenario, when the configured mode is
+        /// <paramref name="onlyMode"/> and the scenario has a plan; otherwise null. Problems are reported at the scenario.</summary>
+        T? Resolve<T>(in ScenarioMethodContext ctx, Func<ParallelPlan, T?> carryOut, string onlyMode) where T : class
         {
             var section = ParallelConfig.Section;
             var location = ctx.Scenario?.Location ?? ctx.ScenarioOutline?.Location;
             try
             {
+                var mode = section.Mode.ToLowerInvariant();
+                if (mode != "runner" && mode != "gate")
+                    throw new InvalidOperationException($"parallel.mode \"{section.Mode}\" is not known: use \"runner\" or \"gate\".");
+                if (mode != onlyMode) return null;
+
                 var classifier = Classifiers.GetValue(section, s => new ParallelClassifier(s));
                 var plan = classifier.Classify(Names(ctx.ScenarioTags), Names(ctx.RuleTags), Names(ctx.Feature.Tags));
-                if (plan == null) return;
+                if (plan == null) return null;
 
                 RequireFeatureExclusiveNotOverridden(classifier, ctx, plan);
-
-                switch (section.Mode.ToLowerInvariant())
-                {
-                    case "runner":
-                        Express(ctx, plan);
-                        break;
-                    default:
-                        throw new InvalidOperationException($"parallel.mode \"{section.Mode}\" is not known: use \"runner\" or \"gate\".");
-                }
+                return carryOut(plan);
             }
             catch (InvalidOperationException ex)
             {
@@ -59,10 +83,9 @@ namespace Ohirok.Parallel
                     $"The scenario \"{ctx.ScenarioName}\" asks for another kind of parallelism, but its feature is @exclusive, which covers every scenario of it.");
         }
 
-        void Express(in ScenarioMethodContext ctx, ParallelPlan plan)
+        static void Apply(in ScenarioMethodContext ctx, RunnerExpression expression)
         {
             var testClass = ctx.GenCtx.TestClass;
-            var expression = RunnerMode.Express(unitTestProviderConfiguration.UnitTestProvider, plan, ctx.IsOutline, testClass.Name, ctx.Method.Name);
 
             foreach (var attribute in expression.Attributes)
             {

@@ -1,0 +1,16 @@
+<Project>
+
+  <!-- Shared by every ParallelGate runner project (NUnit, MSTest, xUnit v3, TUnit): the gate mode, which works the same on all. -->
+  <Import Project="..\Ohirok.RunnerSuite.props" />
+
+  <ItemGroup>
+    <!-- The steps of the runner-mode suite measure what runs at the same time. -->
+    <Compile Include="..\..\ParallelScenarioTests\StepDefinitions\**\*.cs" Link="StepDefinitions\%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Parallel\Ohirok.Parallel.ReqnrollPlugin.csproj" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Parallel\bin\$(Configuration)\netstandard2.0\Ohirok.Parallel.ReqnrollPlugin.dll" />
+    <!-- Generator only: built first, but nothing of it reaches the test output (as with the package). -->
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Repeat\Ohirok.Repeat.ReqnrollPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Repeat\bin\$(Configuration)\netstandard2.0\Ohirok.Repeat.ReqnrollPlugin.dll" />
+  </ItemGroup>
+
+</Project>
