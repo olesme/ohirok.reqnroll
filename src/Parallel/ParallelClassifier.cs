@@ -1,0 +1,100 @@
+using System.Text.RegularExpressions;
+
+namespace Ohirok.Parallel
+{
+    /// <summary>What applies to one scenario: the kind, and for <see cref="ParallelKind.Max"/> and
+    /// <see cref="ParallelKind.Group"/> the limit.</summary>
+    public sealed class ParallelPlan
+    {
+        public ParallelPlan(ParallelKind kind, int max, string? group)
+        {
+            Kind = kind;
+            Max = max;
+            Group = group;
+        }
+
+        public ParallelKind Kind { get; }
+        public int Max { get; }
+        public string? Group { get; }
+    }
+
+    /// <summary>
+    /// Decides the <see cref="ParallelPlan"/> of a scenario. An explicit tag wins, the one on the most specific level
+    /// (scenario, rule, feature). Without one, the first configured rule whose pattern matches a tag of the scenario, its
+    /// rule or its feature puts it into that rule's group. Without that, the default limit puts it into the shared
+    /// <see cref="ParallelSection.DefaultGroup"/>. Otherwise there is no plan: the runner decides.
+    /// </summary>
+    public sealed class ParallelClassifier
+    {
+        readonly ParallelSection _section;
+        readonly (string Group, Regex[] Patterns)[] _rules;
+
+        public ParallelClassifier(ParallelSection section)
+        {
+            _section = section;
+            foreach (var group in section.Groups)
+                if (group.Value < 1)
+                    throw new InvalidOperationException($"parallel.groups.{group.Key} must be 1 or more, not {group.Value}.");
+
+            _rules = section.Rules.Select(rule =>
+            {
+                RequireGroup(rule.Key, $"parallel.rules.{rule.Key}");
+                return (rule.Key, rule.Value.Select(pattern => Compile(pattern, rule.Key)).ToArray());
+            }).ToArray();
+        }
+
+        public ParallelPlan? Classify(IEnumerable<string> scenarioTags, IEnumerable<string> ruleTags, IEnumerable<string> featureTags)
+        {
+            var levels = new[] { scenarioTags, ruleTags, featureTags }.Select(level => level.Select(Name).ToArray()).ToArray();
+
+            foreach (var level in levels)
+            {
+                var tags = level.Where(ParallelTag.IsParallelism).ToArray();
+                if (tags.Length == 0) continue;
+                if (tags.Length > 1)
+                    throw new InvalidOperationException(
+                        $"More than one parallelism tag on one level: {string.Join(", ", tags.Select(t => "@" + t))}.");
+                if (!ParallelTag.TryParse(tags[0], out var spec, out var error))
+                    throw new InvalidOperationException(char.ToUpperInvariant(error[0]) + error.Substring(1) + ".");
+                return ToPlan(spec!);
+            }
+
+            var all = levels.SelectMany(level => level).ToArray();
+            foreach (var (group, patterns) in _rules)
+                if (all.Any(tag => patterns.Any(pattern => pattern.IsMatch(tag))))
+                    return GroupPlan(group);
+
+            return _section.DefaultMax > 0 ? new ParallelPlan(ParallelKind.Group, _section.DefaultMax, ParallelSection.DefaultGroup) : null;
+        }
+
+        ParallelPlan ToPlan(ParallelSpec spec) => spec.Kind switch
+        {
+            ParallelKind.Max => new ParallelPlan(ParallelKind.Max, spec.Max, null),
+            ParallelKind.Exclusive => new ParallelPlan(ParallelKind.Exclusive, 0, null),
+            _ => GroupPlan(RequireGroup(spec.Group!, $"the tag @parallel:group:{spec.Group}")),
+        };
+
+        ParallelPlan GroupPlan(string group) => new(ParallelKind.Group, _section.Groups[group], group);
+
+        string RequireGroup(string group, string where)
+        {
+            if (!_section.Groups.ContainsKey(group))
+                throw new InvalidOperationException($"{where} names the group \"{group}\", which is not in parallel.groups.");
+            return group;
+        }
+
+        static string Name(string tag) => tag.TrimStart('@');
+
+        static Regex Compile(string pattern, string group)
+        {
+            try
+            {
+                return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidOperationException($"The pattern \"{pattern}\" of parallel.rules.{group} is not a valid regular expression: {ex.Message}", ex);
+            }
+        }
+    }
+}
