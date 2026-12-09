@@ -44,6 +44,21 @@ public class ParallelClassifierTests
     }
 
     [Test]
+    public void The_plan_says_where_it_came_from()
+    {
+        var classifier = Classifier(s => { s.DefaultMax = 2; s.Rules = new() { ["ui"] = ["^ui$"] }; });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(classifier.Classify(Tags("exclusive"), [], [])!.Source, Is.EqualTo(ParallelSource.Scenario));
+            Assert.That(classifier.Classify([], Tags("exclusive"), [])!.Source, Is.EqualTo(ParallelSource.Rule));
+            Assert.That(classifier.Classify([], [], Tags("exclusive"))!.Source, Is.EqualTo(ParallelSource.Feature));
+            Assert.That(classifier.Classify(Tags("ui"), [], [])!.Source, Is.EqualTo(ParallelSource.Configuration));
+            Assert.That(classifier.Classify(Tags("smoke"), [], [])!.Source, Is.EqualTo(ParallelSource.Configuration));
+        });
+    }
+
+    [Test]
     public void A_group_tag_takes_the_limit_from_the_configuration()
     {
         var plan = Classifier().Classify(Tags("parallel:group:ui"), [], [])!;

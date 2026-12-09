@@ -2,20 +2,31 @@ using System.Text.RegularExpressions;
 
 namespace Ohirok.Parallel
 {
+    /// <summary>Where a plan comes from: the level of the tag that gave it, or the configuration (a rule or the default limit).</summary>
+    public enum ParallelSource
+    {
+        Scenario,
+        Rule,
+        Feature,
+        Configuration,
+    }
+
     /// <summary>What applies to one scenario: the kind, and for <see cref="ParallelKind.Max"/> and
     /// <see cref="ParallelKind.Group"/> the limit.</summary>
     public sealed class ParallelPlan
     {
-        public ParallelPlan(ParallelKind kind, int max, string? group)
+        public ParallelPlan(ParallelKind kind, int max, string? group, ParallelSource source)
         {
             Kind = kind;
             Max = max;
             Group = group;
+            Source = source;
         }
 
         public ParallelKind Kind { get; }
         public int Max { get; }
         public string? Group { get; }
+        public ParallelSource Source { get; }
     }
 
     /// <summary>
@@ -47,34 +58,37 @@ namespace Ohirok.Parallel
         {
             var levels = new[] { scenarioTags, ruleTags, featureTags }.Select(level => level.Select(Name).ToArray()).ToArray();
 
-            foreach (var level in levels)
+            ParallelSource[] sources = [ParallelSource.Scenario, ParallelSource.Rule, ParallelSource.Feature];
+            for (var i = 0; i < levels.Length; i++)
             {
-                var tags = level.Where(ParallelTag.IsParallelism).ToArray();
+                var tags = levels[i].Where(ParallelTag.IsParallelism).ToArray();
                 if (tags.Length == 0) continue;
                 if (tags.Length > 1)
                     throw new InvalidOperationException(
                         $"More than one parallelism tag on one level: {string.Join(", ", tags.Select(t => "@" + t))}.");
                 if (!ParallelTag.TryParse(tags[0], out var spec, out var error))
                     throw new InvalidOperationException(char.ToUpperInvariant(error[0]) + error.Substring(1) + ".");
-                return ToPlan(spec!);
+                return ToPlan(spec!, sources[i]);
             }
 
             var all = levels.SelectMany(level => level).ToArray();
             foreach (var (group, patterns) in _rules)
                 if (all.Any(tag => patterns.Any(pattern => pattern.IsMatch(tag))))
-                    return GroupPlan(group);
+                    return GroupPlan(group, ParallelSource.Configuration);
 
-            return _section.DefaultMax > 0 ? new ParallelPlan(ParallelKind.Group, _section.DefaultMax, ParallelSection.DefaultGroup) : null;
+            return _section.DefaultMax > 0
+                ? new ParallelPlan(ParallelKind.Group, _section.DefaultMax, ParallelSection.DefaultGroup, ParallelSource.Configuration)
+                : null;
         }
 
-        ParallelPlan ToPlan(ParallelSpec spec) => spec.Kind switch
+        ParallelPlan ToPlan(ParallelSpec spec, ParallelSource source) => spec.Kind switch
         {
-            ParallelKind.Max => new ParallelPlan(ParallelKind.Max, spec.Max, null),
-            ParallelKind.Exclusive => new ParallelPlan(ParallelKind.Exclusive, 0, null),
-            _ => GroupPlan(RequireGroup(spec.Group!, $"the tag @parallel:group:{spec.Group}")),
+            ParallelKind.Max => new ParallelPlan(ParallelKind.Max, spec.Max, null, source),
+            ParallelKind.Exclusive => new ParallelPlan(ParallelKind.Exclusive, 0, null, source),
+            _ => GroupPlan(RequireGroup(spec.Group!, $"the tag @parallel:group:{spec.Group}"), source),
         };
 
-        ParallelPlan GroupPlan(string group) => new(ParallelKind.Group, _section.Groups[group], group);
+        ParallelPlan GroupPlan(string group, ParallelSource source) => new(ParallelKind.Group, _section.Groups[group], group, source);
 
         string RequireGroup(string group, string where)
         {
