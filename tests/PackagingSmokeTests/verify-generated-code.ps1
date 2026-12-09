@@ -39,6 +39,8 @@ $expectations = @(
         # Variants turns the tagged scenario into one row test per value (without it there are no rows).
         'TestCaseAttribute("Chrome"'
         'TestCaseAttribute("Firefox"'
+        # Repeat turns the scenario tagged @repeat:2 into one row test per run (the Repeat column holds 1 and 2).
+        'TestCaseAttribute("2"'
         # AutoTags tags the scenario with a step matching its pattern, which NUnit turns into a category.
         'CategoryAttribute("ExternalService")'
         # Ignore puts the configured reason on the ignore attribute of the scenario tagged @ignore:bug.
@@ -94,9 +96,9 @@ foreach ($e in $expectations) {
     }
 }
 
-# A generator-only package (Variants, AutoTags) carries its assembly in build/, so it must never reach the test output,
+# A generator-only package (Variants, Repeat, AutoTags) carries its assembly in build/, so it must never reach the test output,
 # where Reqnroll's runtime would scan it as a *.ReqnrollPlugin.dll without a runtime plugin.
-foreach ($dll in 'Ohirok.Variants.ReqnrollPlugin.dll', 'Ohirok.AutoTags.ReqnrollPlugin.dll') {
+foreach ($dll in 'Ohirok.Variants.ReqnrollPlugin.dll', 'Ohirok.Repeat.ReqnrollPlugin.dll', 'Ohirok.AutoTags.ReqnrollPlugin.dll') {
     $generatorOnly = Get-ChildItem (Join-Path $smokeRoot 'AllPluginsNUnitSmoke/bin') -Recurse -Filter $dll -ErrorAction SilentlyContinue
     if ($generatorOnly) { $failures += "AllPluginsNUnitSmoke: the generator-only $dll reached the output ($($generatorOnly[0].FullName))" }
     else { Write-Host "  OK   AllPluginsNUnitSmoke: $dll stays out of the output" -ForegroundColor DarkGray }

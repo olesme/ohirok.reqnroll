@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Generator only: Reqnroll's generator loads it at build time (netstandard2.0 serves both MSBuild hosts). -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Description>Reqnroll plugin that runs a scenario N times: @repeat:10 on a scenario, rule or feature becomes ten tests, with correct Cucumber messages on every test runner. Built on the Ohirok Reqnroll plugin SDK.</Description>
+    <PackageTags>reqnroll bdd gherkin cucumber test-automation repeat flaky-tests stress</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- Carried in build/netstandard2.0 instead of lib/, like Ohirok.Variants.ReqnrollPlugin: see its project file. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="build\Ohirok.Repeat.ReqnrollPlugin.props" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PluginChains.Sdk\Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
+  </ItemGroup>
+
+  <Import Project="$(OhirokRepoRootDir)GeneratorPluginPackaging.targets" />
+
+</Project>

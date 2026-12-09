@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- Shared by every Repeat runner project (NUnit, MSTest, xUnit v3, TUnit). -->
+  <Import Project="..\Ohirok.RunnerSuite.props" />
+
+  <ItemGroup>
+    <!-- Generator only: built first, but nothing of it reaches the test output (as with the package). -->
+    <ProjectReference Include="$(OhirokRepoRootDir)src\Repeat\Ohirok.Repeat.ReqnrollPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ReqnrollGeneratorPlugins Include="$(OhirokRepoRootDir)src\Repeat\bin\$(Configuration)\netstandard2.0\Ohirok.Repeat.ReqnrollPlugin.dll" />
+  </ItemGroup>
+
+</Project>

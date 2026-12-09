@@ -89,6 +89,7 @@
     <Project Path="src/Parallel/Ohirok.Parallel.ReqnrollPlugin.csproj" />
     <Project Path="src/OpenTelemetry/Ohirok.OpenTelemetry.ReqnrollPlugin.csproj" />
     <Project Path="src/PluginChains.Sdk/Ohirok.Reqnroll.PluginChains.Sdk.csproj" />
+    <Project Path="src/Repeat/Ohirok.Repeat.ReqnrollPlugin.csproj" />
     <Project Path="src/Retry/Ohirok.Retry.ReqnrollPlugin.csproj" />
     <Project Path="src/SoftAssert/Ohirok.SoftAssert.ReqnrollPlugin.csproj" />
     <Project Path="src/Variants/Ohirok.Variants.ReqnrollPlugin.csproj" />
@@ -229,6 +230,16 @@
     <Project Path="tests/StepHashtagsTests/StepHashtagsTUnitTests/StepHashtagsTUnitTests.csproj" />
     <Project Path="tests/StepHashtagsTests/StepHashtagsXunitTests.Negative/StepHashtagsXunitTests.Negative.csproj" />
     <Project Path="tests/StepHashtagsTests/StepHashtagsXunitTests/StepHashtagsXunitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/RepeatTests/">
+    <File Path="tests/RepeatTests/RepeatTests.Runner.props" />
+    <Project Path="tests/RepeatTests/RepeatMsTestTests/RepeatMsTestTests.csproj" />
+    <Project Path="tests/RepeatTests/RepeatNUnitTests/RepeatNUnitTests.csproj" />
+    <Project Path="tests/RepeatTests/RepeatTUnitTests/RepeatTUnitTests.csproj" />
+    <Project Path="tests/RepeatTests/RepeatXunitTests/RepeatXunitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/RepeatUnitTests/">
+    <Project Path="tests/RepeatUnitTests/RepeatTransformationNUnitTests/RepeatTransformationNUnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/VariantsTests/">
     <File Path="tests/VariantsTests/VariantsTests.Runner.props" />

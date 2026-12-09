@@ -23,6 +23,7 @@ Plugins built on it:
 - [SoftAssert](src/SoftAssert/README.md): soft assertions that aggregate failures without aborting the scenario
 - [Parallel](src/Parallel/README.md): marked steps of a scenario run concurrently, and their failures are reported together
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
+- [Repeat](src/Repeat/README.md): one test per run (`@repeat:10`), to find unstable tests or average a timing
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
 - [Ignore](src/Ignore/README.md): ignoring with a reason, for scenarios (`@ignore:bug` → *Known product defect* in the test results) and single steps (`#ignore`, `#ignore:bug`)
 - [HookFailure](src/HookFailure/README.md): a failing cleanup hook no longer keeps the others from running; settings, a decision hook and attributes decide whether the rest runs and whether the test fails
@@ -193,6 +194,17 @@ Scenario: Access the dashboard
     Then they see their account summary
 ```
 
+### Repeat
+
+Tag a scenario, a rule or a whole feature with `@repeat:10` and every scenario it covers runs ten times, as ten tests of their own (*Checkout (Repeat: 3 of 10)*). Nothing is retried or hidden: one red run is a red test, which is the point when looking for an unstable test or averaging a timing. Combined with Variants, every variant is repeated.
+
+```gherkin
+@repeat:10
+Scenario: The cart survives a reload
+    When the page is reloaded
+    Then the basket still has two items
+```
+
 ### AutoTags
 
 Map step texts to tags in `reqnroll.json` (`"autoTags": { "tags": { "@MockServer": ["^the mock server returns"] } }`) and every scenario using such a step, directly or in its Background, gets the tag. It is added before generation, like a tag written in the file: runner categories, `[BeforeScenario("MockServer")]` hooks, `ScenarioInfo.Tags` and the Cucumber messages all have it, so nobody has to remember the tag on scenario 4,000. Step hashtags work the same way: `"hashtags": { "#retry:2": ["^the payment gateway"] }` retries every payment-gateway step, as if `#retry:2` were written above it.
@@ -254,6 +266,7 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | `Ohirok.SoftAssert.ReqnrollPlugin` | Soft assertions on marked steps |
 | `Ohirok.Parallel.ReqnrollPlugin` | Concurrent steps within a scenario |
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
+| `Ohirok.Repeat.ReqnrollPlugin` | One test per run (`@repeat:10`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |
 | `Ohirok.Ignore.ReqnrollPlugin` | Ignoring scenarios and steps with a reason |
 | `Ohirok.HookFailure.ReqnrollPlugin` | What happens when a cleanup hook fails |
