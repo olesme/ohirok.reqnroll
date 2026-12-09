@@ -196,7 +196,7 @@ Scenario: Access the dashboard
 
 ### Repeat
 
-Tag a scenario, a rule or a whole feature with `@repeat:10` and every scenario it covers runs ten times, as ten tests of their own (*Checkout (Repeat: 3 of 10)*). Nothing is retried or hidden: one red run is a red test, which is the point when looking for an unstable test or averaging a timing. `@repeat:10:sequential` runs them one at a time, `@repeat:10:parallel:3` at most three at a time. Combined with Variants, every variant is repeated.
+Tag a scenario, a rule or a whole feature with `@repeat:10` and every scenario it covers runs ten times, as ten tests of their own (*Checkout (Repeat: 3 of 10)*). Nothing is retried or hidden: one red run is a red test, which is the point when looking for an unstable test or averaging a timing. `@repeat` alone uses the configured default count (2). Combined with Variants, every variant is repeated.
 
 ```gherkin
 @repeat:10

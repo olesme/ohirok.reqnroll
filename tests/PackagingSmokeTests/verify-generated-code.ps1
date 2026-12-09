@@ -41,8 +41,6 @@ $expectations = @(
         'TestCaseAttribute("Firefox"'
         # Repeat turns the scenario tagged @repeat:2 into one row test per run (the Repeat column holds 1 and 2).
         'TestCaseAttribute("2"'
-        # A repeat tag with a limit wraps the test method in the gate.
-        'Ohirok.Repeat.Manager.GateAsync'
         # AutoTags tags the scenario with a step matching its pattern, which NUnit turns into a category.
         'CategoryAttribute("ExternalService")'
         # Ignore puts the configured reason on the ignore attribute of the scenario tagged @ignore:bug.

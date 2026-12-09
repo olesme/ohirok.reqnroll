@@ -5,39 +5,36 @@ namespace RepeatTransformationNUnitTests;
 
 public class RepeatTagTests
 {
-    [TestCase("@repeat:5", 5, null)]
-    [TestCase("repeat:5", 5, null)]
-    [TestCase("@Repeat:12", 12, null)]
-    [TestCase("@repeat:5:sequential", 5, 1)]
-    [TestCase("@repeat:5:Sequential", 5, 1)]
-    [TestCase("@repeat:5:parallel", 5, null)]
-    [TestCase("@repeat:5:parallel:3", 5, 3)]
-    public void A_valid_tag_gives_its_count_and_limit(string tag, int count, int? limit)
+    [TestCase("@repeat:5", 5)]
+    [TestCase("repeat:5", 5)]
+    [TestCase("@Repeat:12", 12)]
+    [TestCase("@repeat:1", 1)]
+    public void A_valid_tag_gives_its_count(string tag, int expected)
     {
-        Assert.That(RepeatTag.TryParse(tag, out var spec, out var error), Is.True, error);
-        Assert.Multiple(() =>
-        {
-            Assert.That(spec!.Count, Is.EqualTo(count));
-            Assert.That(spec.Limit, Is.EqualTo(limit));
-        });
+        Assert.That(RepeatTag.TryParse(tag, 2, out var count, out var error), Is.True, error);
+        Assert.That(count, Is.EqualTo(expected));
     }
 
-    [TestCase("@repeat")]
+    [TestCase(2)]
+    [TestCase(7)]
+    public void A_tag_without_a_number_gives_the_default_count(int defaultCount)
+    {
+        Assert.That(RepeatTag.TryParse("@repeat", defaultCount, out var count, out var error), Is.True, error);
+        Assert.That(count, Is.EqualTo(defaultCount));
+    }
+
     [TestCase("@repeat:")]
     [TestCase("@repeat:0")]
     [TestCase("@repeat:-2")]
     [TestCase("@repeat:many")]
-    [TestCase("@repeat:5:fast")]
-    [TestCase("@repeat:5:sequential:2")]
-    [TestCase("@repeat:5:parallel:0")]
-    [TestCase("@repeat:5:parallel:x")]
-    [TestCase("@repeat:5:parallel:3:1")]
+    [TestCase("@repeat:5:sequential")]
+    [TestCase("@repeat:5:parallel:3")]
     public void An_invalid_tag_says_what_is_wrong(string tag)
     {
-        Assert.That(RepeatTag.TryParse(tag, out var spec, out var error), Is.False);
+        Assert.That(RepeatTag.TryParse(tag, 2, out var count, out var error), Is.False);
         Assert.Multiple(() =>
         {
-            Assert.That(spec, Is.Null);
+            Assert.That(count, Is.EqualTo(0));
             Assert.That(error, Does.Contain("repeat tag"));
         });
     }

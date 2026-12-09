@@ -87,7 +87,7 @@ public class RepeatTransformationTests
     [TestCase("@repeat:")]
     [TestCase("@repeat:0")]
     [TestCase("@repeat:many")]
-    [TestCase("@repeat")]
+    [TestCase("@repeat:2:sequential")]
     public void A_repeat_tag_without_a_positive_number_fails_with_its_location(string tag)
     {
         var document = Parse($"Feature: F\n\n{tag}\nScenario: S\n  Given a step\n");
@@ -98,6 +98,27 @@ public class RepeatTransformationTests
             Assert.That(ex!.Message, Does.Contain(tag));
             Assert.That(ex.Location?.Line, Is.EqualTo(3));
         });
+    }
+
+    [TestCase(2)]
+    [TestCase(5)]
+    public void A_repeat_tag_without_a_number_runs_the_default_count(int defaultCount)
+    {
+        var document = Parse("Feature: F\n\n@repeat\nScenario: S\n  Given a step\n");
+
+        var feature = new RepeatTransformation(defaultCount).Transform(document).ReqnrollFeature;
+
+        Assert.That(((Scenario)feature.Children.Single()).Examples.Count(), Is.EqualTo(defaultCount));
+    }
+
+    [Test]
+    public void A_bare_repeat_tag_runs_twice_when_no_default_is_given()
+    {
+        var document = Parse("Feature: F\n\n@repeat\nScenario: S\n  Given a step\n");
+
+        var feature = new RepeatTransformation().Transform(document).ReqnrollFeature;
+
+        Assert.That(((Scenario)feature.Children.Single()).Examples.Count(), Is.EqualTo(2));
     }
 
     [Test]

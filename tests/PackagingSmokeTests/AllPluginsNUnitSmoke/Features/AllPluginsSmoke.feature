@@ -25,7 +25,7 @@ Feature: All plugins co-installed smoke
     #timeout:5000
     Then the browser variant is set
 
-  @repeat:2:sequential
+  @repeat:2
   Scenario: Repeat coexists with the other plugins
     Then no soft failures were captured
 

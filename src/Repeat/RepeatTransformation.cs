@@ -13,9 +13,12 @@ namespace Ohirok.Repeat
     /// keeps its Examples: each block is repeated N times, except a block that already has a <c>Repeat</c> column.
     /// </para>
     /// </summary>
-    public sealed class RepeatTransformation
+    public sealed class RepeatTransformation(int defaultCount = RepeatTransformation.DefaultCount)
     {
         public const string Column = "Repeat";
+
+        /// <summary>The number of runs of a bare <c>@repeat</c> unless the configuration says otherwise.</summary>
+        public const int DefaultCount = 2;
 
         public ReqnrollDocument Transform(ReqnrollDocument document)
         {
@@ -113,7 +116,7 @@ namespace Ohirok.Repeat
         static string Describe(Repetition repetition, int run) => $"{Column}: {run} of {repetition.Count}";
 
         /// <summary>The count of one level, or null when it has no repeat tag; the tag is removed from the remaining tags.</summary>
-        static Repetition? Extract(IEnumerable<Tag> tags, out Tag[] remaining)
+        Repetition? Extract(IEnumerable<Tag> tags, out Tag[] remaining)
         {
             Repetition? found = null;
             var rest = new List<Tag>();
@@ -125,11 +128,11 @@ namespace Ohirok.Repeat
                     continue;
                 }
 
-                if (!RepeatTag.TryParse(tag.Name, out var spec, out var error))
+                if (!RepeatTag.TryParse(tag.Name, defaultCount, out var count, out var error))
                     throw new SemanticParserException($"{char.ToUpperInvariant(error[0])}{error.Substring(1)}.", tag.Location);
                 if (found != null)
                     throw new SemanticParserException($"The repeat tag {tag.Name} is a second repeat tag on the same level.", tag.Location);
-                found = new Repetition(spec!.Count, tag);
+                found = new Repetition(count, tag);
             }
             remaining = [.. rest];
             return found;
