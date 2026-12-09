@@ -44,8 +44,17 @@ namespace Ohirok.Parallel
         {
             _section = section;
             foreach (var group in section.Groups)
+            {
+                if (!ParallelTag.IsGroupName(group.Key))
+                    throw new InvalidOperationException($"The group name \"{group.Key}\" in parallel.groups may contain only letters, digits, - and _.");
                 if (group.Value < 1)
                     throw new InvalidOperationException($"parallel.groups.{group.Key} must be 1 or more, not {group.Value}.");
+            }
+
+            // The limiter type of a group is named after it, with - and _ the same.
+            foreach (var same in section.Groups.Keys.GroupBy(RunnerMode.Identifier).Where(g => g.Count() > 1))
+                throw new InvalidOperationException(
+                    $"The groups {string.Join(" and ", same.Select(name => $"\"{name}\""))} in parallel.groups differ only in - and _, which name the same type.");
 
             _rules = section.Rules.Select(rule =>
             {

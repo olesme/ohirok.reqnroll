@@ -162,6 +162,22 @@ public class ParallelClassifierTests
         Assert.That(classifier.Classify(Tags("exclusive"), [], [])!.Kind, Is.EqualTo(ParallelKind.Exclusive));
     }
 
+    [Test]
+    public void Group_names_that_differ_only_in_dash_and_underscore_are_an_error()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Classifier(s => s.Groups = new() { ["a-b"] = 1, ["a_b"] = 2 }));
+        Assert.That(ex!.Message, Does.Contain("a-b").And.Contain("a_b"));
+    }
+
+    [TestCase("two words")]
+    [TestCase("")]
+    [TestCase("ui!")]
+    public void A_group_name_with_other_characters_than_letters_digits_dash_and_underscore_is_an_error(string name)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Classifier(s => s.Groups = new() { [name] = 1 }));
+        Assert.That(ex!.Message, Does.Contain("parallel.groups"));
+    }
+
     [TestCase(0)]
     [TestCase(-1)]
     public void A_group_limit_below_one_is_an_error(int limit)

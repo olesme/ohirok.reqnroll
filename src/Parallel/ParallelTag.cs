@@ -82,7 +82,7 @@ namespace Ohirok.Parallel
 
         static bool Is(string value, string expected) => string.Equals(value, expected, StringComparison.OrdinalIgnoreCase);
 
-        static bool IsGroupName(string value)
+        internal static bool IsGroupName(string value)
             => value.Length > 0 && value.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_');
     }
 }

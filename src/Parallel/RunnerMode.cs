@@ -189,6 +189,6 @@ namespace Ohirok.Parallel
                 : $"@parallel:group:{plan.Group}",
         };
 
-        static string Identifier(string value) => new(value.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
+        internal static string Identifier(string value) => new(value.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
     }
 }
