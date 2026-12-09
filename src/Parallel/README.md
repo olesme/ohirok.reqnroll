@@ -1,6 +1,7 @@
 # Ohirok.Parallel.ReqnrollPlugin
 
-Runs marked steps of a Reqnroll scenario concurrently and reports their failures together.
+Runs marked steps of a Reqnroll scenario concurrently and reports their failures together. It also limits how many
+scenarios run at once: [one at a time, a few at a time, in groups, or alone](#scenario-parallelism).
 
 ```shell
 dotnet add package Ohirok.Parallel.ReqnrollPlugin
@@ -105,3 +106,109 @@ pwsh Apply-ParallelResults.ps1 messages.ndjson messages.parallel.ndjson
 
 The default orders settle the combinations: a failure is retried before SoftAssert captures it, and an expected failure is
 not retried.
+
+## Scenario parallelism
+
+Whether tests run in parallel at all is a setting of the test runner. The tags below limit it for the scenarios you mark,
+and everything else keeps running as the runner is set up. The plugin does not switch parallel execution on.
+
+### Tags
+
+| Tag | Meaning |
+| --- | --- |
+| `@sequential` | The tests of this scenario (its Examples rows, or its `@repeat` runs) go one at a time. Other scenarios are not held back. The same as `@parallel:max:1`. |
+| `@parallel:max:3` | At most three tests of this scenario at a time. |
+| `@parallel:group:db` | The scenario belongs to the group `db`; the group's limit is in the configuration. All scenarios of a group share it, in every feature. |
+| `@exclusive` | No other test runs at the same time. The same as `@parallel:none`. |
+
+`@sequential` and `@exclusive` differ in what they keep away: `@sequential` only the other runs of the same scenario,
+`@exclusive` every other test. A scenario without Examples is a single test, so `@sequential` and `@parallel:max:K` on it
+change nothing.
+
+A tag goes on a scenario, a `Rule` or the `Feature`. The most specific level wins; two parallelism tags on one level, an
+unknown group, or `@parallel` without a value fail the build with the file and line. These are Gherkin tags and have
+nothing to do with the `#parallel` hashtags of steps above.
+
+### Groups, rules and the default limit
+
+```json
+{
+  "parallel": {
+    "mode": "runner",
+    "groups": { "db": 1, "ui": 3 },
+    "rules": { "ui": [ "^ui$", "^browser:" ] },
+    "defaultMax": 0
+  }
+}
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `mode` | `runner` | How the tags are carried out: `runner` or `gate`, see below. |
+| `groups` | `{}` | Group name to the most scenarios of the group at a time. Names use letters, digits, `-` and `_`. |
+| `rules` | `{}` | Group name to regular expressions (case ignored) matched against the tags of a scenario, its rule and its feature, without the `@`. A scenario with a matching tag and no parallelism tag of its own belongs to the group. A scenario that matches the rules of two groups fails the build. |
+| `defaultMax` | `0` | The most scenarios at a time among those that no tag and no rule covers, all in one group. `0` leaves them to the runner. |
+| `gateInterceptorOrder` | `-2000000` | Order of the gate among the wrappers other plugins put around the test method (a lower order is the outer wrapper). By default it is outside Retry and XFail, so a retried run keeps its place. |
+
+Rules and the default limit put scenarios into groups, so they are carried out like the tag `@parallel:group:Name`: with `gate`,
+or with `runner` on TUnit. In `runner` mode on another provider, a rule that matches or a `defaultMax` above 0 fails the build.
+
+So `"rules": { "ui": ["^ui$"] }` limits every scenario already tagged `@ui` to the limit of the group `ui`, without a new tag in
+the feature files. An explicit parallelism tag beats a rule, and a rule beats the default limit.
+
+### The two modes
+
+Choose one in `parallel.mode`. A tag that the chosen mode cannot carry out exactly fails the build, naming the test
+provider and what to do instead; nothing is replaced by a weaker or a stronger rule.
+
+**`runner`** puts the attributes of your unit test provider on the generated tests. The runner enforces them, and its
+scheduler knows about them, so nothing waits on a worker.
+
+| Tag | NUnit | MSTest | xUnit v3 | TUnit |
+| --- | --- | --- | --- | --- |
+| `@exclusive` on the `Feature` | `NonParallelizable` on the class | `DoNotParallelize` on the class | a collection with `DisableParallelization` for the feature (a type is generated) | `NotInParallel` on the class |
+| `@exclusive` on a scenario or a rule | `NonParallelizable` on the method, if the scenario has no Examples | `DoNotParallelize` on the method | build error: put it on the `Feature` | `NotInParallel` on the method |
+| `@sequential` on a scenario with Examples | `NonParallelizable` on the method | build error: use `@exclusive` or `gate` | build error: use `gate` | `NotInParallel` with a key of the scenario |
+| `@parallel:max:K`, K above 1 | build error: use `gate` | build error: use `gate` | build error: use `gate` | `ParallelLimiter` with a type for the scenario (generated) |
+| `@parallel:group:Name`, limit 1 | build error: use `gate` | build error: use `gate` | build error: use `gate` | `NotInParallel` with a key of the group |
+| `@parallel:group:Name`, limit above 1 | build error: use `gate` | build error: use `gate` | build error: use `gate` | `ParallelLimiter` with a type of the group (generated) |
+
+On NUnit, an exclusive scenario with Examples is a build error because the attribute that would keep the other tests
+away from its rows works only on the class. A tag on the feature also covers the scenarios without Examples.
+
+**`gate`** holds the generated test back at run time until a place in the gate of its scenario or group is free, and
+keeps the place until the `AfterScenario` hooks have finished, so the next test never starts while the previous one is still
+cleaning up. It works the same on every runner, and for any limit and any group. It cannot keep other tests away, so
+`@exclusive` is a build error.
+
+### Switching parallel execution on
+
+The tags only hold tests back. Whether the runner runs tests at the same time is set in your test project:
+
+| Runner | Setting |
+| --- | --- |
+| NUnit | `[assembly: Parallelizable(ParallelScope.All)]` and `[assembly: LevelOfParallelism(8)]` |
+| MSTest | `[assembly: Parallelize(Workers = 8, Scope = ExecutionScope.MethodLevel)]` |
+| xUnit v3 (4.0 or later) | `[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.All, MaxThreads = 8)]`; the default mode runs the tests of one feature one after another |
+| TUnit | parallel by default |
+
+### Limits and risks
+
+- `runner` depends on the attributes of the runner and on how its version treats them. They were measured on NUnit 5.0.0,
+  MSTest 4.5.3, xUnit v3 4.0.3 and TUnit 1.87.0 with the suites in `tests/ParallelScenarioTests`; another version may
+  behave differently.
+- `gate`: a test that waits for its place occupies a worker of the runner meanwhile. With a low `defaultMax` and a small worker
+  count the waiting tests can use all workers, and tests that need no waiting then wait for a free worker. Keep the number
+  of workers above the sum of the limits.
+- The runner mode of an unknown test provider (a custom one) fails every parallelism tag, because its attributes are not known.
+- TUnit's groups above 1 are carried by types that a source generator in the package writes from the `parallel.groups` of the
+  project's `reqnroll.json`. It reads that file only, so the groups must be in it.
+- To switch off individual tags or features of the plugin through the configuration, open an issue or a discussion, as for any
+  other idea or problem.
+
+### How it works
+
+After Reqnroll has generated a test method, the plugin decides what applies to the scenario (its tag, else a rule, else the
+default limit) and, in `runner` mode, adds the attributes to the method or the class. In `gate` mode it wraps the method body in
+`Ohirok.Parallel.ScenarioGate.RunAsync`. TUnit's limiter types and xUnit's collection definitions are generated into the same
+file, or by the source generator when they are shared by several features.

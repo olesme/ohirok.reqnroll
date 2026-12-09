@@ -58,6 +58,10 @@ $expectations = @(
     @{ Project = 'ParallelNUnitSmoke'; File = 'Features/ParallelSmoke.feature.cs'; Markers = @(
         'Ohirok.Parallel.Manager.MarkParallel'
         'Ohirok.Parallel.Manager.ReportAsync') }
+    # A group limit above one is TUnit's limiter type; the type itself is written by the package's source generator, so
+    # the project compiling is the proof that the analyzer arrived.
+    @{ Project = 'ParallelTUnitSmoke'; File = 'Features/GroupSmoke.feature.cs'; Markers = @(
+        'ParallelLimiterAttribute<global::Ohirok.Parallel.Generated.GroupLimit_ui>') }
     @{ Project = 'SoftAssertNUnitSmoke'; File = 'Features/SoftAssertSmoke.feature.cs'; Markers = @(
         'Ohirok.SoftAssert.Manager.SetSoftStepMarker'
         'global::Catchy.ReqnrollPlugin.SoftFlush.RunIfNeededAsync(testRunner)'

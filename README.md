@@ -21,7 +21,7 @@ Plugins built on it:
 - [Retry](src/Retry/README.md): scenario, step, and block retry engine with hooks and state handling
 - [XFail](src/XFail/README.md): expected and allowed failure semantics for individual steps
 - [SoftAssert](src/SoftAssert/README.md): soft assertions that aggregate failures without aborting the scenario
-- [Parallel](src/Parallel/README.md): marked steps of a scenario run concurrently, and their failures are reported together
+- [Parallel](src/Parallel/README.md): marked steps of a scenario run concurrently, and their failures are reported together; scenarios can be limited to one at a time, a few at a time, groups, or alone
 - [Variants](src/Variants/README.md): one test per variant (`@Browser:Chrome @Browser:Firefox`)
 - [Repeat](src/Repeat/README.md): one test per run (`@repeat:10`, one at a time or a few at a time), to find unstable tests or average a timing
 - [AutoTags](src/AutoTags/README.md): tags and step hashtags from step texts (a mock-server step gets `@MockServer`, payment steps `#retry:2`)
@@ -183,6 +183,8 @@ Then an email is sent to the customer
 Then the order is closed
 ```
 
+The same plugin limits how many scenarios run at once. `@sequential` runs the Examples rows or `@repeat` runs of a scenario one at a time, `@parallel:max:3` and `@parallel:group:db` set a limit for a scenario or a group, and `@exclusive` keeps every other test away. They are carried out with the attributes of your test runner (`runner` mode) or with a gate held through the `AfterScenario` hooks (`gate` mode); what each runner can express exactly, and the build errors for what it cannot, are in the [Parallel README](src/Parallel/README.md#scenario-parallelism).
+
 ### Variants
 
 Tag a scenario, a rule or a whole feature with `@Browser:Chrome @Browser:Firefox` (after naming `Browser` as a variant key in `reqnroll.json`) and every scenario it covers runs once per browser. Several keys give every combination. The feature is rewritten into Scenario Outline Examples before generation, so the variants are ordinary row tests on every runner, the value is available as `<Browser>` and in `ScenarioInfo.Arguments`, and the Cucumber messages match the tests one to one in every report.
@@ -264,7 +266,7 @@ Raise an issue, open a discussion, propose a PR, fork it, or just use it — I'l
 | `Ohirok.Retry.ReqnrollPlugin` | Scenario, step and block retries |
 | `Ohirok.XFail.ReqnrollPlugin` | Expected and allowed step failures |
 | `Ohirok.SoftAssert.ReqnrollPlugin` | Soft assertions on marked steps |
-| `Ohirok.Parallel.ReqnrollPlugin` | Concurrent steps within a scenario |
+| `Ohirok.Parallel.ReqnrollPlugin` | Concurrent steps within a scenario; limits and groups for concurrent scenarios |
 | `Ohirok.Variants.ReqnrollPlugin` | One test per variant (`@Browser:Chrome @Browser:Firefox`) |
 | `Ohirok.Repeat.ReqnrollPlugin` | One test per run (`@repeat:10`) |
 | `Ohirok.AutoTags.ReqnrollPlugin` | Tags and step hashtags from step texts |

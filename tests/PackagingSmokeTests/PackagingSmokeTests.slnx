@@ -2,6 +2,7 @@
   <Project Path="AllPluginsNUnitSmoke/AllPluginsNUnitSmoke.csproj" />
   <Project Path="MixedSdkNUnitSmoke/MixedSdkNUnitSmoke.csproj" />
   <Project Path="ParallelNUnitSmoke/ParallelNUnitSmoke.csproj" />
+  <Project Path="ParallelTUnitSmoke/ParallelTUnitSmoke.csproj" />
   <Project Path="RetryMsTestSmoke/RetryMsTestSmoke.csproj" />
   <Project Path="RetryNUnitSmoke/RetryNUnitSmoke.csproj" />
   <Project Path="RetryTUnitSmoke/RetryTUnitSmoke.csproj" />

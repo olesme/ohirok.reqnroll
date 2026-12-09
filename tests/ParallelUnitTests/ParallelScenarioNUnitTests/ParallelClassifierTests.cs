@@ -107,6 +107,24 @@ public class ParallelClassifierTests
     }
 
     [Test]
+    public void A_scenario_that_two_rules_match_is_an_error_naming_both_groups()
+    {
+        var classifier = Classifier(s => s.Rules = new() { ["ui"] = ["^ui$"], ["db"] = ["^database$"] });
+
+        var ex = Assert.Throws<InvalidOperationException>(() => classifier.Classify(Tags("ui", "database"), [], []));
+
+        Assert.That(ex!.Message, Does.Contain("ui").And.Contain("db").And.Contain("parallel.rules"));
+    }
+
+    [Test]
+    public void Two_matching_patterns_of_one_group_are_not_a_conflict()
+    {
+        var classifier = Classifier(s => s.Rules = new() { ["ui"] = ["^ui$", "^browser:"] });
+
+        Assert.That(classifier.Classify(Tags("ui", "browser:chrome"), [], [])!.Group, Is.EqualTo("ui"));
+    }
+
+    [Test]
     public void A_rule_also_matches_the_tags_of_the_rule_and_the_feature()
     {
         var classifier = Classifier(s => s.Rules = new() { ["db"] = ["^database$"] });

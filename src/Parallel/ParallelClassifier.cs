@@ -81,9 +81,13 @@ namespace Ohirok.Parallel
             }
 
             var all = levels.SelectMany(level => level).ToArray();
-            foreach (var (group, patterns) in _rules)
-                if (all.Any(tag => patterns.Any(pattern => pattern.IsMatch(tag))))
-                    return GroupPlan(group, ParallelSource.Configuration);
+            var matching = _rules.Where(rule => all.Any(tag => rule.Patterns.Any(pattern => pattern.IsMatch(tag)))).Select(rule => rule.Group).ToArray();
+            if (matching.Length > 1)
+                throw new InvalidOperationException(
+                    $"The tags of the scenario match the parallel.rules of more than one group ({string.Join(", ", matching)}); " +
+                    "make the patterns apart or put @parallel:group:<name> on the scenario.");
+            if (matching.Length == 1)
+                return GroupPlan(matching[0], ParallelSource.Configuration);
 
             return _section.DefaultMax > 0
                 ? new ParallelPlan(ParallelKind.Group, _section.DefaultMax, ParallelSection.DefaultGroup, ParallelSource.Configuration)
