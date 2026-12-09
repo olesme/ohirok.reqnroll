@@ -241,6 +241,9 @@
   <Folder Name="/tests/RepeatUnitTests/">
     <Project Path="tests/RepeatUnitTests/RepeatTransformationNUnitTests/RepeatTransformationNUnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/ParallelUnitTests/">
+    <Project Path="tests/ParallelUnitTests/ParallelScenarioNUnitTests/ParallelScenarioNUnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/VariantsTests/">
     <File Path="tests/VariantsTests/VariantsTests.Runner.props" />
     <File Path="tests/VariantsTests/expected-tests.json" />
