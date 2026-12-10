@@ -147,11 +147,13 @@ nothing to do with the `#parallel` hashtags of steps above.
 | `mode` | `runner` | How the tags are carried out: `runner` or `gate`, see below. |
 | `groups` | `{}` | Group name to the most scenarios of the group at a time. Names use letters, digits, `-` and `_`. |
 | `rules` | `{}` | Group name to regular expressions (case ignored) matched against the tags of a scenario, its rule and its feature, without the `@`. A scenario with a matching tag and no parallelism tag of its own belongs to the group. A scenario that matches the rules of two groups fails the build. |
-| `defaultMax` | `0` | The most scenarios at a time among those that no tag and no rule covers, all in one group. `0` leaves them to the runner. |
+| `defaultMax` | `0` | The `@parallel:max:K` of every scenario that no tag and no rule covers. `0` leaves them to the runner. |
 | `gateInterceptorOrder` | `-2000000` | Order of the gate among the wrappers other plugins put around the test method (a lower order is the outer wrapper). By default it is outside Retry and XFail, so a retried run keeps its place. |
 
-Rules and the default limit put scenarios into groups, so they are carried out like the tag `@parallel:group:Name`: with `gate`,
-or with `runner` on TUnit. In `runner` mode on another provider, a rule that matches or a `defaultMax` above 0 fails the build.
+A rule puts a scenario into a group, so it is carried out like the tag `@parallel:group:Name`. The default limit is carried out
+like `@parallel:max:K` on each scenario it covers: it holds back the Examples rows or `@repeat` runs of that scenario, not
+different scenarios from each other, and a scenario without Examples needs nothing. What each mode and provider can express
+is [below](#the-two-modes); in `runner` mode the build fails where the provider cannot, as for the tag.
 
 So `"rules": { "ui": ["^ui$"] }` limits every scenario already tagged `@ui` to the limit of the group `ui`, without a new tag in
 the feature files. An explicit parallelism tag beats a rule, and a rule beats the default limit.
@@ -197,7 +199,7 @@ The tags only hold tests back. Whether the runner runs tests at the same time is
 - `runner` depends on the attributes of the runner and on how its version treats them. They were measured on NUnit 5.0.0,
   MSTest 4.5.3, xUnit v3 4.0.3 and TUnit 1.87.0 with the suites in `tests/ParallelScenarioTests`; another version may
   behave differently.
-- `gate`: a test that waits for its place occupies a worker of the runner meanwhile. With a low `defaultMax` and a small worker
+- `gate`: a test that waits for its place occupies a worker of the runner meanwhile. With low limits and a small worker
   count the waiting tests can use all workers, and tests that need no waiting then wait for a free worker. Keep the number
   of workers above the sum of the limits.
 - The runner mode of an unknown test provider (a custom one) fails every parallelism tag, because its attributes are not known.

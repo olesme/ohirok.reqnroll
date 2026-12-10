@@ -17,6 +17,22 @@ public class RunnerModeTests
     static string Error(string provider, ParallelPlan plan, bool hasRows)
         => Assert.Throws<InvalidOperationException>(() => RunnerMode.Express(provider, plan, hasRows, "Feature", "Scenario"))!.Message;
 
+    // The default limit
+
+    [TestCase("nunit", 3)]
+    [TestCase("mstest", 1)]
+    [TestCase("xunit3", 1)]
+    public void A_default_limit_the_provider_cannot_express_is_an_error_naming_the_setting(string provider, int max)
+        => Assert.That(Error(provider, Max(max, ParallelSource.Configuration), true),
+            Does.Contain("parallel.defaultMax").And.Contain("gate").And.Not.Contain("@"));
+
+    [TestCase("nunit")]
+    [TestCase("mstest")]
+    [TestCase("xunit3")]
+    [TestCase("tunit")]
+    public void A_default_limit_leaves_a_scenario_without_rows_alone(string provider)
+        => Assert.That(Attributes(provider, Max(3, ParallelSource.Configuration), false), Is.Empty);
+
     // NUnit
 
     [Test]

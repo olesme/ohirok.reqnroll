@@ -118,7 +118,7 @@ namespace Ohirok.Parallel
                     return Of(new RunnerAttribute(plan.Source == ParallelSource.Feature ? AttributeTarget.Class : AttributeTarget.Method, DoNotParallelize));
                 case ParallelKind.Max when !hasRows:
                     return None;
-                case ParallelKind.Max when plan.Max == 1:
+                case ParallelKind.Max when plan.Max == 1 && plan.Source != ParallelSource.Configuration:
                     throw new InvalidOperationException(
                         $"For MSTest {Describe(plan)} cannot be carried out: its only attribute, DoNotParallelize, keeps every other test away too. " +
                         $"Use @exclusive if that is what you want, or {Gate}.");
@@ -182,6 +182,7 @@ namespace Ohirok.Parallel
         static string Describe(ParallelPlan plan) => plan.Kind switch
         {
             ParallelKind.Exclusive => "@exclusive",
+            ParallelKind.Max when plan.Source == ParallelSource.Configuration => $"parallel.defaultMax = {plan.Max}",
             ParallelKind.Max when plan.Max == 1 => "@sequential",
             ParallelKind.Max => $"@parallel:max:{plan.Max}",
             _ => plan.Source == ParallelSource.Configuration

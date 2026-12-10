@@ -6,8 +6,6 @@ namespace Ohirok.Parallel
     /// <summary>The <c>parallel</c> section of <c>reqnroll.json</c>: how the parallelism tags of scenarios are carried out.</summary>
     public sealed class ParallelSection
     {
-        /// <summary>The name of the group that holds the scenarios covered by <see cref="DefaultMax"/>.</summary>
-        public const string DefaultGroup = "default";
 
         /// <summary><c>runner</c> (the default) expresses the tags with the attributes of the unit test provider;
         /// <c>gate</c> holds the scenario back at run time.</summary>
@@ -23,7 +21,7 @@ namespace Ohirok.Parallel
         [JsonPropertyName("rules")]
         public Dictionary<string, string[]> Rules { get; set; } = [];
 
-        /// <summary>The most scenarios that run at a time among those no tag and no rule covers; 0 leaves them to the runner.</summary>
+        /// <summary>The <c>@parallel:max</c> of each scenario that no tag and no rule covers; 0 leaves them to the runner.</summary>
         [JsonPropertyName("defaultMax")]
         public int DefaultMax { get; set; }
 

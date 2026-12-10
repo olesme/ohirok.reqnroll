@@ -6,7 +6,7 @@ namespace ParallelScenarioNUnitTests;
 public class GateModeTests
 {
     static ParallelPlan Max(int max) => new(ParallelKind.Max, max, null, ParallelSource.Scenario);
-    static ParallelPlan Group(string name, int max, ParallelSource source = ParallelSource.Scenario) => new(ParallelKind.Group, max, name, source);
+    static ParallelPlan Group(string name, int max) => new(ParallelKind.Group, max, name, ParallelSource.Scenario);
     static ParallelPlan Exclusive => new(ParallelKind.Exclusive, 0, null, ParallelSource.Scenario);
 
     [Test]
@@ -37,9 +37,9 @@ public class GateModeTests
     }
 
     [Test]
-    public void The_default_group_is_a_group_like_any_other()
-        => Assert.That(GateMode.Express(Group(ParallelSection.DefaultGroup, 4, ParallelSource.Configuration), false, "A", "B")!.Key,
-            Is.EqualTo("group:default"));
+    public void The_default_limit_gives_each_scenario_a_gate_of_its_own()
+        => Assert.That(GateMode.Express(new ParallelPlan(ParallelKind.Max, 4, null, ParallelSource.Configuration), true, "A", "B")!.Key,
+            Is.EqualTo("scenario:A.B"));
 
     [Test]
     public void Exclusive_cannot_be_carried_out_by_a_gate_and_the_hint_names_the_runner_mode()

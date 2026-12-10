@@ -7,6 +7,11 @@ Feature: Limits and groups
     When the scenario works for a moment
     Then at most 3 of its runs ran together
 
+  @repeat:6
+  Scenario: Runs under the default limit
+    When the scenario works for a moment
+    Then at most 2 of its runs ran together
+
   @parallel:group:db
   Scenario Outline: Database scenario <n>
     When the scenario works for a moment

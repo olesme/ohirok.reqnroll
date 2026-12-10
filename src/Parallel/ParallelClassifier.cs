@@ -32,8 +32,8 @@ namespace Ohirok.Parallel
     /// <summary>
     /// Decides the <see cref="ParallelPlan"/> of a scenario. An explicit tag wins, the one on the most specific level
     /// (scenario, rule, feature). Without one, the first configured rule whose pattern matches a tag of the scenario, its
-    /// rule or its feature puts it into that rule's group. Without that, the default limit puts it into the shared
-    /// <see cref="ParallelSection.DefaultGroup"/>. Otherwise there is no plan: the runner decides.
+    /// rule or its feature puts it into that rule's group. Without that, the default limit applies to it as
+    /// <c>@parallel:max</c> would. Otherwise there is no plan: the runner decides.
     /// </summary>
     public sealed class ParallelClassifier
     {
@@ -90,7 +90,7 @@ namespace Ohirok.Parallel
                 return GroupPlan(matching[0], ParallelSource.Configuration);
 
             return _section.DefaultMax > 0
-                ? new ParallelPlan(ParallelKind.Group, _section.DefaultMax, ParallelSection.DefaultGroup, ParallelSource.Configuration)
+                ? new ParallelPlan(ParallelKind.Max, _section.DefaultMax, null, ParallelSource.Configuration)
                 : null;
         }
 

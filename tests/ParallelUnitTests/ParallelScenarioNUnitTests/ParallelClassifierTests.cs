@@ -157,7 +157,7 @@ public class ParallelClassifierTests
     }
 
     [Test]
-    public void The_default_limit_covers_scenarios_without_a_plan_in_one_shared_group()
+    public void The_default_limit_is_the_limit_of_each_scenario_without_a_plan()
     {
         var classifier = Classifier(s => s.DefaultMax = 2);
 
@@ -165,8 +165,9 @@ public class ParallelClassifierTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(plan.Kind, Is.EqualTo(ParallelKind.Group));
-            Assert.That(plan.Group, Is.EqualTo(ParallelSection.DefaultGroup));
+            Assert.That(plan.Kind, Is.EqualTo(ParallelKind.Max));
+            Assert.That(plan.Group, Is.Null);
+            Assert.That(plan.Source, Is.EqualTo(ParallelSource.Configuration));
             Assert.That(plan.Max, Is.EqualTo(2));
         });
     }

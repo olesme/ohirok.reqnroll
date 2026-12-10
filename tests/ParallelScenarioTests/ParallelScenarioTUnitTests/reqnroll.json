@@ -1,6 +1,7 @@
 {
   "$schema": "https://schemas.reqnroll.net/reqnroll-config-latest.json",
   "parallel": {
-    "groups": { "db": 1, "ui": 3 }
+    "groups": { "db": 1, "ui": 3 },
+    "defaultMax": 2
   }
 }
