@@ -189,7 +189,7 @@ The tags only hold tests back. Whether the runner runs tests at the same time is
 | --- | --- |
 | NUnit | `[assembly: Parallelizable(ParallelScope.All)]` and `[assembly: LevelOfParallelism(8)]` |
 | MSTest | `[assembly: Parallelize(Workers = 8, Scope = ExecutionScope.MethodLevel)]` |
-| xUnit v3 (4.0 or later) | `[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.All, MaxThreads = 8)]`; the default mode runs the tests of one feature one after another |
+| xUnit v3 (4.0 or later) | `[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.All, MaxThreads = 8)]`; the default mode runs the tests of one feature one after another. Before 4.0 that is the only way: features run at once, the tests of one feature do not |
 | TUnit | parallel by default |
 
 ### Limits and risks

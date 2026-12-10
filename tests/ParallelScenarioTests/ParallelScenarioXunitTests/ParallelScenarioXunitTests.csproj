@@ -2,4 +2,8 @@
 
   <Import Project="..\ParallelScenarioTests.Runner.props" />
 
+  <PropertyGroup Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(OhirokXunitV3Version)', '4.0.0'))">
+    <DefineConstants>$(DefineConstants);XUNIT_V3_4</DefineConstants>
+  </PropertyGroup>
+
 </Project>
